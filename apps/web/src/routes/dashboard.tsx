@@ -80,10 +80,10 @@ function RouteComponent() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
+                <p className="text-xs font-semibold tracking-[0.14em] text-(--app-highlight-cyan) sm:tracking-[0.2em]">
                   Dashboard
                 </p>
-                <h1 className="[font-family:var(--font-display)] mt-3 text-4xl text-foreground sm:text-5xl">
+                <h1 className="font-display mt-3 text-4xl text-foreground sm:text-5xl">
                   Account
                 </h1>
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -91,13 +91,13 @@ function RouteComponent() {
                 </p>
               </div>
             </div>
-            <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
+            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Upload auth token
                 </p>
                 <button
-                  className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+                  className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
                   onClick={handleRollToken}
                   type="button"
                   disabled={isRollingToken}
@@ -111,7 +111,7 @@ function RouteComponent() {
                   <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <button
-                      className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+                      className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
                       onClick={handleCopyToken}
                       type="button"
                     >
@@ -133,7 +133,7 @@ function RouteComponent() {
               {tokenError ? <p className="mt-2 text-xs text-red-300">{tokenError}</p> : null}
             </div>
 
-            <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
+            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Recent uploads
@@ -151,7 +151,7 @@ function RouteComponent() {
                     (image: { id: string; storageId: string; createdAt: number }) => (
                       <article
                         key={image.id}
-                        className="border border-[var(--app-soft-border)] bg-background/45"
+                        className="border border-(--app-soft-border) bg-background/45"
                       >
                         <a
                           className="block"
@@ -165,10 +165,10 @@ function RouteComponent() {
                             src={toImageUrl(image.storageId)}
                           />
                         </a>
-                        <div className="border-t border-[var(--app-soft-border)] px-2 py-1 text-[11px] text-muted-foreground">
+                        <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
                           {new Date(image.createdAt).toLocaleString()}
                         </div>
-                        <div className="flex items-center justify-between border-t border-[var(--app-soft-border)] px-2 py-2">
+                        <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
                           <a
                             className="text-[11px] font-semibold tracking-[0.08em] text-cyan-300 hover:text-cyan-200"
                             href={toImageUrl(image.storageId)}
@@ -197,7 +197,7 @@ function RouteComponent() {
               {imageError ? <p className="mt-3 text-xs text-rose-300">{imageError}</p> : null}
             </div>
 
-            <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
+            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Your links
@@ -216,7 +216,7 @@ function RouteComponent() {
                   {myLinks.map((link) => (
                     <article
                       key={link.id}
-                      className="border border-[var(--app-soft-border)] bg-background/45 p-3"
+                      className="border border-(--app-soft-border) bg-background/45 p-3"
                     >
                       <p className="font-mono text-sm text-primary">
                         /{link.folderPath}/{link.slug}
@@ -243,7 +243,7 @@ function RouteComponent() {
             contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
           >
             <div>
-              <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+              <h1 className="font-display text-3xl text-foreground">
                 Welcome to dashboard
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">

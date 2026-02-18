@@ -20,7 +20,7 @@ function HomeComponent() {
             <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${statusColor}`}>
               {statusLabel}
             </p>
-            <h1 className="[font-family:var(--font-display)] mt-6 text-[clamp(4rem,14vw,8rem)] leading-[0.86] text-foreground">
+            <h1 className="font-display mt-6 text-[clamp(4rem,14vw,8rem)] leading-[0.86] text-foreground">
               stuff
               <br />
               made
@@ -71,7 +71,7 @@ function HomeComponent() {
           */}
         </section>
 
-        <footer className="mt-14 flex flex-wrap items-center justify-between gap-5 border-t border-[var(--app-soft-border)] pt-4 text-sm">
+        <footer className="mt-14 flex flex-wrap items-center justify-between gap-5 border-t border-(--app-soft-border) pt-4 text-sm">
           <p className="text-muted-foreground">free &amp; oss</p>
           <div className="flex flex-wrap items-center gap-5">
             {/*<a className="text-muted-foreground hover:text-foreground" href="/docs">
@@ -85,7 +85,7 @@ function HomeComponent() {
             </a>*/}
             <a
               className="text-muted-foreground hover:text-foreground"
-              href="https://forgejo.disilla.org/chrono"
+              href="https://forgejo.disilla.org/chrono/velx-us"
               rel="noreferrer"
               target="_blank"
             >
