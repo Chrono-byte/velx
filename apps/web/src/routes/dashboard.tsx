@@ -6,6 +6,7 @@ import { useState } from "react";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import { AtmosCard, PageShell } from "@/components/layout/surface";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/dashboard")({
   component: RouteComponent,
@@ -83,9 +84,7 @@ function RouteComponent() {
                 <p className="text-xs font-semibold tracking-[0.14em] text-(--app-highlight-cyan) sm:tracking-[0.2em]">
                   Dashboard
                 </p>
-                <h1 className="font-display mt-3 text-4xl text-foreground sm:text-5xl">
-                  Account
-                </h1>
+                <h1 className="font-display mt-3 text-4xl text-foreground sm:text-5xl">Account</h1>
                 <p className="mt-3 text-sm text-muted-foreground">
                   Manage your upload token and recent images.
                 </p>
@@ -96,27 +95,31 @@ function RouteComponent() {
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Upload auth token
                 </p>
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
                   onClick={handleRollToken}
                   type="button"
                   disabled={isRollingToken}
                 >
                   {isRollingToken ? "Rolling..." : "Roll token"}
-                </button>
+                </Button>
               </div>
 
               {uploadToken ? (
                 <>
                   <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
                       onClick={handleCopyToken}
                       type="button"
                     >
                       Copy
-                    </button>
+                    </Button>
                     {uploadTokenExpiresAt ? (
                       <span className="text-xs text-muted-foreground">
                         Expires {new Date(uploadTokenExpiresAt).toLocaleString()}
@@ -177,14 +180,16 @@ function RouteComponent() {
                           >
                             Open
                           </a>
-                          <button
+                          <Button
+                            variant="destructive"
+                            size="sm"
                             className="text-[11px] font-semibold tracking-[0.08em] text-rose-300 hover:text-rose-200 disabled:opacity-60"
                             disabled={imageActionId === image.id}
                             onClick={() => handleDeleteImage(image.id)}
                             type="button"
                           >
                             {imageActionId === image.id ? "Deleting..." : "Delete"}
-                          </button>
+                          </Button>
                         </div>
                       </article>
                     ),
@@ -243,9 +248,7 @@ function RouteComponent() {
             contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
           >
             <div>
-              <h1 className="font-display text-3xl text-foreground">
-                Welcome to dashboard
-              </h1>
+              <h1 className="font-display text-3xl text-foreground">Welcome to dashboard</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Sign in to access your account workspace.
               </p>

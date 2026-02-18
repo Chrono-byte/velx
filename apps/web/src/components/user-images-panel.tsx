@@ -2,6 +2,8 @@ import { api } from "@velx-us/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+
 export function UserImagesPanel() {
   const [uploadToken, setUploadToken] = useState<string | null>(null);
   const [uploadTokenExpiresAt, setUploadTokenExpiresAt] = useState<number | null>(null);
@@ -67,27 +69,31 @@ export function UserImagesPanel() {
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
             Upload auth token
           </p>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
             onClick={handleRollToken}
             type="button"
             disabled={isRollingToken}
           >
             {isRollingToken ? "Rolling..." : "Roll token"}
-          </button>
+          </Button>
         </div>
 
         {uploadToken ? (
           <>
             <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
                 onClick={handleCopyToken}
                 type="button"
               >
                 Copy
-              </button>
+              </Button>
               {uploadTokenExpiresAt ? (
                 <span className="text-xs text-muted-foreground">
                   Expires {new Date(uploadTokenExpiresAt).toLocaleString()}
@@ -146,14 +152,16 @@ export function UserImagesPanel() {
                   >
                     Open
                   </a>
-                  <button
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     className="text-[11px] font-semibold tracking-[0.08em] text-rose-300 hover:text-rose-200 disabled:opacity-60"
                     disabled={imageActionId === image.id}
                     onClick={() => handleDeleteImage(image.id)}
                     type="button"
                   >
                     {imageActionId === image.id ? "Deleting..." : "Delete"}
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}

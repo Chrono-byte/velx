@@ -4,6 +4,12 @@ import { useMutation, useQuery } from "convex/react";
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+
 type LinkRow = {
   id: Id<"links">;
   folders: string[];
@@ -215,14 +221,14 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               Generate a one-time signup code for new users.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 className="inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                 type="button"
                 onClick={onRollSignupCode}
                 disabled={generatingCode}
               >
                 {generatingCode ? "Rolling..." : "Roll new code"}
-              </button>
+              </Button>
               {latestSignupCode ? (
                 <code className="border border-[var(--app-soft-border)] bg-background px-3 py-2 text-sm text-primary">
                   {latestSignupCode}
@@ -232,11 +238,11 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
           </div>
 
           <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-            <label className="grid gap-1 text-sm">
+            <Label className="grid gap-1 text-sm">
               <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
                 Folders
               </span>
-              <input
+              <Input
                 className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.folderPath}
                 onChange={(event) =>
@@ -245,12 +251,12 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 placeholder="go/team"
                 required
               />
-            </label>
-            <label className="grid gap-1 text-sm">
+            </Label>
+            <Label className="grid gap-1 text-sm">
               <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
                 Slug
               </span>
-              <input
+              <Input
                 className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.slug}
                 onChange={(event) =>
@@ -259,12 +265,12 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 placeholder="bap"
                 required
               />
-            </label>
-            <label className="grid gap-1 text-sm sm:col-span-2">
+            </Label>
+            <Label className="grid gap-1 text-sm sm:col-span-2">
               <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
                 Destination URL
               </span>
-              <input
+              <Input
                 className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.destinationUrl}
                 onChange={(event) =>
@@ -273,13 +279,13 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 placeholder="https://example.com"
                 required
               />
-            </label>
+            </Label>
 
-            <label className="grid gap-1 text-sm">
+            <Label className="grid gap-1 text-sm">
               <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
                 Status
               </span>
-              <select
+              <Select
                 className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={String(form.statusCode)}
                 onChange={(event) =>
@@ -291,39 +297,39 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               >
                 <option value="307">307 Temporary</option>
                 <option value="308">308 Permanent</option>
-              </select>
-            </label>
+              </Select>
+            </Label>
 
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <input
+            <Label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Checkbox
                 className="h-4 w-4 rounded border-[var(--app-soft-border)] bg-background text-emerald-400 focus-visible:ring-2 focus-visible:ring-cyan-400/40"
-                type="checkbox"
                 checked={form.enabled}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, enabled: event.target.checked }))
+                onCheckedChange={(checked) =>
+                  setForm((current) => ({ ...current, enabled: checked }))
                 }
               />
               <span className="text-xs font-semibold tracking-[0.08em] sm:tracking-[0.14em]">
                 Enabled
               </span>
-            </label>
+            </Label>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
-              <button
+              <Button
                 className="inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                 type="submit"
                 disabled={saving}
               >
                 {saving ? "Saving..." : editingId ? "Update link" : "Save link"}
-              </button>
+              </Button>
               {editingId ? (
-                <button
+                <Button
+                  variant="outline"
                   className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
                   type="button"
                   onClick={onCancelEdit}
                 >
                   Cancel
-                </button>
+                </Button>
               ) : null}
             </div>
           </form>
@@ -404,30 +410,36 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <button
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onEdit(item)}
                           disabled={actionId === item.id || saving}
                         >
                           Edit
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onToggleEnabled(item)}
                           disabled={actionId === item.id || saving}
                         >
                           {item.enabled ? "Disable" : "Enable"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
                           className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60"
                           type="button"
                           onClick={() => onDelete(item)}
                           disabled={actionId === item.id || saving}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </article>
@@ -483,14 +495,16 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                           >
                             Open
                           </a>
-                          <button
+                          <Button
+                            variant="destructive"
+                            size="sm"
                             className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
                             type="button"
                             onClick={() => onDeleteUpload(upload)}
                             disabled={uploadActionId === upload.id}
                           >
                             {uploadActionId === upload.id ? "Deleting..." : "Delete"}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </article>

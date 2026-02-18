@@ -4,6 +4,11 @@ import { useMutation, useQuery } from "convex/react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
 type FormState = {
   folderPath: string;
   slug: string;
@@ -131,11 +136,11 @@ export function UserLinksPanel() {
           Create or update link
         </p>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-          <label className="grid gap-1 text-sm">
+          <Label className="grid gap-1 text-sm">
             <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
               Folders
             </span>
-            <input
+            <Input
               className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
               value={form.folderPath}
               onChange={(event) =>
@@ -144,24 +149,24 @@ export function UserLinksPanel() {
               placeholder="go/team"
               required
             />
-          </label>
-          <label className="grid gap-1 text-sm">
+          </Label>
+          <Label className="grid gap-1 text-sm">
             <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
               Slug
             </span>
-            <input
+            <Input
               className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
               value={form.slug}
               onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
               placeholder="my-link"
               required
             />
-          </label>
-          <label className="grid gap-1 text-sm sm:col-span-2">
+          </Label>
+          <Label className="grid gap-1 text-sm sm:col-span-2">
             <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
               Destination URL
             </span>
-            <input
+            <Input
               className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
               value={form.destinationUrl}
               onChange={(event) =>
@@ -170,36 +175,35 @@ export function UserLinksPanel() {
               placeholder="https://example.com"
               required
             />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input
-              className="h-4 w-4"
-              type="checkbox"
+          </Label>
+          <Label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Checkbox
               checked={form.enabled}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, enabled: event.target.checked }))
+              onCheckedChange={(checked) =>
+                setForm((current) => ({ ...current, enabled: checked }))
               }
             />
             <span className="text-xs font-semibold tracking-[0.08em] sm:tracking-[0.14em]">
               Enabled
             </span>
-          </label>
+          </Label>
           <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
-            <button
+            <Button
               className="inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
               type="submit"
               disabled={saving}
             >
               {saving ? "Saving..." : editingId ? "Update link" : "Create link"}
-            </button>
+            </Button>
             {editingId ? (
-              <button
+              <Button
+                variant="outline"
                 className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
                 type="button"
                 onClick={onCancelEdit}
               >
                 Cancel
-              </button>
+              </Button>
             ) : null}
           </div>
         </form>
@@ -237,30 +241,36 @@ export function UserLinksPanel() {
                   {new Date(link.updatedAt).toLocaleString()}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onEdit(link)}
                     disabled={actionId === link.id || saving}
                   >
                     Edit
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onToggleEnabled(link)}
                     disabled={actionId === link.id || saving}
                   >
                     {link.enabled ? "Disable" : "Enable"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60"
                     type="button"
                     onClick={() => onDelete(link)}
                     disabled={actionId === link.id || saving}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}
