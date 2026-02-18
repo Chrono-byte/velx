@@ -1,0 +1,77 @@
+# velx.us
+
+Folder-based short links with a TanStack Router frontend, Convex backend, and Better Auth.
+
+## Features
+
+- **TypeScript** - For type safety and improved developer experience
+- **TanStack Router** - File-based routing with full type safety
+- **TailwindCSS** - Utility-first CSS for rapid UI development
+- **shadcn/ui** - Reusable UI components
+- **Convex** - Reactive backend-as-a-service platform
+- **Authentication** - Better Auth
+- **Oxlint** - Oxlint + Oxfmt (linting & formatting)
+- **Turborepo** - Optimized monorepo build system
+
+## Getting Started
+
+First, install the dependencies:
+
+```bash
+pnpm install
+```
+
+## Convex Setup
+
+This project uses Convex as a backend. You'll need to set up Convex before running the app:
+
+```bash
+pnpm run dev:setup
+```
+
+Follow the prompts to create a new Convex project and connect it to your application.
+
+Copy environment variables from `packages/backend/.env.local` to `apps/web/.env`.
+Then ensure these values are set:
+
+- `VITE_CONVEX_URL`
+- `VITE_CONVEX_SITE_URL`
+- `SITE_URL`
+- `BETTER_AUTH_SECRET`
+
+Then, run the development server:
+
+```bash
+pnpm run dev
+```
+
+Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
+Your app will connect to the Convex cloud backend automatically.
+
+## Git Hooks and Formatting
+
+- Format and lint fix: `pnpm run check`
+
+## Project Structure
+
+```
+velx-us/
+├── apps/
+│   ├── web/         # Frontend application (React + TanStack Router)
+├── packages/
+│   ├── backend/     # Convex backend functions and schema
+```
+
+## Link Management
+
+- Visit `/admin` to manage links (requires Better Auth login).
+- Add or update links by folder path and slug.
+
+## Available Scripts
+
+- `pnpm run dev`: Start all applications in development mode
+- `pnpm run build`: Build all applications
+- `pnpm run dev:web`: Start only the web application
+- `pnpm run dev:setup`: Setup and configure your Convex project
+- `pnpm run check-types`: Check TypeScript types across all apps
+- `pnpm run check`: Run Oxlint and Oxfmt

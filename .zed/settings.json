@@ -1,0 +1,17 @@
+{
+  "project_name": "velx.us",
+  "languages": {
+    "TypeScript": {
+      "language_servers": ["vtsls", "oxlint", "oxfmt"],
+      "prettier": { "allowed": false }
+    },
+    "TSX": {
+      "language_servers": ["vtsls", "oxlint", "oxfmt", "tailwindcss-language-server"],
+      "prettier": { "allowed": false }
+    },
+    "JavaScript": {
+      "language_servers": ["vtsls", "oxlint", "oxfmt"],
+      "prettier": { "allowed": false }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "extends": "@velx-us/config/tsconfig.base.json"
+}
