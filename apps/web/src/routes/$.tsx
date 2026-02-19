@@ -1,7 +1,7 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Loader from "@/components/loader";
 
@@ -63,7 +63,20 @@ function ShortLinkRoute() {
     }
   }, [result]);
 
-  if (routeState.valid && result === undefined) {
+  // Prevent a brief 'Not found' flash when navigating. When the pathname
+  // changes we show a loader for a short grace period while the query
+  // revalidates. This avoids rendering the Not Found UI briefly when
+  // a stale `null` result is returned before the fresh query resolves.
+  const [showLoader, setShowLoader] = useState(true);
+  useEffect(() => {
+    setShowLoader(true);
+    const t = setTimeout(() => setShowLoader(false), 250);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  // Show the loader while the route is being validated or the query is pending.
+  // Also honor the transient showLoader flag so we don't flash Not Found.
+  if (showLoader || result === undefined) {
     return (
       <main className="mx-auto w-full max-w-4xl px-6 py-12">
         <section className="rounded-[28px] border border-white/10 bg-[#0d1526]/90 p-8 shadow-[0_20px_60px_rgba(5,10,20,0.55)]">

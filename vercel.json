@@ -6,6 +6,30 @@
       "destination": "https://woozy-rook-974.convex.site/upload/image"
     },
     {
+      "source": "/api/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/user/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/_next/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:folder/:slug",
+      "destination": "https://woozy-rook-974.convex.site/resolve/link?path=/:folder/:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
