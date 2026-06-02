@@ -23,8 +23,7 @@ function UserRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard
-            className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out p-8"
-            contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
+            className="p-8"
           >
             <h1 className="[font-family:var(--font-display)] text-4xl text-foreground sm:text-5xl">
               Workspace
@@ -71,8 +70,7 @@ function UserRoute() {
       <Unauthenticated>
         <PageShell>
           <AtmosCard
-            className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out p-8"
-            contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
+            className="p-8"
           >
             <div>
               <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
@@ -95,7 +93,7 @@ function UserRoute() {
         <PageShell>
           <AtmosCard
             subtle
-            className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out p-8"
+            className="p-8"
           >
             <p className="text-sm text-muted-foreground">Loading...</p>
           </AtmosCard>

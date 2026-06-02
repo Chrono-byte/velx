@@ -205,7 +205,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
       {showLinks ? (
-        <section className="relative overflow-hidden border border-[var(--app-border)] bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100 p-6 lg:sticky lg:top-6">
+        <section className="relative overflow-hidden border border-[var(--app-border)] bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
           <div>
             <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
               Create or update link
@@ -349,7 +349,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         </section>
       ) : null}
 
-      <section className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-200 p-6">
+      <section className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-6">
         {showLinks ? (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">

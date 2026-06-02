@@ -9,7 +9,7 @@ function HomeComponent() {
     <main className="min-h-screen">
       <div className="mx-auto grid min-h-screen w-full max-w-6xl grid-rows-[1fr_auto] px-6 pb-6 pt-8">
         <section className="grid items-center">
-          <div className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out">
+          <div>
             <h1 className="font-display max-w-4xl text-[clamp(4rem,14vw,8rem)] leading-[0.86] text-foreground">
               stuff made short
             </h1>

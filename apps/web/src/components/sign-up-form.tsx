@@ -84,7 +84,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
   });
 
   return (
-    <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-200 mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
+    <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
       <h1 className="[font-family:var(--font-display)] mb-6 text-center text-3xl text-foreground">
         Create account
       </h1>
