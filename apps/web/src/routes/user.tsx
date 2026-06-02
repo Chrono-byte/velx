@@ -22,9 +22,7 @@ function UserRoute() {
     <>
       <Authenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <h1 className="[font-family:var(--font-display)] text-4xl text-foreground sm:text-5xl">
               Workspace
             </h1>
@@ -69,9 +67,7 @@ function UserRoute() {
 
       <Unauthenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <div>
               <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
                 User access
@@ -91,10 +87,7 @@ function UserRoute() {
 
       <AuthLoading>
         <PageShell>
-          <AtmosCard
-            subtle
-            className="p-8"
-          >
+          <AtmosCard subtle className="p-8">
             <p className="text-sm text-muted-foreground">Loading...</p>
           </AtmosCard>
         </PageShell>

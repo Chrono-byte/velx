@@ -82,9 +82,7 @@ function RouteComponent() {
     <>
       <Authenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="font-display text-4xl text-foreground sm:text-5xl">Account</h1>
@@ -243,9 +241,7 @@ function RouteComponent() {
       </Authenticated>
       <Unauthenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <div>
               <h1 className="font-display text-3xl text-foreground">Welcome to dashboard</h1>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -262,10 +258,7 @@ function RouteComponent() {
       </Unauthenticated>
       <AuthLoading>
         <PageShell>
-          <AtmosCard
-            subtle
-            className="p-8"
-          >
+          <AtmosCard subtle className="p-8">
             <p className="text-sm text-muted-foreground">Loading...</p>
           </AtmosCard>
         </PageShell>

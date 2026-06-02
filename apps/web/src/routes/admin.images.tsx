@@ -22,9 +22,7 @@ function AdminImagesRoute() {
       </Authenticated>
       <Unauthenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <div>
               <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
                 Admin images
@@ -41,10 +39,7 @@ function AdminImagesRoute() {
       </Unauthenticated>
       <AuthLoading>
         <PageShell>
-          <AtmosCard
-            subtle
-            className="p-8"
-          >
+          <AtmosCard subtle className="p-8">
             <p className="text-sm text-muted-foreground">Loading...</p>
           </AtmosCard>
         </PageShell>
@@ -60,10 +55,7 @@ function AdminImagesAuthed() {
   if (isAdmin === false) {
     return (
       <PageShell>
-        <AtmosCard
-          subtle
-          className="p-8"
-        >
+        <AtmosCard subtle className="p-8">
           <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
             Admin access
           </h1>
@@ -77,10 +69,7 @@ function AdminImagesAuthed() {
   if (isAdmin === undefined) {
     return (
       <PageShell>
-        <AtmosCard
-          subtle
-          className="p-8"
-        >
+        <AtmosCard subtle className="p-8">
           <p className="text-sm text-muted-foreground">Loading...</p>
         </AtmosCard>
       </PageShell>
@@ -89,9 +78,7 @@ function AdminImagesAuthed() {
 
   return (
     <PageShell maxWidthClassName="max-w-7xl">
-      <AtmosCard
-        className="mb-6 p-6 sm:p-8"
-      >
+      <AtmosCard className="mb-6 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
             Images panel

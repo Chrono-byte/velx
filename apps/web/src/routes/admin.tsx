@@ -27,9 +27,7 @@ function AdminRoute() {
 
       <Unauthenticated>
         <PageShell>
-          <AtmosCard
-            className="p-8"
-          >
+          <AtmosCard className="p-8">
             <div>
               <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
                 Admin access
@@ -47,10 +45,7 @@ function AdminRoute() {
 
       <AuthLoading>
         <PageShell>
-          <AtmosCard
-            subtle
-            className="p-8"
-          >
+          <AtmosCard subtle className="p-8">
             <p className="text-sm text-muted-foreground">Loading...</p>
           </AtmosCard>
         </PageShell>
@@ -66,10 +61,7 @@ function AdminAuthed() {
   if (isAdmin === false) {
     return (
       <PageShell>
-        <AtmosCard
-          subtle
-          className="p-8"
-        >
+        <AtmosCard subtle className="p-8">
           <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
             Admin access
           </h1>
@@ -84,10 +76,7 @@ function AdminAuthed() {
   if (isAdmin === undefined) {
     return (
       <PageShell>
-        <AtmosCard
-          subtle
-          className="p-8"
-        >
+        <AtmosCard subtle className="p-8">
           <p className="text-sm text-muted-foreground">Loading...</p>
         </AtmosCard>
       </PageShell>
@@ -96,9 +85,7 @@ function AdminAuthed() {
 
   return (
     <PageShell maxWidthClassName="max-w-7xl">
-      <AtmosCard
-        className="mb-6 p-6 sm:p-8"
-      >
+      <AtmosCard className="mb-6 p-6 sm:p-8">
         <div>
           <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
             Control center

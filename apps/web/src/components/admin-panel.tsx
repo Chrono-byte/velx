@@ -469,9 +469,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0 flex-1">
                         <p className="font-mono text-xs text-cyan-300">{upload.storageId}</p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          owner: {upload.userId}
-                        </p>
+                        <p className="mt-2 text-xs text-muted-foreground">owner: {upload.userId}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           uploaded {new Date(upload.createdAt).toLocaleString()}
                         </p>
