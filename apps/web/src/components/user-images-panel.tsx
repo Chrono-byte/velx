@@ -80,7 +80,7 @@ export function UserImagesPanel() {
           <Button
             variant="outline"
             size="sm"
-            className="border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+            className="border border-(--app-soft-border) bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
             onClick={handleRollToken}
             type="button"
             disabled={isRollingToken}
@@ -96,7 +96,7 @@ export function UserImagesPanel() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+                className="border border-(--app-soft-border) bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
                 onClick={handleCopyToken}
                 type="button"
               >
@@ -133,7 +133,7 @@ export function UserImagesPanel() {
             {recentImages.map((image: ImageUpload) => (
               <article
                 key={image.id}
-                className="border border-[var(--app-soft-border)] bg-background/45"
+                className="border border-(--app-soft-border) bg-background/45"
               >
                 <a
                   className="block"
@@ -147,10 +147,10 @@ export function UserImagesPanel() {
                     src={toImageUrl(image.storageId)}
                   />
                 </a>
-                <div className="border-t border-[var(--app-soft-border)] px-2 py-1 text-[11px] text-muted-foreground">
+                <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
                   {new Date(image.createdAt).toLocaleString()}
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--app-soft-border)] px-2 py-2">
+                <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
                   <a
                     className="text-[11px] font-semibold tracking-[0.08em] text-cyan-300 hover:text-cyan-200"
                     href={toImageUrl(image.storageId)}

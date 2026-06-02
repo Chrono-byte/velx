@@ -97,25 +97,25 @@ function AdminAuthed() {
       </AtmosCard>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <article className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
+        <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">Links</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Create and maintain redirect paths for all users.
           </p>
           <Link
-            className="mt-4 inline-flex border border-[var(--app-soft-border)] bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+            className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
             to="/admin/links"
           >
             Open links panel
           </Link>
         </article>
-        <article className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
+        <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">Images</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Review and delete uploaded media across users.
           </p>
           <Link
-            className="mt-4 inline-flex border border-[var(--app-soft-border)] bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+            className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
             to="/admin/images"
           >
             Open images panel

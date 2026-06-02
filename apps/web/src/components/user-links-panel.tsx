@@ -131,7 +131,7 @@ export function UserLinksPanel() {
 
   return (
     <div className="grid gap-6">
-      <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+      <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
         <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
           Create or update link
         </p>
@@ -141,7 +141,7 @@ export function UserLinksPanel() {
               Folders
             </span>
             <Input
-              className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
+              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.folderPath}
               onChange={(event) =>
                 setForm((current) => ({ ...current, folderPath: event.target.value }))
@@ -155,7 +155,7 @@ export function UserLinksPanel() {
               Slug
             </span>
             <Input
-              className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
+              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.slug}
               onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
               placeholder="my-link"
@@ -167,7 +167,7 @@ export function UserLinksPanel() {
               Destination URL
             </span>
             <Input
-              className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground"
+              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.destinationUrl}
               onChange={(event) =>
                 setForm((current) => ({ ...current, destinationUrl: event.target.value }))
@@ -198,7 +198,7 @@ export function UserLinksPanel() {
             {editingId ? (
               <Button
                 variant="outline"
-                className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
+                className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
                 type="button"
                 onClick={onCancelEdit}
               >
@@ -211,7 +211,7 @@ export function UserLinksPanel() {
         {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
       </div>
 
-      <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+      <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
             Your links
@@ -230,21 +230,21 @@ export function UserLinksPanel() {
             {myLinks.map((link: LinkRow) => (
               <article
                 key={link.id}
-                className="border border-[var(--app-soft-border)] bg-background/45 p-3"
+                className="border border-(--app-soft-border) bg-background/45 p-3"
               >
                 <p className="font-mono text-sm text-primary">
                   /{link.folderPath}/{link.slug}
                 </p>
                 <p className="mt-1 break-all text-sm text-foreground/85">{link.destinationUrl}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {link.enabled ? "enabled" : "disabled"} | updated{" "}
+                  {link.enabled ? "enabled" : "disabled"} | updated {" "}
                   {new Date(link.updatedAt).toLocaleString()}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                    className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onEdit(link)}
                     disabled={actionId === link.id || saving}
@@ -254,7 +254,7 @@ export function UserLinksPanel() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                    className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onToggleEnabled(link)}
                     disabled={actionId === link.id || saving}

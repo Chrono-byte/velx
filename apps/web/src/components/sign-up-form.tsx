@@ -84,7 +84,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
   });
 
   return (
-    <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
+    <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
       <h1 className="[font-family:var(--font-display)] mb-6 text-center text-3xl text-foreground">
         Create account
       </h1>
@@ -106,7 +106,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                 </Label>
                 <div className="flex gap-2">
                   <Input
-                    className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                    className="border-(--app-soft-border) bg-background/70 text-foreground"
                     id={field.name}
                     name={field.name}
                     value={field.state.value}
@@ -115,7 +115,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   />
                   <Button
                     type="button"
-                    className="border border-[var(--app-soft-border)] bg-background/35 px-3 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+                    className="border border-(--app-soft-border) bg-background/35 px-3 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
                     onClick={() => {
                       const code = field.state.value.trim();
                       setCodeToCheck(code);
@@ -160,7 +160,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   Name
                 </Label>
                 <Input
-                  className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                  className="border-(--app-soft-border) bg-background/70 text-foreground"
                   id={field.name}
                   name={field.name}
                   value={field.state.value}
@@ -185,7 +185,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   Email
                 </Label>
                 <Input
-                  className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                  className="border-(--app-soft-border) bg-background/70 text-foreground"
                   id={field.name}
                   name={field.name}
                   type="email"
@@ -211,7 +211,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   Password
                 </Label>
                 <Input
-                  className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                  className="border-(--app-soft-border) bg-background/70 text-foreground"
                   id={field.name}
                   name={field.name}
                   type="password"

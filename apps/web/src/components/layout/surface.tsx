@@ -37,8 +37,8 @@ export function AtmosCard({
     <section
       className={cn(
         subtle
-          ? "relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))]"
-          : "relative overflow-hidden border border-[var(--app-border)] bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))]",
+          ? "relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))]"
+          : "relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))]",
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function Panel({ children, className }: PanelProps) {
   return (
     <section
       className={cn(
-        "relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-4",
+        "relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-4",
         className,
       )}
     >

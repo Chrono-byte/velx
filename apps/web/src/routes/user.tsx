@@ -23,7 +23,7 @@ function UserRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="[font-family:var(--font-display)] text-4xl text-foreground sm:text-5xl">
+            <h1 className="font-display text-4xl text-foreground sm:text-5xl">
               Workspace
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -31,7 +31,7 @@ function UserRoute() {
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <article className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+              <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">
                   Links
                 </p>
@@ -39,14 +39,14 @@ function UserRoute() {
                   Manage your personal short links.
                 </p>
                 <Link
-                  className="mt-4 inline-flex border border-[var(--app-soft-border)] bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+                  className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
                   to="/user/links"
                 >
                   Open links panel
                 </Link>
               </article>
 
-              <article className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+              <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">
                   Images
                 </p>
@@ -54,7 +54,7 @@ function UserRoute() {
                   Roll upload JWTs and manage uploaded media.
                 </p>
                 <Link
-                  className="mt-4 inline-flex border border-[var(--app-soft-border)] bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+                  className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
                   to="/user/images"
                 >
                   Open images panel
@@ -69,7 +69,7 @@ function UserRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+              <h1 className="font-display text-3xl text-foreground">
                 User access
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">

@@ -180,13 +180,20 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
-  packages/config: {}
+  packages/config:
+    dependencies:
+      '@types/node':
+        specifier: ^25.9.1
+        version: 25.9.1
 
   packages/env:
     dependencies:
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(typescript@5.9.3)(zod@4.4.3)
+      '@types/node':
+        specifier: ^25.9.1
+        version: 25.9.1
       dotenv:
         specifier: 'catalog:'
         version: 17.4.2

@@ -29,14 +29,14 @@ export default function UserMenu() {
       <DropdownMenuTrigger
         render={
           <Button
-            className="border-[var(--app-soft-border)] bg-background/50 text-foreground hover:bg-background/75"
+            className="border-(--app-soft-border) bg-background/50 text-foreground hover:bg-background/75"
             variant="outline"
           />
         }
       >
         {user.name}
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="border-[var(--app-soft-border)] bg-popover text-popover-foreground">
+      <DropdownMenuContent className="border-(--app-soft-border) bg-popover text-popover-foreground">
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />

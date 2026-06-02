@@ -14,7 +14,7 @@ export default function Header() {
   ] as const;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-[var(--app-soft-border)] bg-background/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-20 border-b border-(--app-soft-border) bg-background/90 backdrop-blur-sm">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-5 px-5 py-3">
         <Link
           className="[font-family:var(--font-display)] text-xl leading-none text-foreground transition hover:text-primary"
@@ -26,7 +26,7 @@ export default function Header() {
           {links.map(({ to, label }) => (
             <Link
               key={to}
-              className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+              className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
               to={to}
             >
               {label}

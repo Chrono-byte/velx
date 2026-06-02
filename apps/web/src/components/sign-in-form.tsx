@@ -47,7 +47,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
   });
 
   return (
-    <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
+    <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
       <h1 className="[font-family:var(--font-display)] mb-6 text-center text-3xl text-foreground">
         Welcome back
       </h1>
@@ -68,7 +68,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
                   Email
                 </Label>
                 <Input
-                  className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                  className="border-(--app-soft-border) bg-background/70 text-foreground"
                   id={field.name}
                   name={field.name}
                   type="email"
@@ -94,7 +94,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
                   Password
                 </Label>
                 <Input
-                  className="border-[var(--app-soft-border)] bg-background/70 text-foreground"
+                  className="border-(--app-soft-border) bg-background/70 text-foreground"
                   id={field.name}
                   name={field.name}
                   type="password"

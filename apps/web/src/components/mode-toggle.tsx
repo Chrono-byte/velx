@@ -19,7 +19,7 @@ export function ModeToggle() {
           <Button
             variant="outline"
             size="icon"
-            className="border-[var(--app-soft-border)] bg-background/50 hover:bg-background/75"
+            className="border-(--app-soft-border) bg-background/50 hover:bg-background/75"
           />
         }
       >

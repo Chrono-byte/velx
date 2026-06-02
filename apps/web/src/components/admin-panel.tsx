@@ -205,7 +205,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
       {showLinks ? (
-        <section className="relative overflow-hidden border border-[var(--app-border)] bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
+        <section className="relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
           <div>
             <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
               Create or update link
@@ -215,7 +215,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             </p>
           </div>
 
-          <div className="mt-4 border border-[var(--app-soft-border)] bg-background/45 p-3">
+          <div className="mt-4 border border-(--app-soft-border) bg-background/45 p-3">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               Signup code
             </p>
@@ -232,7 +232,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 {generatingCode ? "Rolling..." : "Roll new code"}
               </Button>
               {latestSignupCode ? (
-                <code className="border border-[var(--app-soft-border)] bg-background px-3 py-2 text-sm text-primary">
+                <code className="border border-(--app-soft-border) bg-background px-3 py-2 text-sm text-primary">
                   {latestSignupCode}
                 </code>
               ) : null}
@@ -245,7 +245,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 Folders
               </span>
               <Input
-                className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.folderPath}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, folderPath: event.target.value }))
@@ -259,7 +259,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 Slug
               </span>
               <Input
-                className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.slug}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, slug: event.target.value }))
@@ -273,7 +273,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 Destination URL
               </span>
               <Input
-                className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={form.destinationUrl}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, destinationUrl: event.target.value }))
@@ -288,7 +288,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 Status
               </span>
               <Select
-                className="h-11 rounded-xl border border-[var(--app-soft-border)] bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
                 value={String(form.statusCode)}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -304,7 +304,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
             <Label className="flex items-center gap-2 text-sm text-muted-foreground">
               <Checkbox
-                className="h-4 w-4 rounded border-[var(--app-soft-border)] bg-background text-emerald-400 focus-visible:ring-2 focus-visible:ring-cyan-400/40"
+                className="h-4 w-4 rounded border-(--app-soft-border) bg-background text-emerald-400 focus-visible:ring-2 focus-visible:ring-cyan-400/40"
                 checked={form.enabled}
                 onCheckedChange={(checked) =>
                   setForm((current) => ({ ...current, enabled: checked }))
@@ -326,7 +326,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               {editingId ? (
                 <Button
                   variant="outline"
-                  className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
+                  className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
                   type="button"
                   onClick={onCancelEdit}
                 >
@@ -349,7 +349,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         </section>
       ) : null}
 
-      <section className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-6">
+      <section className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-6">
         {showLinks ? (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -393,7 +393,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 {sortedItems.map((item) => (
                   <article
                     key={item.id}
-                    className="border border-[var(--app-soft-border)] bg-background/45 p-4 transition hover:border-primary/60"
+                    className="border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
                   >
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0 flex-1">
@@ -412,7 +412,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onEdit(item)}
                           disabled={actionId === item.id || saving}
@@ -422,7 +422,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onToggleEnabled(item)}
                           disabled={actionId === item.id || saving}
@@ -449,7 +449,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         ) : null}
 
         {showImages ? (
-          <div className="mt-8 border-t border-[var(--app-soft-border)] pt-6">
+          <div className="mt-8 border-t border-(--app-soft-border) pt-6">
             <div className="mb-4">
               <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
                 Recent uploads
@@ -464,7 +464,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 {recentUploads.map((upload: UploadRow) => (
                   <article
                     key={upload.id}
-                    className="border border-[var(--app-soft-border)] bg-background/45 p-4 transition hover:border-primary/60"
+                    className="border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
                   >
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0 flex-1">
@@ -476,7 +476,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <a
-                          className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
                           href={toImageUrl(upload.storageId)}
                           rel="noreferrer"
                           target="_blank"
