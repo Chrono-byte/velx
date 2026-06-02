@@ -7,12 +7,12 @@
     "./web": "./src/web.ts"
   },
   "dependencies": {
-    "@t3-oss/env-core": "^0.13.1",
+    "@t3-oss/env-core": "^0.13.11",
     "dotenv": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@velx-us/config": "workspace:*",
+    "@velx-us/config": "workspace:0.0.0",
     "typescript": "catalog:"
   }
 }

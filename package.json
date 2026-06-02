@@ -17,12 +17,12 @@
     "check": "oxlint && oxfmt --write"
   },
   "dependencies": {
-    "@velx-us/env": "workspace:*",
+    "@velx-us/env": "workspace:0.0.0",
     "dotenv": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@velx-us/config": "workspace:*",
+    "@velx-us/config": "workspace:0.0.0",
     "oxfmt": "^0.33.0",
     "oxlint": "^1.68.0",
     "turbo": "^2.9.16",
