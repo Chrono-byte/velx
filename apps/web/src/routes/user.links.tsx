@@ -19,7 +19,7 @@ function UserLinksRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="[font-family:var(--font-display)] text-4xl text-foreground sm:text-5xl">
+            <h1 className="font-display text-4xl text-foreground sm:text-5xl">
               Links
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -27,19 +27,19 @@ function UserLinksRoute() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
-                className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+                className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
                 to="/user"
               >
                 Overview
               </Link>
               <Link
-                className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border-primary/60 text-primary"
+                className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-primary"
                 to="/user/links"
               >
                 Links
               </Link>
               <Link
-                className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+                className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
                 to="/user/images"
               >
                 Images
@@ -56,7 +56,7 @@ function UserLinksRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+              <h1 className="font-displaytext-3xl text-foreground">
                 User links
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">Sign in to view your links.</p>

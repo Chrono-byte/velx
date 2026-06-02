@@ -24,7 +24,7 @@ function AdminLinksRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+              <h1 className="font-display text-3xl text-foreground">
                 Admin links
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">Sign in to manage links.</p>
@@ -56,7 +56,7 @@ function AdminLinksAuthed() {
     return (
       <PageShell>
         <AtmosCard subtle className="p-8">
-          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+          <h1 className="font-display text-3xl text-foreground">
             Admin access
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -80,24 +80,24 @@ function AdminLinksAuthed() {
     <PageShell maxWidthClassName="max-w-7xl">
       <AtmosCard className="mb-6 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+          <h1 className="font-display text-3xl text-foreground">
             Links panel
           </h1>
           <div className="flex flex-wrap gap-2">
             <Link
-              className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
               to="/admin"
             >
               Overview
             </Link>
             <Link
-              className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border-primary/60 text-primary"
+              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-primary"
               to="/admin/links"
             >
               Links
             </Link>
             <Link
-              className="border border-(--app-soft-border) bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
               to="/admin/images"
             >
               Images

@@ -207,7 +207,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
       {showLinks ? (
         <section className="relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
           <div>
-            <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
+            <h2 className="font-display text-2xl text-foreground">
               Create or update link
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -326,7 +326,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               {editingId ? (
                 <Button
                   variant="outline"
-                  className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
+                  className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-widest text-foreground transition hover:border-primary hover:text-primary"
                   type="button"
                   onClick={onCancelEdit}
                 >
@@ -357,7 +357,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 <p className="text-xs font-semibold tracking-[0.08em] text-cyan-300 sm:tracking-[0.14em]">
                   Total links
                 </p>
-                <p className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
+                <p className="font-display mt-2 text-3xl text-foreground">
                   {totalCount}
                 </p>
               </div>
@@ -365,7 +365,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 <p className="text-xs font-semibold tracking-[0.08em] text-emerald-300 sm:tracking-[0.14em]">
                   Enabled
                 </p>
-                <p className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
+                <p className="font-display mt-2 text-3xl text-foreground">
                   {sortedItems.filter((item) => item.enabled).length}
                 </p>
               </div>
@@ -373,14 +373,14 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 <p className="text-xs font-semibold tracking-[0.08em] text-amber-300 sm:tracking-[0.14em]">
                   Disabled
                 </p>
-                <p className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
+                <p className="font-display mt-2 text-3xl text-foreground">
                   {sortedItems.filter((item) => !item.enabled).length}
                 </p>
               </div>
             </div>
 
             <div className="mb-4">
-              <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
+              <h2 className="font-display text-2xl text-foreground">
                 Existing links
               </h2>
             </div>
@@ -451,7 +451,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         {showImages ? (
           <div className="mt-8 border-t border-(--app-soft-border) pt-6">
             <div className="mb-4">
-              <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
+              <h2 className="font-display text-2xl text-foreground">
                 Recent uploads
               </h2>
             </div>

@@ -29,7 +29,7 @@ function AdminRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+              <h1 className="font-display text-3xl text-foreground">
                 Admin access
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">Sign in to manage short links.</p>
@@ -62,7 +62,7 @@ function AdminAuthed() {
     return (
       <PageShell>
         <AtmosCard subtle className="p-8">
-          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+          <h1 className="font-display text-3xl text-foreground">
             Admin access
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -87,7 +87,7 @@ function AdminAuthed() {
     <PageShell maxWidthClassName="max-w-7xl">
       <AtmosCard className="mb-6 p-6 sm:p-8">
         <div>
-          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+          <h1 className="font-display text-3xl text-foreground">
             Control center
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">

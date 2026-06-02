@@ -198,7 +198,7 @@ export function UserLinksPanel() {
             {editingId ? (
               <Button
                 variant="outline"
-                className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-[0.1em] text-foreground transition hover:border-primary hover:text-primary"
+                className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-widest text-foreground transition hover:border-primary hover:text-primary"
                 type="button"
                 onClick={onCancelEdit}
               >
