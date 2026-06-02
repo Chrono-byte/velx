@@ -414,6 +414,44 @@ export const setEnabled = mutation({
   },
 });
 
+export const assignUnownedToMe = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const authUser = await authComponent.safeGetAuthUser(ctx);
+    const userId = getAuthUserId(authUser);
+    if (!userId) {
+      throw new Error("Unauthorized");
+    }
+    const admin = await ctx.db
+      .query("admins")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .first();
+    if (!admin) {
+      throw new Error("Forbidden");
+    }
+
+    const now = Date.now();
+    const unownedLinks = (await ctx.db.query("links").collect()).filter(
+      (link) => !link.ownerUserId,
+    );
+
+    for (const link of unownedLinks) {
+      await ctx.db.patch(link._id, {
+        ownerUserId: userId,
+        updatedAt: now,
+      });
+      await reconcilePathClaim(ctx, {
+        folderPath: link.folderPath,
+        slug: link.slug,
+        ownerUserId: userId,
+        linkId: link._id,
+      });
+    }
+
+    return { assigned: unownedLinks.length };
+  },
+});
+
 export const remove = mutation({
   args: {
     id: v.id("links"),

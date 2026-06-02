@@ -56,6 +56,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const links = useQuery(api.links.list);
   const upsert = useMutation(api.links.upsert);
   const setEnabled = useMutation(api.links.setEnabled);
+  const assignUnownedToMe = useMutation(api.links.assignUnownedToMe);
   const remove = useMutation(api.links.remove);
   const rollSignupCode = useMutation(api.signupCodes.roll);
   const recentUploads = useQuery(api.imageUploads.listAllRecent, { limit: 30 });
@@ -69,6 +70,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const [editingId, setEditingId] = useState<string>("");
   const [latestSignupCode, setLatestSignupCode] = useState<string>("");
   const [generatingCode, setGeneratingCode] = useState(false);
+  const [assigningUnowned, setAssigningUnowned] = useState(false);
   const [uploadActionId, setUploadActionId] = useState<string>("");
   const [uploadMessage, setUploadMessage] = useState<string>("");
   const [uploadError, setUploadError] = useState<string>("");
@@ -181,6 +183,26 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
     }
   }
 
+  async function onAssignUnownedToMe() {
+    const confirmed = window.confirm("Assign every unowned link to your account?");
+    if (!confirmed) {
+      return;
+    }
+
+    setAssigningUnowned(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const result = await assignUnownedToMe({});
+      setMessage(`Assigned ${result.assigned} unowned link${result.assigned === 1 ? "" : "s"} to you`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to assign links");
+    } finally {
+      setAssigningUnowned(false);
+    }
+  }
+
   async function onDeleteUpload(upload: UploadRow) {
     const confirmed = window.confirm(`Delete image ${upload.storageId} for ${upload.userId}?`);
     if (!confirmed) {
@@ -237,6 +259,23 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 </code>
               ) : null}
             </div>
+          </div>
+
+          <div className="mt-4 border border-(--app-soft-border) bg-background/45 p-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              Link ownership
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Attach every unowned link to your current user account.
+            </p>
+            <Button
+              className="mt-3 inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+              type="button"
+              onClick={onAssignUnownedToMe}
+              disabled={assigningUnowned}
+            >
+              {assigningUnowned ? "Assigning..." : "Assign unowned links to me"}
+            </Button>
           </div>
 
           <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
