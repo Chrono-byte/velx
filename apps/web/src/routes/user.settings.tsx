@@ -55,12 +55,8 @@ function UserSettingsRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="font-display text-3xl text-foreground">
-                Account settings
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Sign in to manage your account.
-              </p>
+              <h1 className="font-display text-3xl text-foreground">Account settings</h1>
+              <p className="mt-2 text-sm text-muted-foreground">Sign in to manage your account.</p>
             </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
@@ -104,15 +100,7 @@ function SettingsSectionHeader({
   );
 }
 
-function Field({
-  children,
-  id,
-  label,
-}: {
-  children: ReactNode;
-  id: string;
-  label: string;
-}) {
+function Field({ children, id, label }: { children: ReactNode; id: string; label: string }) {
   return (
     <div className="min-w-0 space-y-2">
       <Label
@@ -154,9 +142,7 @@ function ProfileAvatar({ imageUrl, label }: { imageUrl?: string; label: string }
 
 function UserSettingsAuthed() {
   const user = useQuery(api.auth.getCurrentUser);
-  const generateProfileImageUploadUrl = useMutation(
-    api.userProfiles.generateProfileImageUploadUrl,
-  );
+  const generateProfileImageUploadUrl = useMutation(api.userProfiles.generateProfileImageUploadUrl);
   const setProfileImage = useMutation(api.userProfiles.setMineProfileImage);
   const removeProfileImage = useMutation(api.userProfiles.removeMineProfileImage);
   const [name, setName] = useState("");
@@ -318,9 +304,7 @@ function UserSettingsAuthed() {
   return (
     <PageShell maxWidthClassName="max-w-7xl">
       <div className="mb-8">
-        <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-          Account settings
-        </h1>
+        <h1 className="font-display text-4xl text-foreground sm:text-5xl">Account settings</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
           Update your public identity, sign-in email, and password.
         </p>
@@ -335,7 +319,9 @@ function UserSettingsAuthed() {
             />
             <div className="min-w-0">
               <p className="truncate font-semibold text-foreground">{user?.name ?? "Loading..."}</p>
-              <p className="mt-1 truncate text-xs text-muted-foreground">{user?.email ?? "Loading..."}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground">
+                {user?.email ?? "Loading..."}
+              </p>
             </div>
           </div>
         </AtmosCard>
@@ -410,7 +396,10 @@ function UserSettingsAuthed() {
                       onChange={(event) => setName(event.target.value)}
                     />
                   </Field>
-                  <SaveButton disabled={!user || isUpdatingProfile || name.trim() === user.name} saving={isUpdatingProfile} />
+                  <SaveButton
+                    disabled={!user || isUpdatingProfile || name.trim() === user.name}
+                    saving={isUpdatingProfile}
+                  />
                 </form>
               </div>
             </section>
@@ -440,7 +429,10 @@ function UserSettingsAuthed() {
                     onChange={(event) => setEmail(event.target.value)}
                   />
                 </Field>
-                <SaveButton disabled={!user || isUpdatingEmail || email.trim() === user.email} saving={isUpdatingEmail} />
+                <SaveButton
+                  disabled={!user || isUpdatingEmail || email.trim() === user.email}
+                  saving={isUpdatingEmail}
+                />
               </form>
             </section>
           </Panel>
@@ -501,7 +493,6 @@ function UserSettingsAuthed() {
               </form>
             </section>
           </Panel>
-
         </div>
       </div>
     </PageShell>

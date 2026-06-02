@@ -23,9 +23,7 @@ function UserRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-              Workspace
-            </h1>
+            <h1 className="font-display text-4xl text-foreground sm:text-5xl">Workspace</h1>
             <p className="mt-3 text-sm text-muted-foreground">
               Overview of your short links and uploaded media.
             </p>
@@ -69,9 +67,7 @@ function UserRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="font-display text-3xl text-foreground">
-                User access
-              </h1>
+              <h1 className="font-display text-3xl text-foreground">User access</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Sign in to access your workspace.
               </p>

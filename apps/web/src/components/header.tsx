@@ -26,8 +26,7 @@ export default function Header() {
             <Link
               key={to}
               activeProps={{
-                className:
-                  "border-primary/70 bg-primary/10 text-primary",
+                className: "border-primary/70 bg-primary/10 text-primary",
               }}
               className="border border-(--app-soft-border) bg-(--app-pill-bg) px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
               to={to}

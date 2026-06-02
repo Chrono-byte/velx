@@ -195,7 +195,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
     try {
       const result = await assignUnownedToMe({});
-      setMessage(`Assigned ${result.assigned} unowned link${result.assigned === 1 ? "" : "s"} to you`);
+      setMessage(
+        `Assigned ${result.assigned} unowned link${result.assigned === 1 ? "" : "s"} to you`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to assign links");
     } finally {
@@ -229,9 +231,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
       {showLinks ? (
         <section className="relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
           <div>
-            <h2 className="font-display text-2xl text-foreground">
-              Create or update link
-            </h2>
+            <h2 className="font-display text-2xl text-foreground">Create or update link</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Publish a short path and control behavior.
             </p>
@@ -396,9 +396,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 <p className="text-xs font-semibold tracking-[0.08em] text-cyan-300 sm:tracking-[0.14em]">
                   Total links
                 </p>
-                <p className="font-display mt-2 text-3xl text-foreground">
-                  {totalCount}
-                </p>
+                <p className="font-display mt-2 text-3xl text-foreground">{totalCount}</p>
               </div>
               <div className="border border-emerald-300/15 bg-emerald-400/10 p-4">
                 <p className="text-xs font-semibold tracking-[0.08em] text-emerald-300 sm:tracking-[0.14em]">
@@ -419,9 +417,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             </div>
 
             <div className="mb-4">
-              <h2 className="font-display text-2xl text-foreground">
-                Existing links
-              </h2>
+              <h2 className="font-display text-2xl text-foreground">Existing links</h2>
             </div>
             {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : null}
             {!loading && sortedItems.length === 0 ? (
@@ -490,9 +486,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         {showImages ? (
           <div className="mt-8 border-t border-(--app-soft-border) pt-6">
             <div className="mb-4">
-              <h2 className="font-display text-2xl text-foreground">
-                Recent uploads
-              </h2>
+              <h2 className="font-display text-2xl text-foreground">Recent uploads</h2>
             </div>
             {recentUploads === undefined ? (
               <p className="text-sm text-muted-foreground">Loading uploads...</p>

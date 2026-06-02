@@ -237,7 +237,7 @@ export function UserLinksPanel() {
                 </p>
                 <p className="mt-1 break-all text-sm text-foreground/85">{link.destinationUrl}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {link.enabled ? "enabled" : "disabled"} | updated {" "}
+                  {link.enabled ? "enabled" : "disabled"} | updated{" "}
                   {new Date(link.updatedAt).toLocaleString()}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">

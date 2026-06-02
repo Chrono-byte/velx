@@ -19,9 +19,7 @@ function UserLinksRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-              Links
-            </h1>
+            <h1 className="font-display text-4xl text-foreground sm:text-5xl">Links</h1>
             <p className="mt-3 text-sm text-muted-foreground">
               Your personal short links and status.
             </p>
@@ -56,9 +54,7 @@ function UserLinksRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="font-displaytext-3xl text-foreground">
-                User links
-              </h1>
+              <h1 className="font-displaytext-3xl text-foreground">User links</h1>
               <p className="mt-2 text-sm text-muted-foreground">Sign in to view your links.</p>
             </div>
             {showSignIn ? (

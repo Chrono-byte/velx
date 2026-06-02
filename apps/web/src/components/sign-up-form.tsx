@@ -85,9 +85,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 
   return (
     <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
-      <h1 className="font-display mb-6 text-center text-3xl text-foreground">
-        Create account
-      </h1>
+      <h1 className="font-display mb-6 text-center text-3xl text-foreground">Create account</h1>
 
       <form
         onSubmit={(e) => {

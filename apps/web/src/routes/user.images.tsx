@@ -19,9 +19,7 @@ function UserImagesRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-              Images
-            </h1>
+            <h1 className="font-display text-4xl text-foreground sm:text-5xl">Images</h1>
             <p className="mt-3 text-sm text-muted-foreground">
               Token issuance and uploaded media management.
             </p>
@@ -56,9 +54,7 @@ function UserImagesRoute() {
         <PageShell>
           <AtmosCard className="p-8">
             <div>
-              <h1 className="font-display text-3xl text-foreground">
-                User images
-              </h1>
+              <h1 className="font-display text-3xl text-foreground">User images</h1>
               <p className="mt-2 text-sm text-muted-foreground">Sign in to manage uploads.</p>
             </div>
             {showSignIn ? (
