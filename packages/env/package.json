@@ -12,7 +12,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@velx-us/config": "workspace:0.0.0",
     "typescript": "catalog:"
   }
 }

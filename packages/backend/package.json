@@ -17,7 +17,6 @@
   },
   "devDependencies": {
     "@types/node": "^24.12.4",
-    "@velx-us/config": "workspace:0.0.0",
     "typescript": "catalog:"
   }
 }

@@ -30,7 +30,7 @@ importers:
   .:
     dependencies:
       '@velx-us/env':
-        specifier: workspace:*
+        specifier: workspace:0.0.0
         version: link:packages/env
       dotenv:
         specifier: 'catalog:'
@@ -176,9 +176,6 @@ importers:
       '@types/node':
         specifier: ^24.12.4
         version: 24.12.4
-      '@velx-us/config':
-        specifier: workspace:*
-        version: link:../config
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -197,9 +194,6 @@ importers:
         specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
-      '@velx-us/config':
-        specifier: workspace:*
-        version: link:../config
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
