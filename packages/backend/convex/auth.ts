@@ -53,6 +53,22 @@ export { createAuth };
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
-    return await authComponent.safeGetAuthUser(ctx);
+    const authUser = await authComponent.safeGetAuthUser(ctx);
+    if (!authUser) {
+      return null;
+    }
+
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_userId", (q) => q.eq("userId", authUser._id))
+      .first();
+
+    return {
+      ...authUser,
+      profileImageStorageId: profile?.profileImageStorageId,
+      profileImageUrl: profile
+        ? `/upload/image?id=${encodeURIComponent(profile.profileImageStorageId)}`
+        : undefined,
+    };
   },
 });

@@ -57,4 +57,9 @@ export default defineSchema({
     storageId: v.id("_storage"),
     createdAt: v.number(),
   }).index("by_userId_createdAt", ["userId", "createdAt"]),
+  userProfiles: defineTable({
+    userId: v.string(),
+    profileImageStorageId: v.id("_storage"),
+    updatedAt: v.number(),
+  }).index("by_userId", ["userId"]),
 });

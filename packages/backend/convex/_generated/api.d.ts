@@ -20,6 +20,7 @@ import type * as privateData from "../privateData.js";
 import type * as seeds from "../seeds.js";
 import type * as signupCodes from "../signupCodes.js";
 import type * as uploadAuthToken from "../uploadAuthToken.js";
+import type * as userProfiles from "../userProfiles.js";
 
 import type {
   ApiFromModules,
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   seeds: typeof seeds;
   signupCodes: typeof signupCodes;
   uploadAuthToken: typeof uploadAuthToken;
+  userProfiles: typeof userProfiles;
 }>;
 
 /**

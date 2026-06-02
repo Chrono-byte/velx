@@ -36,17 +36,34 @@ export default function UserMenu() {
           />
         }
       >
-        <UserCircle />
+        {user.profileImageUrl ? (
+          <span className="relative size-5 overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">
+            <img alt="Profile" className="size-full object-cover" src={user.profileImageUrl} />
+          </span>
+        ) : (
+          <UserCircle />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-[min(20rem,calc(100vw-2rem))] min-w-56 border-(--app-soft-border) bg-popover text-popover-foreground"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="space-y-1">
-            <span className="block truncate text-foreground">{user.name}</span>
-            <span className="block overflow-hidden text-ellipsis text-muted-foreground">
-              {user.email}
+          <DropdownMenuLabel className="flex items-center gap-3">
+            {user.profileImageUrl ? (
+              <span className="relative size-9 shrink-0 overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">
+                <img alt="Profile" className="size-full object-cover" src={user.profileImageUrl} />
+              </span>
+            ) : (
+              <span className="relative size-9 shrink-0 rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-(--app-soft-border)">
+                <UserCircle className="size-9 text-muted-foreground" />
+              </span>
+            )}
+            <span className="min-w-0 space-y-1">
+              <span className="block truncate text-foreground">{user.name}</span>
+              <span className="block overflow-hidden text-ellipsis text-muted-foreground">
+                {user.email}
+              </span>
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

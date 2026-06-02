@@ -1,13 +1,17 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Authenticated, AuthLoading, Unauthenticated, useQuery } from "convex/react";
-import { LogOut } from "lucide-react";
+import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
+
+import { createFileRoute } from "@tanstack/react-router";
+import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
+import { ImageUp, KeyRound, Mail, UserCircle, X } from "lucide-react";
+import type { ReactNode } from "react";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 
 import { api } from "@velx-us/backend/convex/_generated/api";
 
-import { AtmosCard, PageShell } from "@/components/layout/surface";
+import { AtmosCard, PageShell, Panel } from "@/components/layout/surface";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import { Button } from "@/components/ui/button";
@@ -78,15 +82,90 @@ function UserSettingsRoute() {
   );
 }
 
+function SettingsSectionHeader({
+  description,
+  icon,
+  title,
+}: {
+  description: string;
+  icon: ReactNode;
+  title: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="flex size-8 items-center justify-center border border-primary/35 bg-primary/10 text-primary">
+          {icon}
+        </span>
+        {title}
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+function Field({
+  children,
+  id,
+  label,
+}: {
+  children: ReactNode;
+  id: string;
+  label: string;
+}) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <Label
+        className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
+        htmlFor={id}
+      >
+        {label}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
+function SaveButton({ disabled, saving }: { disabled: boolean; saving: boolean }) {
+  return (
+    <Button
+      className="border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+      disabled={disabled}
+      type="submit"
+    >
+      {saving ? "Saving..." : "Save"}
+    </Button>
+  );
+}
+
+function ProfileAvatar({ imageUrl, label }: { imageUrl?: string; label: string }) {
+  return (
+    <div className="relative size-16 overflow-hidden rounded-full bg-primary/10 shadow-[0_0_40px_oklch(0.94_0.22_108/18%)] after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">
+      {imageUrl ? (
+        <img alt="Profile" className="size-full object-cover" src={imageUrl} />
+      ) : (
+        <div className="flex size-full items-center justify-center font-display text-2xl text-primary">
+          {label.slice(0, 1).toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function UserSettingsAuthed() {
-  const navigate = useNavigate();
   const user = useQuery(api.auth.getCurrentUser);
+  const generateProfileImageUploadUrl = useMutation(
+    api.userProfiles.generateProfileImageUploadUrl,
+  );
+  const setProfileImage = useMutation(api.userProfiles.setMineProfileImage);
+  const removeProfileImage = useMutation(api.userProfiles.removeMineProfileImage);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+  const [isUpdatingProfileImage, setIsUpdatingProfileImage] = useState(false);
   const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
@@ -121,6 +200,57 @@ function UserSettingsAuthed() {
       );
     } finally {
       setIsUpdatingProfile(false);
+    }
+  }
+
+  async function uploadProfileImage(file: File | null) {
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Choose an image file");
+      return;
+    }
+
+    const maxBytes = 5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      toast.error("Profile image must be 5MB or smaller");
+      return;
+    }
+
+    setIsUpdatingProfileImage(true);
+    try {
+      const uploadUrl = await generateProfileImageUploadUrl({});
+      const uploadResponse = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error("Upload failed");
+      }
+
+      const { storageId } = (await uploadResponse.json()) as { storageId: Id<"_storage"> };
+      await setProfileImage({ storageId });
+      toast.success("Profile image updated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update profile image");
+    } finally {
+      setIsUpdatingProfileImage(false);
+    }
+  }
+
+  async function deleteProfileImage() {
+    setIsUpdatingProfileImage(true);
+    try {
+      await removeProfileImage({});
+      toast.success("Profile image removed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not remove profile image");
+    } finally {
+      setIsUpdatingProfileImage(false);
     }
   }
 
@@ -186,236 +316,192 @@ function UserSettingsAuthed() {
   }
 
   return (
-    <PageShell maxWidthClassName="max-w-6xl">
-      <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border border-(--app-soft-border) bg-background/45 p-5">
-            <div className="flex size-12 items-center justify-center border border-primary/50 bg-primary/10 font-display text-xl text-primary">
-              {(user?.name || user?.email || "?").slice(0, 1).toUpperCase()}
+    <PageShell maxWidthClassName="max-w-7xl">
+      <div className="mb-8">
+        <h1 className="font-display text-4xl text-foreground sm:text-5xl">
+          Account settings
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
+          Update your public identity, sign-in email, and password.
+        </p>
+      </div>
+
+      <div className="grid gap-5">
+        <AtmosCard className="p-5">
+          <div className="flex items-start gap-4">
+            <ProfileAvatar
+              imageUrl={user?.profileImageUrl}
+              label={user?.name || user?.email || "?"}
+            />
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-foreground">{user?.name ?? "Loading..."}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground">{user?.email ?? "Loading..."}</p>
             </div>
-            <h1 className="mt-5 font-display text-3xl text-foreground">
-              Account settings
-            </h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Manage the identity and credentials for this account.
-            </p>
-            <dl className="mt-6 space-y-4">
-              <div className="min-w-0">
-                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Signed in as
-                </dt>
-                <dd className="mt-1 truncate text-sm text-foreground">
-                  {user?.name ?? "Loading..."}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Email
-                </dt>
-                <dd className="mt-1 overflow-hidden text-ellipsis text-sm text-foreground">
-                  {user?.email ?? "Loading..."}
-                </dd>
-              </div>
-            </dl>
           </div>
-        </aside>
+        </AtmosCard>
 
-        <div className="grid gap-6">
-          <section className="border-b border-(--app-soft-border) pb-6">
-            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
-              <div>
-                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Profile
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  The display name shown in account menus.
-                </p>
-              </div>
-            <form
-              className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void updateProfile();
-              }}
-            >
-              <div className="min-w-0 space-y-2">
-                <Label
-                  className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-                  htmlFor="account-name"
+        <div className="grid gap-5">
+          <Panel className="p-0">
+            <section className="grid gap-5 p-5 sm:grid-cols-[13rem_1fr] sm:p-6">
+              <SettingsSectionHeader
+                icon={<UserCircle className="size-4" />}
+                title="Profile"
+                description="The display name and image shown in account menus."
+              />
+              <div className="grid gap-5">
+                <div className="flex flex-wrap items-center gap-4 border border-(--app-soft-border) bg-background/35 p-3">
+                  <ProfileAvatar
+                    imageUrl={user?.profileImageUrl}
+                    label={user?.name || user?.email || "?"}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">Profile image</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Upload a square image for the cleanest crop. Max 5MB.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Label
+                        className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 border border-primary bg-primary px-2.5 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+                        htmlFor="profile-image"
+                      >
+                        <ImageUp className="size-4" />
+                        {isUpdatingProfileImage ? "Uploading..." : "Upload"}
+                      </Label>
+                      <Input
+                        accept="image/*"
+                        className="sr-only"
+                        disabled={!user || isUpdatingProfileImage}
+                        id="profile-image"
+                        type="file"
+                        onChange={(event) => {
+                          void uploadProfileImage(event.target.files?.[0] ?? null);
+                          event.target.value = "";
+                        }}
+                      />
+                      {user?.profileImageUrl ? (
+                        <Button
+                          className="border-destructive/40 bg-destructive/10 font-semibold uppercase tracking-[0.11em] text-destructive hover:bg-destructive/20"
+                          disabled={isUpdatingProfileImage}
+                          type="button"
+                          variant="outline"
+                          onClick={() => void deleteProfileImage()}
+                        >
+                          <X />
+                          Remove
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                <form
+                  className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void updateProfile();
+                  }}
                 >
-                  Name
-                </Label>
-                <Input
-                  className="border-(--app-soft-border) bg-background/70 text-foreground"
-                  disabled={!user || isUpdatingProfile}
-                  id="account-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
+                  <Field id="account-name" label="Name">
+                    <Input
+                      className="border-(--app-soft-border) bg-background/70 text-foreground"
+                      disabled={!user || isUpdatingProfile}
+                      id="account-name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </Field>
+                  <SaveButton disabled={!user || isUpdatingProfile || name.trim() === user.name} saving={isUpdatingProfile} />
+                </form>
               </div>
-              <Button
-                className="border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
-                disabled={!user || isUpdatingProfile || name.trim() === user.name}
-                type="submit"
-              >
-                {isUpdatingProfile ? "Saving..." : "Save"}
-              </Button>
-            </form>
-            </div>
-          </section>
+            </section>
+          </Panel>
 
-          <section className="border-b border-(--app-soft-border) pb-6">
-            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
-              <div>
-                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Email
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Used for sign in and account communication.
-                </p>
-              </div>
-            <form
-              className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void updateEmail();
-              }}
-            >
-              <div className="min-w-0 space-y-2">
-                <Label
-                  className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-                  htmlFor="account-email"
-                >
-                  Email
-                </Label>
-                <Input
-                  className="border-(--app-soft-border) bg-background/70 text-foreground"
-                  disabled={!user || isUpdatingEmail}
-                  id="account-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
-              <Button
-                className="border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
-                disabled={!user || isUpdatingEmail || email.trim() === user.email}
-                type="submit"
+          <Panel className="p-0">
+            <section className="grid gap-5 p-5 sm:grid-cols-[13rem_1fr] sm:p-6">
+              <SettingsSectionHeader
+                icon={<Mail className="size-4" />}
+                title="Email"
+                description="Used for sign in and account communication."
+              />
+              <form
+                className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void updateEmail();
+                }}
               >
-                {isUpdatingEmail ? "Saving..." : "Save"}
-              </Button>
-            </form>
-            </div>
-          </section>
+                <Field id="account-email" label="Email">
+                  <Input
+                    className="border-(--app-soft-border) bg-background/70 text-foreground"
+                    disabled={!user || isUpdatingEmail}
+                    id="account-email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </Field>
+                <SaveButton disabled={!user || isUpdatingEmail || email.trim() === user.email} saving={isUpdatingEmail} />
+              </form>
+            </section>
+          </Panel>
 
-          <section className="border-b border-(--app-soft-border) pb-6">
-            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
-              <div>
-                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Password
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Changing your password revokes other sessions.
-                </p>
-              </div>
-            <form
-              className="grid gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void updatePassword();
-              }}
-            >
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-2">
-                  <Label
-                    className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-                    htmlFor="current-password"
-                  >
-                    Current
-                  </Label>
-                  <Input
-                    className="border-(--app-soft-border) bg-background/70 text-foreground"
-                    disabled={isUpdatingPassword}
-                    id="current-password"
-                    type="password"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                  />
+          <Panel className="p-0">
+            <section className="grid gap-5 p-5 sm:grid-cols-[13rem_1fr] sm:p-6">
+              <SettingsSectionHeader
+                icon={<KeyRound className="size-4" />}
+                title="Password"
+                description="Changing your password revokes other sessions."
+              />
+              <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void updatePassword();
+                }}
+              >
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Field id="current-password" label="Current">
+                    <Input
+                      className="border-(--app-soft-border) bg-background/70 text-foreground"
+                      disabled={isUpdatingPassword}
+                      id="current-password"
+                      type="password"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                    />
+                  </Field>
+                  <Field id="new-password" label="New">
+                    <Input
+                      className="border-(--app-soft-border) bg-background/70 text-foreground"
+                      disabled={isUpdatingPassword}
+                      id="new-password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                    />
+                  </Field>
+                  <Field id="confirm-password" label="Confirm">
+                    <Input
+                      className="border-(--app-soft-border) bg-background/70 text-foreground"
+                      disabled={isUpdatingPassword}
+                      id="confirm-password"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                    />
+                  </Field>
                 </div>
-                <div className="space-y-2">
-                  <Label
-                    className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-                    htmlFor="new-password"
-                  >
-                    New
-                  </Label>
-                  <Input
-                    className="border-(--app-soft-border) bg-background/70 text-foreground"
-                    disabled={isUpdatingPassword}
-                    id="new-password"
-                    type="password"
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-                    htmlFor="confirm-password"
-                  >
-                    Confirm
-                  </Label>
-                  <Input
-                    className="border-(--app-soft-border) bg-background/70 text-foreground"
-                    disabled={isUpdatingPassword}
-                    id="confirm-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                  />
-                </div>
-              </div>
-              <div>
                 <Button
-                  className="border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+                  className="w-fit border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
                   disabled={isUpdatingPassword}
                   type="submit"
                 >
                   {isUpdatingPassword ? "Saving..." : "Change Password"}
                 </Button>
-              </div>
-            </form>
-            </div>
-          </section>
+              </form>
+            </section>
+          </Panel>
 
-          <section className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
-            <div>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Session
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                End this browser session.
-              </p>
-            </div>
-            <div>
-            <Button
-              className="border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
-              variant="outline"
-              onClick={() => {
-                authClient.signOut({
-                  fetchOptions: {
-                    onSuccess: () => {
-                      navigate({ to: "/user" });
-                    },
-                  },
-                });
-              }}
-            >
-              <LogOut />
-              Sign Out
-            </Button>
-            </div>
-          </section>
         </div>
       </div>
     </PageShell>
