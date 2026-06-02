@@ -102,7 +102,7 @@ export async function verifyUploadAuthToken(
   if (parts.length !== 3) {
     return null;
   }
-  const [encodedHeader, encodedPayload, signature] = parts;
+  const [encodedHeader, encodedPayload, signature] = parts as [string, string, string];
 
   let header: { alg?: string; typ?: string };
   let payload: UploadTokenPayload;

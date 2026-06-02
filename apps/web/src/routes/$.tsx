@@ -37,12 +37,14 @@ function ShortLinkRoute() {
       return { folders: [], slug: "", valid: false };
     }
 
-    const slug = segments[segments.length - 1];
+    const slug = segments.at(-1);
     const folders = segments.slice(0, -1);
+    const firstFolder = folders[0];
 
     if (
-      folders.length === 0 ||
-      RESERVED_FOLDERS.has(folders[0]) ||
+      !slug ||
+      !firstFolder ||
+      RESERVED_FOLDERS.has(firstFolder) ||
       !folders.every((folder) => SEGMENT_PATTERN.test(folder)) ||
       !SEGMENT_PATTERN.test(slug)
     ) {

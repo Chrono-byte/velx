@@ -208,11 +208,12 @@ export const resolve = query({
     const folders = normalizeFolders(args.folders);
     const slug = normalizeSegment(args.slug);
     const folderPath = folders.join("/");
+    const firstFolder = folders[0];
 
     if (!folderPath || !folders.every((folder) => SEGMENT_PATTERN.test(folder))) {
       return null;
     }
-    if (!SEGMENT_PATTERN.test(slug) || RESERVED_FOLDERS.has(folders[0])) {
+    if (!firstFolder || !SEGMENT_PATTERN.test(slug) || RESERVED_FOLDERS.has(firstFolder)) {
       return null;
     }
 
@@ -321,6 +322,9 @@ export const upsert = mutation({
     const firstFolder = folders[0];
 
     if (!folderPath) {
+      throw new Error("folders must contain at least one segment");
+    }
+    if (!firstFolder) {
       throw new Error("folders must contain at least one segment");
     }
     for (const folder of folders) {
@@ -460,6 +464,9 @@ export const upsertMine = mutation({
     const firstFolder = folders[0];
 
     if (!folderPath) {
+      throw new Error("folders must contain at least one segment");
+    }
+    if (!firstFolder) {
       throw new Error("folders must contain at least one segment");
     }
     for (const folder of folders) {
