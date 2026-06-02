@@ -1,6 +1,7 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { LogOut, Settings, UserCircle } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -18,7 +19,6 @@ import { Button } from "./ui/button";
 export default function UserMenu() {
   const navigate = useNavigate();
   const user = useQuery(api.auth.getCurrentUser);
-  const isAdmin = useQuery(api.admins.isAdmin);
 
   if (!user) {
     return null;
@@ -29,34 +29,35 @@ export default function UserMenu() {
       <DropdownMenuTrigger
         render={
           <Button
+            aria-label="Open account menu"
             className="border-(--app-soft-border) bg-background/50 text-foreground hover:bg-background/75"
+            size="icon"
             variant="outline"
           />
         }
       >
-        {user.name}
+        <UserCircle />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="border-(--app-soft-border) bg-popover text-popover-foreground">
+      <DropdownMenuContent
+        align="end"
+        className="w-[min(20rem,calc(100vw-2rem))] min-w-56 border-(--app-soft-border) bg-popover text-popover-foreground"
+      >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel className="space-y-1">
+            <span className="block truncate text-foreground">{user.name}</span>
+            <span className="block overflow-hidden text-ellipsis text-muted-foreground">
+              {user.email}
+            </span>
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>{user.email}</DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
-              navigate({ to: "/user" });
+              navigate({ to: "/user/settings" });
             }}
           >
-            User overview
+            <Settings />
+            Account Settings
           </DropdownMenuItem>
-          {isAdmin ? (
-            <DropdownMenuItem
-              onClick={() => {
-                navigate({ to: "/admin" });
-              }}
-            >
-              Admin overview
-            </DropdownMenuItem>
-          ) : null}
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
@@ -71,6 +72,7 @@ export default function UserMenu() {
               });
             }}
           >
+            <LogOut />
             Sign Out
           </DropdownMenuItem>
         </DropdownMenuGroup>

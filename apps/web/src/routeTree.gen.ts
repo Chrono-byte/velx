@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as UserSettingsRouteImport } from './routes/user.settings'
 import { Route as UserLinksRouteImport } from './routes/user.links'
 import { Route as UserImagesRouteImport } from './routes/user.images'
 import { Route as AdminLinksRouteImport } from './routes/admin.links'
@@ -43,6 +44,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const UserSettingsRoute = UserSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => UserRoute,
 } as any)
 const UserLinksRoute = UserLinksRouteImport.update({
   id: '/links',
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/admin/links': typeof AdminLinksRoute
   '/user/images': typeof UserImagesRoute
   '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/admin/links': typeof AdminLinksRoute
   '/user/images': typeof UserImagesRoute
   '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/admin/links': typeof AdminLinksRoute
   '/user/images': typeof UserImagesRoute
   '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/admin/links'
     | '/user/images'
     | '/user/links'
+    | '/user/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/admin/links'
     | '/user/images'
     | '/user/links'
+    | '/user/settings'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/admin/links'
     | '/user/images'
     | '/user/links'
+    | '/user/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,6 +192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/user/settings': {
+      id: '/user/settings'
+      path: '/settings'
+      fullPath: '/user/settings'
+      preLoaderRoute: typeof UserSettingsRouteImport
+      parentRoute: typeof UserRoute
+    }
     '/user/links': {
       id: '/user/links'
       path: '/links'
@@ -226,11 +245,13 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface UserRouteChildren {
   UserImagesRoute: typeof UserImagesRoute
   UserLinksRoute: typeof UserLinksRoute
+  UserSettingsRoute: typeof UserSettingsRoute
 }
 
 const UserRouteChildren: UserRouteChildren = {
   UserImagesRoute: UserImagesRoute,
   UserLinksRoute: UserLinksRoute,
+  UserSettingsRoute: UserSettingsRoute,
 }
 
 const UserRouteWithChildren = UserRoute._addFileChildren(UserRouteChildren)
