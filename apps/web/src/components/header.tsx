@@ -26,7 +26,7 @@ export default function Header() {
           {links.map(({ to, label }) => (
             <Link
               key={to}
-              className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] px-4 py-1.5 text-[0.7rem] text-foreground transition hover:border-primary hover:text-primary"
+              className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
               to={to}
             >
               {label}

@@ -22,6 +22,13 @@ type LinkRow = {
   updatedAt: number;
 };
 
+type UploadRow = {
+  id: Id<"imageUploads">;
+  userId: string;
+  storageId: Id<"_storage">;
+  createdAt: number;
+};
+
 type FormState = {
   folderPath: string;
   slug: string;
@@ -51,8 +58,8 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const setEnabled = useMutation(api.links.setEnabled);
   const remove = useMutation(api.links.remove);
   const rollSignupCode = useMutation(api.signupCodes.roll);
-  const recentUploads = useQuery((api as any).imageUploads.listAllRecent, { limit: 30 });
-  const deleteAnyUpload = useMutation((api as any).imageUploads.deleteAny);
+  const recentUploads = useQuery(api.imageUploads.listAllRecent, { limit: 30 });
+  const deleteAnyUpload = useMutation(api.imageUploads.deleteAny);
 
   const [form, setForm] = useState<FormState>(initialForm);
   const [saving, setSaving] = useState(false);
@@ -174,7 +181,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
     }
   }
 
-  async function onDeleteUpload(upload: { id: string; userId: string; storageId: string }) {
+  async function onDeleteUpload(upload: UploadRow) {
     const confirmed = window.confirm(`Delete image ${upload.storageId} for ${upload.userId}?`);
     if (!confirmed) {
       return;
@@ -199,18 +206,13 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
       {showLinks ? (
         <section className="relative overflow-hidden border border-[var(--app-border)] bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100 p-6 lg:sticky lg:top-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
-                Create or update link
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Publish a short path and control behavior.
-              </p>
-            </div>
-            <span className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border-cyan-300/25 bg-cyan-400/10 text-[11px] tracking-[0.1em] text-cyan-300 sm:tracking-[0.16em]">
-              Editor
-            </span>
+          <div>
+            <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
+              Create or update link
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Publish a short path and control behavior.
+            </p>
           </div>
 
           <div className="mt-4 border border-[var(--app-soft-border)] bg-background/45 p-3">
@@ -377,13 +379,10 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               </div>
             </div>
 
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4">
               <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
                 Existing links
               </h2>
-              <span className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-xs tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Last updated first
-              </span>
             </div>
             {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : null}
             {!loading && sortedItems.length === 0 ? (
@@ -451,13 +450,10 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
         {showImages ? (
           <div className="mt-8 border-t border-[var(--app-soft-border)] pt-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4">
               <h2 className="[font-family:var(--font-display)] text-2xl text-foreground">
                 Recent uploads
               </h2>
-              <span className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-xs tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Last 30
-              </span>
             </div>
             {recentUploads === undefined ? (
               <p className="text-sm text-muted-foreground">Loading uploads...</p>
@@ -465,51 +461,44 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               <p className="text-sm text-muted-foreground">No uploads found.</p>
             ) : (
               <div className="grid gap-3">
-                {recentUploads.map(
-                  (upload: {
-                    id: string;
-                    userId: string;
-                    storageId: string;
-                    createdAt: number;
-                  }) => (
-                    <article
-                      key={upload.id}
-                      className="border border-[var(--app-soft-border)] bg-background/45 p-4 transition hover:border-primary/60"
-                    >
-                      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-mono text-xs text-cyan-300">{upload.storageId}</p>
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            owner: {upload.userId}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            uploaded {new Date(upload.createdAt).toLocaleString()}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          <a
-                            className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
-                            href={toImageUrl(upload.storageId)}
-                            rel="noreferrer"
-                            target="_blank"
-                          >
-                            Open
-                          </a>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
-                            type="button"
-                            onClick={() => onDeleteUpload(upload)}
-                            disabled={uploadActionId === upload.id}
-                          >
-                            {uploadActionId === upload.id ? "Deleting..." : "Delete"}
-                          </Button>
-                        </div>
+                {recentUploads.map((upload: UploadRow) => (
+                  <article
+                    key={upload.id}
+                    className="border border-[var(--app-soft-border)] bg-background/45 p-4 transition hover:border-primary/60"
+                  >
+                    <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-xs text-cyan-300">{upload.storageId}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          owner: {upload.userId}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          uploaded {new Date(upload.createdAt).toLocaleString()}
+                        </p>
                       </div>
-                    </article>
-                  ),
-                )}
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <a
+                          className="inline-flex items-center justify-center border border-[var(--app-soft-border)] bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          href={toImageUrl(upload.storageId)}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          Open
+                        </a>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
+                          type="button"
+                          onClick={() => onDeleteUpload(upload)}
+                          disabled={uploadActionId === upload.id}
+                        >
+                          {uploadActionId === upload.id ? "Deleting..." : "Delete"}
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
             {uploadMessage ? (

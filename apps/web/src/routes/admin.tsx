@@ -101,23 +101,16 @@ function AdminAuthed() {
         className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out mb-6 p-6 sm:p-8"
         contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
-              Admin
-            </p>
-            <h1 className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
-              Control center
-            </h1>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Overview of admin tools for links and uploads.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border-emerald-300/30 bg-emerald-400/15 text-emerald-300">
-              Active
-            </div>
-          </div>
+        <div>
+          <p className="text-xs font-semibold tracking-[0.12em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
+            Admin
+          </p>
+          <h1 className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
+            Control center
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+            Overview of admin tools for links and uploads.
+          </p>
         </div>
       </AtmosCard>
 

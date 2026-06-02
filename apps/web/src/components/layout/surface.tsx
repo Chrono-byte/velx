@@ -46,3 +46,21 @@ export function AtmosCard({
     </section>
   );
 }
+
+type PanelProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+export function Panel({ children, className }: PanelProps) {
+  return (
+    <section
+      className={cn(
+        "relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-4",
+        className,
+      )}
+    >
+      {children}
+    </section>
+  );
+}

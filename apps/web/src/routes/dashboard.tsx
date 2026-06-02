@@ -1,12 +1,19 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
+import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { createFileRoute } from "@tanstack/react-router";
 import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
-import { AtmosCard, PageShell } from "@/components/layout/surface";
+import { AtmosCard, PageShell, Panel } from "@/components/layout/surface";
 import { Button } from "@/components/ui/button";
+
+type RecentImage = {
+  id: Id<"imageUploads">;
+  storageId: Id<"_storage">;
+  createdAt: number;
+};
 
 export const Route = createFileRoute("/dashboard")({
   component: RouteComponent,
@@ -22,9 +29,9 @@ function RouteComponent() {
   const [imageMessage, setImageMessage] = useState<string>("");
   const [imageError, setImageError] = useState<string>("");
   const myLinks = useQuery(api.links.listMine);
-  const rollUploadToken = useMutation((api as any).imageUploadTokens.roll);
-  const deleteUpload = useMutation((api as any).imageUploads.deleteMine);
-  const recentImages = useQuery((api as any).imageUploads.listMineRecent, { limit: 3 });
+  const rollUploadToken = useMutation(api.imageUploadTokens.roll);
+  const deleteUpload = useMutation(api.imageUploads.deleteMine);
+  const recentImages = useQuery(api.imageUploads.listMineRecent, { limit: 3 });
 
   const toImageUrl = (storageId: string) => `/upload/image?id=${encodeURIComponent(storageId)}`;
 
@@ -53,7 +60,7 @@ function RouteComponent() {
     }
   };
 
-  const handleDeleteImage = async (id: string) => {
+  const handleDeleteImage = async (id: Id<"imageUploads">) => {
     const confirmed = window.confirm("Delete this upload?");
     if (!confirmed) {
       return;
@@ -90,7 +97,7 @@ function RouteComponent() {
                 </p>
               </div>
             </div>
-            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
+            <Panel className="mt-6">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Upload auth token
@@ -134,14 +141,13 @@ function RouteComponent() {
               )}
 
               {tokenError ? <p className="mt-2 text-xs text-red-300">{tokenError}</p> : null}
-            </div>
+            </Panel>
 
-            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
+            <Panel className="mt-6">
+              <div className="mb-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Recent uploads
                 </p>
-                <span className="text-xs text-muted-foreground">Latest 3</span>
               </div>
 
               {recentImages === undefined ? (
@@ -150,59 +156,57 @@ function RouteComponent() {
                 <p className="text-sm text-muted-foreground">No uploads yet.</p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {recentImages.map(
-                    (image: { id: string; storageId: string; createdAt: number }) => (
-                      <article
-                        key={image.id}
-                        className="border border-(--app-soft-border) bg-background/45"
+                  {recentImages.map((image: RecentImage) => (
+                    <article
+                      key={image.id}
+                      className="border border-(--app-soft-border) bg-background/45"
+                    >
+                      <a
+                        className="block"
+                        href={toImageUrl(image.storageId)}
+                        rel="noreferrer"
+                        target="_blank"
                       >
+                        <img
+                          alt="Recent upload preview"
+                          className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                          src={toImageUrl(image.storageId)}
+                        />
+                      </a>
+                      <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
+                        {new Date(image.createdAt).toLocaleString()}
+                      </div>
+                      <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
                         <a
-                          className="block"
+                          className="text-[11px] font-semibold tracking-[0.08em] text-cyan-300 hover:text-cyan-200"
                           href={toImageUrl(image.storageId)}
                           rel="noreferrer"
                           target="_blank"
                         >
-                          <img
-                            alt="Recent upload preview"
-                            className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                            src={toImageUrl(image.storageId)}
-                          />
+                          Open
                         </a>
-                        <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
-                          {new Date(image.createdAt).toLocaleString()}
-                        </div>
-                        <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
-                          <a
-                            className="text-[11px] font-semibold tracking-[0.08em] text-cyan-300 hover:text-cyan-200"
-                            href={toImageUrl(image.storageId)}
-                            rel="noreferrer"
-                            target="_blank"
-                          >
-                            Open
-                          </a>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="text-[11px] font-semibold tracking-[0.08em] text-rose-300 hover:text-rose-200 disabled:opacity-60"
-                            disabled={imageActionId === image.id}
-                            onClick={() => handleDeleteImage(image.id)}
-                            type="button"
-                          >
-                            {imageActionId === image.id ? "Deleting..." : "Delete"}
-                          </Button>
-                        </div>
-                      </article>
-                    ),
-                  )}
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="text-[11px] font-semibold tracking-[0.08em] text-rose-300 hover:text-rose-200 disabled:opacity-60"
+                          disabled={imageActionId === image.id}
+                          onClick={() => handleDeleteImage(image.id)}
+                          type="button"
+                        >
+                          {imageActionId === image.id ? "Deleting..." : "Delete"}
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
                 </div>
               )}
               {imageMessage ? (
                 <p className="mt-3 text-xs text-emerald-300">{imageMessage}</p>
               ) : null}
               {imageError ? <p className="mt-3 text-xs text-rose-300">{imageError}</p> : null}
-            </div>
+            </Panel>
 
-            <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mt-6 rounded-2xl p-4">
+            <Panel className="mt-6">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
                   Your links
@@ -237,7 +241,7 @@ function RouteComponent() {
                   ))}
                 </div>
               )}
-            </div>
+            </Panel>
           </AtmosCard>
         </PageShell>
       </Authenticated>

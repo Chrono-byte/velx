@@ -17,7 +17,7 @@
     "check": "oxlint && oxfmt --write"
   },
   "dependencies": {
-    "@velx-us/env": "workspace:0.0.0",
+    "@velx-us/env": "workspace:*",
     "dotenv": "catalog:",
     "zod": "catalog:"
   },

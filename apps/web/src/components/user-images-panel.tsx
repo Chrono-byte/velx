@@ -1,8 +1,16 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
+import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
+import { Panel } from "@/components/layout/surface";
 import { Button } from "@/components/ui/button";
+
+type ImageUpload = {
+  id: Id<"imageUploads">;
+  storageId: Id<"_storage">;
+  createdAt: number;
+};
 
 export function UserImagesPanel() {
   const [uploadToken, setUploadToken] = useState<string | null>(null);
@@ -13,9 +21,9 @@ export function UserImagesPanel() {
   const [imageMessage, setImageMessage] = useState<string>("");
   const [imageError, setImageError] = useState<string>("");
 
-  const rollUploadToken = useMutation((api as any).imageUploadTokens.roll);
-  const deleteUpload = useMutation((api as any).imageUploads.deleteMine);
-  const recentImages = useQuery((api as any).imageUploads.listMineRecent, { limit: 12 });
+  const rollUploadToken = useMutation(api.imageUploadTokens.roll);
+  const deleteUpload = useMutation(api.imageUploads.deleteMine);
+  const recentImages = useQuery(api.imageUploads.listMineRecent, { limit: 12 });
 
   const toImageUrl = (storageId: string) => `/upload/image?id=${encodeURIComponent(storageId)}`;
 
@@ -44,7 +52,7 @@ export function UserImagesPanel() {
     }
   };
 
-  const handleDeleteImage = async (id: string) => {
+  const handleDeleteImage = async (id: Id<"imageUploads">) => {
     const confirmed = window.confirm("Delete this upload?");
     if (!confirmed) {
       return;
@@ -64,7 +72,7 @@ export function UserImagesPanel() {
 
   return (
     <div className="grid gap-6">
-      <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+      <Panel>
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
             Upload auth token
@@ -72,7 +80,7 @@ export function UserImagesPanel() {
           <Button
             variant="outline"
             size="sm"
-            className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+            className="border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
             onClick={handleRollToken}
             type="button"
             disabled={isRollingToken}
@@ -88,7 +96,7 @@ export function UserImagesPanel() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
+                className="border border-[var(--app-soft-border)] bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
                 onClick={handleCopyToken}
                 type="button"
               >
@@ -108,14 +116,13 @@ export function UserImagesPanel() {
         )}
 
         {tokenError ? <p className="mt-2 text-xs text-red-300">{tokenError}</p> : null}
-      </div>
+      </Panel>
 
-      <div className="relative overflow-hidden border border-[var(--app-soft-border)] bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
+      <Panel>
+        <div className="mb-3">
           <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
             Your images
           </p>
-          <span className="text-xs text-muted-foreground">Latest 12</span>
         </div>
         {recentImages === undefined ? (
           <p className="text-sm text-muted-foreground">Loading uploads...</p>
@@ -123,7 +130,7 @@ export function UserImagesPanel() {
           <p className="text-sm text-muted-foreground">No uploads yet.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {recentImages.map((image: { id: string; storageId: string; createdAt: number }) => (
+            {recentImages.map((image: ImageUpload) => (
               <article
                 key={image.id}
                 className="border border-[var(--app-soft-border)] bg-background/45"
@@ -169,7 +176,7 @@ export function UserImagesPanel() {
         )}
         {imageMessage ? <p className="mt-3 text-xs text-emerald-300">{imageMessage}</p> : null}
         {imageError ? <p className="mt-3 text-xs text-rose-300">{imageError}</p> : null}
-      </div>
+      </Panel>
     </div>
   );
 }
