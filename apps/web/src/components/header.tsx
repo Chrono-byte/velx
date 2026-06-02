@@ -2,7 +2,6 @@ import { api } from "@velx-us/backend/convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 
-import { ModeToggle } from "./mode-toggle";
 import UserMenu from "./user-menu";
 
 export default function Header() {
@@ -39,7 +38,6 @@ export default function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <UserMenu />
-          <ModeToggle />
         </div>
       </div>
     </header>

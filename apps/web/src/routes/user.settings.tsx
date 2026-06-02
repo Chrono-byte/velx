@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Authenticated, AuthLoading, Unauthenticated, useQuery } from "convex/react";
 import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -186,49 +186,53 @@ function UserSettingsAuthed() {
   }
 
   return (
-    <PageShell>
-      <AtmosCard className="p-8">
-        <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-          Account settings
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Profile details and account actions.
-        </p>
+    <PageShell maxWidthClassName="max-w-6xl">
+      <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="border border-(--app-soft-border) bg-background/45 p-5">
+            <div className="flex size-12 items-center justify-center border border-primary/50 bg-primary/10 font-display text-xl text-primary">
+              {(user?.name || user?.email || "?").slice(0, 1).toUpperCase()}
+            </div>
+            <h1 className="mt-5 font-display text-3xl text-foreground">
+              Account settings
+            </h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Manage the identity and credentials for this account.
+            </p>
+            <dl className="mt-6 space-y-4">
+              <div className="min-w-0">
+                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Signed in as
+                </dt>
+                <dd className="mt-1 truncate text-sm text-foreground">
+                  {user?.name ?? "Loading..."}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Email
+                </dt>
+                <dd className="mt-1 overflow-hidden text-ellipsis text-sm text-foreground">
+                  {user?.email ?? "Loading..."}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
-            to="/user"
-          >
-            Overview
-          </Link>
-          <Link
-            className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
-            to="/user/links"
-          >
-            Links
-          </Link>
-          <Link
-            className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
-            to="/user/images"
-          >
-            Images
-          </Link>
-          <Link
-            className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-primary"
-            to="/user/settings"
-          >
-            Settings
-          </Link>
-        </div>
-
-        <div className="mt-8 grid gap-4">
-          <section className="border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Profile
-            </h2>
+        <div className="grid gap-6">
+          <section className="border-b border-(--app-soft-border) pb-6">
+            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Profile
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  The display name shown in account menus.
+                </p>
+              </div>
             <form
-              className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+              className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
               onSubmit={(event) => {
                 event.preventDefault();
                 void updateProfile();
@@ -257,14 +261,21 @@ function UserSettingsAuthed() {
                 {isUpdatingProfile ? "Saving..." : "Save"}
               </Button>
             </form>
+            </div>
           </section>
 
-          <section className="border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Email
-            </h2>
+          <section className="border-b border-(--app-soft-border) pb-6">
+            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Email
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Used for sign in and account communication.
+                </p>
+              </div>
             <form
-              className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+              className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
               onSubmit={(event) => {
                 event.preventDefault();
                 void updateEmail();
@@ -294,14 +305,21 @@ function UserSettingsAuthed() {
                 {isUpdatingEmail ? "Saving..." : "Save"}
               </Button>
             </form>
+            </div>
           </section>
 
-          <section className="border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Password
-            </h2>
+          <section className="border-b border-(--app-soft-border) pb-6">
+            <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Password
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Changing your password revokes other sessions.
+                </p>
+              </div>
             <form
-              className="mt-4 grid gap-4"
+              className="grid gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 void updatePassword();
@@ -367,17 +385,21 @@ function UserSettingsAuthed() {
                 </Button>
               </div>
             </form>
+            </div>
           </section>
 
-          <section className="border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Session
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              End this browser session and return to the user access page.
-            </p>
+          <section className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:gap-8">
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Session
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                End this browser session.
+              </p>
+            </div>
+            <div>
             <Button
-              className="mt-4 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
+              className="border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
               variant="outline"
               onClick={() => {
                 authClient.signOut({
@@ -392,9 +414,10 @@ function UserSettingsAuthed() {
               <LogOut />
               Sign Out
             </Button>
+            </div>
           </section>
         </div>
-      </AtmosCard>
+      </div>
     </PageShell>
   );
 }
