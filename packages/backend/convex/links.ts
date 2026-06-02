@@ -2,12 +2,12 @@ import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
 import { api } from "./_generated/api";
-import { httpAction, mutation, query } from "./_generated/server";
+import { httpAction, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { authComponent } from "./auth";
 type AuthUserLike = {
   userId?: string;
-  id?: string;
-  _id?: string;
+  id?: string; // our id
+  _id?: string; // convex internal id
   user?: {
     id?: string;
     userId?: string;
@@ -22,10 +22,11 @@ type AuthUserLike = {
 };
 
 const SEGMENT_PATTERN = /^[a-z0-9-]+$/;
-const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "_next", "favicon.ico"]);
+const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "favicon.ico"]);
 
 type LinkDoc = Doc<"links">;
 type LinkClaimDoc = Doc<"linkPathClaims">;
+type DbCtx = QueryCtx | MutationCtx;
 
 function normalizeSegment(value: string): string {
   return value.trim().toLowerCase();
@@ -76,19 +77,15 @@ function sortLinksCanonical(a: LinkDoc, b: LinkDoc): number {
   return String(b._id).localeCompare(String(a._id));
 }
 
-async function getLinksByPath(
-  ctx: { db: any },
-  folderPath: string,
-  slug: string,
-): Promise<LinkDoc[]> {
+async function getLinksByPath(ctx: DbCtx, folderPath: string, slug: string): Promise<LinkDoc[]> {
   return await ctx.db
     .query("links")
-    .withIndex("by_folderPath_slug", (q: any) => q.eq("folderPath", folderPath).eq("slug", slug))
+    .withIndex("by_folderPath_slug", (q) => q.eq("folderPath", folderPath).eq("slug", slug))
     .collect();
 }
 
 async function findCanonicalLinkByPath(
-  ctx: { db: any },
+  ctx: DbCtx,
   folderPath: string,
   slug: string,
 ): Promise<{ canonical: LinkDoc | null; all: LinkDoc[] }> {
@@ -101,7 +98,7 @@ async function findCanonicalLinkByPath(
 }
 
 async function cleanupDuplicateLinks(
-  ctx: { db: any },
+  ctx: MutationCtx,
   canonical: LinkDoc,
   all: LinkDoc[],
 ): Promise<void> {
@@ -112,7 +109,7 @@ async function cleanupDuplicateLinks(
 }
 
 async function reconcilePathClaim(
-  ctx: { db: any },
+  ctx: MutationCtx,
   params: { folderPath: string; slug: string; ownerUserId?: string; linkId?: LinkDoc["_id"] },
 ): Promise<void> {
   const { folderPath, slug, ownerUserId, linkId } = params;
@@ -120,7 +117,7 @@ async function reconcilePathClaim(
   const now = Date.now();
   const claims: LinkClaimDoc[] = await ctx.db
     .query("linkPathClaims")
-    .withIndex("by_pathKey", (q: any) => q.eq("pathKey", pathKey))
+    .withIndex("by_pathKey", (q) => q.eq("pathKey", pathKey))
     .collect();
 
   const winner = claims.sort((a, b) => {
@@ -153,7 +150,7 @@ async function reconcilePathClaim(
 }
 
 async function removePathClaimIfOwned(
-  ctx: { db: any },
+  ctx: MutationCtx,
   folderPath: string,
   slug: string,
   linkId: LinkDoc["_id"],
@@ -161,7 +158,7 @@ async function removePathClaimIfOwned(
   const pathKey = getPathKey(folderPath, slug);
   const claims: LinkClaimDoc[] = await ctx.db
     .query("linkPathClaims")
-    .withIndex("by_pathKey", (q: any) => q.eq("pathKey", pathKey))
+    .withIndex("by_pathKey", (q) => q.eq("pathKey", pathKey))
     .collect();
   for (const claim of claims) {
     if (claim.linkId === linkId) {

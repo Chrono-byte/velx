@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import Loader from "@/components/loader";
 
-const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "_next", "favicon.ico"]);
+const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "favicon.ico"]);
 const SEGMENT_PATTERN = /^[a-z0-9-]+$/;
 
 function normalizeSegment(value: string): string | null {
