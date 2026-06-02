@@ -95,14 +95,9 @@ function AdminImagesAuthed() {
         contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
-              Admin
-            </p>
-            <h1 className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
-              Images panel
-            </h1>
-          </div>
+          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
+            Images panel
+          </h1>
           <div className="flex flex-wrap gap-2">
             <Link
               className="border border-[var(--app-soft-border)] bg-[var(--app-pill-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"

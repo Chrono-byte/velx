@@ -102,10 +102,7 @@ function AdminAuthed() {
         contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
       >
         <div>
-          <p className="text-xs font-semibold tracking-[0.12em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
-            Admin
-          </p>
-          <h1 className="[font-family:var(--font-display)] mt-2 text-3xl text-foreground">
+          <h1 className="[font-family:var(--font-display)] text-3xl text-foreground">
             Control center
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">

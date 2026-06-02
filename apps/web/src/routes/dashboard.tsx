@@ -88,10 +88,7 @@ function RouteComponent() {
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-(--app-highlight-cyan) sm:tracking-[0.2em]">
-                  Dashboard
-                </p>
-                <h1 className="font-display mt-3 text-4xl text-foreground sm:text-5xl">Account</h1>
+                <h1 className="font-display text-4xl text-foreground sm:text-5xl">Account</h1>
                 <p className="mt-3 text-sm text-muted-foreground">
                   Manage your upload token and recent images.
                 </p>

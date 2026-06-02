@@ -22,10 +22,7 @@ function UserLinksRoute() {
             className="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out p-8"
             contentClassName="animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out delay-100"
           >
-            <p className="text-xs font-semibold tracking-[0.14em] text-[var(--app-highlight-cyan)] sm:tracking-[0.2em]">
-              User
-            </p>
-            <h1 className="[font-family:var(--font-display)] mt-3 text-4xl text-foreground sm:text-5xl">
+            <h1 className="[font-family:var(--font-display)] text-4xl text-foreground sm:text-5xl">
               Links
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
