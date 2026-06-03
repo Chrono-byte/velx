@@ -1,35 +1,7 @@
 import { v } from "convex/values";
 
-import {
-  internalMutation,
-  mutation,
-  query,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
-import { authComponent } from "./auth";
-
-type DbCtx = QueryCtx | MutationCtx;
-
-async function requireUserId(ctx: DbCtx): Promise<string> {
-  const authUser = await authComponent.safeGetAuthUser(ctx);
-  if (!authUser?._id) {
-    throw new Error("Unauthorized");
-  }
-  return authUser._id;
-}
-
-async function requireAdmin(ctx: DbCtx): Promise<string> {
-  const userId = await requireUserId(ctx);
-  const admin = await ctx.db
-    .query("admins")
-    .withIndex("by_userId", (q) => q.eq("userId", userId))
-    .first();
-  if (!admin) {
-    throw new Error("Forbidden");
-  }
-  return userId;
-}
+import { internalMutation, mutation, query } from "./_generated/server";
+import { requireAdminUserId, requireUserId } from "./authHelpers";
 
 export const recordUpload = internalMutation({
   args: {
@@ -73,7 +45,7 @@ export const listAllRecent = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdminUserId(ctx);
     const limit = Math.max(1, Math.min(args.limit ?? 30, 100));
     const rows = await ctx.db.query("imageUploads").order("desc").take(limit);
     return rows.map((row) => ({
@@ -109,7 +81,7 @@ export const deleteAny = mutation({
     id: v.id("imageUploads"),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    await requireAdminUserId(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       throw new Error("Upload not found");

@@ -1,24 +1,7 @@
 import { v } from "convex/values";
 
-import { authComponent } from "./auth";
-import { mutation, query } from "./_generated/server";
-
-type AuthUserLike = {
-  userId?: string;
-  id?: string;
-  _id?: string;
-  user?: {
-    id?: string;
-    userId?: string;
-  };
-  session?: {
-    userId?: string;
-    user?: {
-      id?: string;
-      userId?: string;
-    };
-  };
-};
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import { requireAdminUserId, requireUserId } from "./authHelpers";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const RESERVATION_WINDOW_MS = 5 * 60 * 1000;
@@ -53,57 +36,7 @@ function hasActiveReservation(entry: { reservedAt?: number }, now: number) {
   return Boolean(entry.reservedAt && entry.reservedAt > now - RESERVATION_WINDOW_MS);
 }
 
-function getAuthUserId(authUser: unknown): string | null {
-  if (!authUser || typeof authUser !== "object") {
-    return null;
-  }
-  const user = authUser as AuthUserLike;
-  if (typeof user.userId === "string") {
-    return user.userId;
-  }
-  if (typeof user.id === "string") {
-    return user.id;
-  }
-  if (typeof user._id === "string") {
-    return user._id;
-  }
-  if (user.user && typeof user.user.id === "string") {
-    return user.user.id;
-  }
-  if (user.user && typeof user.user.userId === "string") {
-    return user.user.userId;
-  }
-  if (user.session && typeof user.session.userId === "string") {
-    return user.session.userId;
-  }
-  if (user.session && user.session.user && typeof user.session.user.id === "string") {
-    return user.session.user.id;
-  }
-  if (user.session && user.session.user && typeof user.session.user.userId === "string") {
-    return user.session.user.userId;
-  }
-  return null;
-}
-
-async function requireAdminUserId(ctx: any) {
-  const authUser = await authComponent.safeGetAuthUser(ctx);
-  const userId = getAuthUserId(authUser);
-  if (!userId) {
-    throw new Error("Unauthorized");
-  }
-
-  const admin = await ctx.db
-    .query("admins")
-    .withIndex("by_userId", (q: any) => q.eq("userId", userId))
-    .first();
-  if (!admin) {
-    throw new Error("Forbidden");
-  }
-
-  return userId;
-}
-
-async function createUniqueCode(ctx: any): Promise<string> {
+async function createUniqueCode(ctx: MutationCtx): Promise<string> {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     let code = "";
     for (let index = 0; index < 8; index += 1) {
@@ -112,7 +45,7 @@ async function createUniqueCode(ctx: any): Promise<string> {
     }
     const existing = await ctx.db
       .query("signupCodes")
-      .withIndex("by_code", (q: any) => q.eq("code", code))
+      .withIndex("by_code", (q) => q.eq("code", code))
       .first();
     if (!existing) {
       return code;
@@ -244,11 +177,7 @@ export const finalize = mutation({
       throw new Error("Signup code reservation expired");
     }
 
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
 
     await ctx.db.patch(entry._id, {
       usedAt: now,

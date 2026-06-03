@@ -3,23 +3,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { api } from "./_generated/api";
 import { httpAction, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { authComponent } from "./auth";
-type AuthUserLike = {
-  userId?: string;
-  id?: string; // our id
-  _id?: string; // convex internal id
-  user?: {
-    id?: string;
-    userId?: string;
-  };
-  session?: {
-    userId?: string;
-    user?: {
-      id?: string;
-      userId?: string;
-    };
-  };
-};
+import { requireAdminUserId, requireUserId } from "./authHelpers";
 
 const SEGMENT_PATTERN = /^[a-z0-9-]+$/;
 const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "favicon.ico"]);
@@ -167,38 +151,6 @@ async function removePathClaimIfOwned(
   }
 }
 
-function getAuthUserId(authUser: unknown): string | null {
-  if (!authUser || typeof authUser !== "object") {
-    return null;
-  }
-  const user = authUser as AuthUserLike;
-  if (typeof user.userId === "string") {
-    return user.userId;
-  }
-  if (typeof user.id === "string") {
-    return user.id;
-  }
-  if (typeof user._id === "string") {
-    return user._id;
-  }
-  if (user.user && typeof user.user.id === "string") {
-    return user.user.id;
-  }
-  if (user.user && typeof user.user.userId === "string") {
-    return user.user.userId;
-  }
-  if (user.session && typeof user.session.userId === "string") {
-    return user.session.userId;
-  }
-  if (user.session && user.session.user && typeof user.session.user.id === "string") {
-    return user.session.user.id;
-  }
-  if (user.session && user.session.user && typeof user.session.user.userId === "string") {
-    return user.session.user.userId;
-  }
-  return null;
-}
-
 export const resolve = query({
   args: {
     folders: v.array(v.string()),
@@ -236,18 +188,7 @@ export const resolve = query({
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
-    const admin = await ctx.db
-      .query("admins")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!admin) {
-      throw new Error("Forbidden");
-    }
+    await requireAdminUserId(ctx);
     const links = await ctx.db.query("links").withIndex("by_updatedAt").order("desc").collect();
 
     return links.map((link) => ({
@@ -267,11 +208,7 @@ export const list = query({
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
 
     const links = await ctx.db
       .query("links")
@@ -303,18 +240,7 @@ export const upsert = mutation({
     expiresAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
-    const admin = await ctx.db
-      .query("admins")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!admin) {
-      throw new Error("Forbidden");
-    }
+    const userId = await requireAdminUserId(ctx);
     const now = Date.now();
     const folders = normalizeFolders(args.folders);
     const slug = normalizeSegment(args.slug);
@@ -390,18 +316,7 @@ export const setEnabled = mutation({
     enabled: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
-    const admin = await ctx.db
-      .query("admins")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!admin) {
-      throw new Error("Forbidden");
-    }
+    await requireAdminUserId(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       throw new Error("link not found");
@@ -417,18 +332,7 @@ export const setEnabled = mutation({
 export const assignUnownedToMe = mutation({
   args: {},
   handler: async (ctx) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
-    const admin = await ctx.db
-      .query("admins")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!admin) {
-      throw new Error("Forbidden");
-    }
+    const userId = await requireAdminUserId(ctx);
 
     const now = Date.now();
     const unownedLinks = (await ctx.db.query("links").collect()).filter(
@@ -457,18 +361,7 @@ export const remove = mutation({
     id: v.id("links"),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
-    const admin = await ctx.db
-      .query("admins")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!admin) {
-      throw new Error("Forbidden");
-    }
+    await requireAdminUserId(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       throw new Error("link not found");
@@ -489,11 +382,7 @@ export const upsertMine = mutation({
     expiresAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
 
     const now = Date.now();
     const folders = normalizeFolders(args.folders);
@@ -574,11 +463,7 @@ export const setEnabledMine = mutation({
     enabled: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       throw new Error("link not found");
@@ -599,11 +484,7 @@ export const removeMine = mutation({
     id: v.id("links"),
   },
   handler: async (ctx, args) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    const userId = getAuthUserId(authUser);
-    if (!userId) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       throw new Error("link not found");

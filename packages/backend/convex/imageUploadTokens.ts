@@ -1,15 +1,12 @@
 import { mutation, query } from "./_generated/server";
-import { authComponent } from "./auth";
+import { requireUserId } from "./authHelpers";
 import { createUploadAuthToken } from "./uploadAuthToken";
 import { v } from "convex/values";
 
 export const roll = mutation({
   args: {},
   handler: async (ctx) => {
-    const authUser = await authComponent.safeGetAuthUser(ctx);
-    if (!authUser?._id) {
-      throw new Error("Unauthorized");
-    }
+    const userId = await requireUserId(ctx);
 
     const salt = process.env.UPLOAD_TOKEN_SALT?.trim();
     if (!salt) {
@@ -18,16 +15,16 @@ export const roll = mutation({
 
     const existingTokens = await ctx.db
       .query("imageUploadTokens")
-      .withIndex("by_userId", (q) => q.eq("userId", authUser._id))
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
       .collect();
 
     for (const existingToken of existingTokens) {
       await ctx.db.delete(existingToken._id);
     }
 
-    const issued = await createUploadAuthToken(authUser._id, salt);
+    const issued = await createUploadAuthToken(userId, salt);
     await ctx.db.insert("imageUploadTokens", {
-      userId: authUser._id,
+      userId,
       tokenId: issued.tokenId,
       expiresAt: issued.expiresAt,
       createdAt: Date.now(),

@@ -2,15 +2,7 @@ import { v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { mutation } from "./_generated/server";
-import { authComponent } from "./auth";
-
-async function requireUserId(ctx: Parameters<typeof authComponent.safeGetAuthUser>[0]) {
-  const authUser = await authComponent.safeGetAuthUser(ctx);
-  if (!authUser?._id) {
-    throw new Error("Unauthorized");
-  }
-  return authUser._id;
-}
+import { requireUserId } from "./authHelpers";
 
 export const generateProfileImageUploadUrl = mutation({
   args: {},
