@@ -22,6 +22,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/:folder/:slug/:path*",
+      "destination": "https://woozy-rook-974.convex.site/resolve/link?path=/:folder/:slug/:path*"
+    },
+    {
       "source": "/:folder/:slug",
       "destination": "https://woozy-rook-974.convex.site/resolve/link?path=/:folder/:slug"
     },
