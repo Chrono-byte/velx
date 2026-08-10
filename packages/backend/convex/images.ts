@@ -173,7 +173,16 @@ export const getImageRoute = httpAction(async (ctx, request) => {
     return jsonResponse(400, { error: "Missing id query parameter" });
   }
 
-  const blob = await ctx.storage.get(storageId as Id<"_storage">);
+  let blob: Blob | null;
+  try {
+    blob = await ctx.storage.get(storageId as Id<"_storage">);
+  } catch {
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "cache-control": "no-store" },
+    });
+  }
+
   if (!blob) {
     return new Response("Not Found", { status: 404 });
   }

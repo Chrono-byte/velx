@@ -6,8 +6,8 @@ export const Route = createFileRoute("/")({
 
 function HomeComponent() {
   return (
-    <main className="min-h-screen">
-      <div className="mx-auto grid min-h-screen w-full max-w-6xl grid-rows-[1fr_auto] px-6 pb-6 pt-8">
+    <main className="min-h-0">
+      <div className="mx-auto grid min-h-full w-full max-w-6xl grid-rows-[1fr_auto] px-6 pb-6 pt-8">
         <section className="grid items-center">
           <div>
             <h1 className="font-display max-w-4xl text-[clamp(4rem,14vw,8rem)] leading-[0.86] text-foreground">

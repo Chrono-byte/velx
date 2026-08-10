@@ -1,7 +1,14 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { createFileRoute } from "@tanstack/react-router";
-import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
+import {
+  Authenticated,
+  AuthLoading,
+  Unauthenticated,
+  useConvexAuth,
+  useMutation,
+  useQuery,
+} from "convex/react";
 import { useState } from "react";
 
 import SignInForm from "@/components/sign-in-form";
@@ -28,10 +35,14 @@ function RouteComponent() {
   const [imageActionId, setImageActionId] = useState<string>("");
   const [imageMessage, setImageMessage] = useState<string>("");
   const [imageError, setImageError] = useState<string>("");
-  const myLinks = useQuery(api.links.listMine);
+  const { isAuthenticated } = useConvexAuth();
+  const myLinks = useQuery(api.links.listMine, isAuthenticated ? {} : "skip");
   const rollUploadToken = useMutation(api.imageUploadTokens.roll);
   const deleteUpload = useMutation(api.imageUploads.deleteMine);
-  const recentImages = useQuery(api.imageUploads.listMineRecent, { limit: 3 });
+  const recentImages = useQuery(
+    api.imageUploads.listMineRecent,
+    isAuthenticated ? { limit: 3 } : "skip",
+  );
 
   const toImageUrl = (storageId: string) => `/upload/image?id=${encodeURIComponent(storageId)}`;
 

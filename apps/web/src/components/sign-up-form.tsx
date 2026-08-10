@@ -127,17 +127,19 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   <p
                     className={`text-xs ${codeCheck?.valid ? "text-emerald-300" : "text-rose-300"}`}
                   >
-                    {codeCheck === undefined
-                      ? "Checking code..."
-                      : codeCheck.valid
-                        ? "Code is valid"
-                        : codeCheck.reason === "used"
-                          ? "Code already used"
-                          : codeCheck.reason === "expired"
-                            ? "Code expired"
-                            : codeCheck.reason === "reserved"
-                              ? "Code is being used by someone else"
-                              : "Code not valid"}
+                    {!codeToCheck
+                      ? "Enter a signup code"
+                      : codeCheck === undefined
+                        ? "Checking code..."
+                        : codeCheck.valid
+                          ? "Code is valid"
+                          : codeCheck.reason === "used"
+                            ? "Code already used"
+                            : codeCheck.reason === "expired"
+                              ? "Code expired"
+                              : codeCheck.reason === "reserved"
+                                ? "Code is being used by someone else"
+                                : "Code not valid"}
                   </p>
                 ) : null}
                 {field.state.meta.errors.map((error) => (

@@ -8,253 +8,253 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from "./routes/__root";
-import { Route as UserRouteImport } from "./routes/user";
-import { Route as DashboardRouteImport } from "./routes/dashboard";
-import { Route as AdminRouteImport } from "./routes/admin";
-import { Route as SplatRouteImport } from "./routes/$";
-import { Route as IndexRouteImport } from "./routes/index";
-import { Route as UserSettingsRouteImport } from "./routes/user.settings";
-import { Route as UserLinksRouteImport } from "./routes/user.links";
-import { Route as UserImagesRouteImport } from "./routes/user.images";
-import { Route as AdminLinksRouteImport } from "./routes/admin.links";
-import { Route as AdminImagesRouteImport } from "./routes/admin.images";
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as UserRouteImport } from './routes/user'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as SplatRouteImport } from './routes/$'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as UserSettingsRouteImport } from './routes/user.settings'
+import { Route as UserLinksRouteImport } from './routes/user.links'
+import { Route as UserImagesRouteImport } from './routes/user.images'
+import { Route as AdminLinksRouteImport } from './routes/admin.links'
+import { Route as AdminImagesRouteImport } from './routes/admin.images'
 
 const UserRoute = UserRouteImport.update({
-  id: "/user",
-  path: "/user",
+  id: '/user',
+  path: '/user',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
-  id: "/dashboard",
-  path: "/dashboard",
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AdminRoute = AdminRouteImport.update({
-  id: "/admin",
-  path: "/admin",
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const SplatRoute = SplatRouteImport.update({
-  id: "/$",
-  path: "/$",
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const IndexRoute = IndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const UserSettingsRoute = UserSettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => UserRoute,
-} as any);
+} as any)
 const UserLinksRoute = UserLinksRouteImport.update({
-  id: "/links",
-  path: "/links",
+  id: '/links',
+  path: '/links',
   getParentRoute: () => UserRoute,
-} as any);
+} as any)
 const UserImagesRoute = UserImagesRouteImport.update({
-  id: "/images",
-  path: "/images",
+  id: '/images',
+  path: '/images',
   getParentRoute: () => UserRoute,
-} as any);
+} as any)
 const AdminLinksRoute = AdminLinksRouteImport.update({
-  id: "/links",
-  path: "/links",
+  id: '/links',
+  path: '/links',
   getParentRoute: () => AdminRoute,
-} as any);
+} as any)
 const AdminImagesRoute = AdminImagesRouteImport.update({
-  id: "/images",
-  path: "/images",
+  id: '/images',
+  path: '/images',
   getParentRoute: () => AdminRoute,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  "/": typeof IndexRoute;
-  "/$": typeof SplatRoute;
-  "/admin": typeof AdminRouteWithChildren;
-  "/dashboard": typeof DashboardRoute;
-  "/user": typeof UserRouteWithChildren;
-  "/admin/images": typeof AdminImagesRoute;
-  "/admin/links": typeof AdminLinksRoute;
-  "/user/images": typeof UserImagesRoute;
-  "/user/links": typeof UserLinksRoute;
-  "/user/settings": typeof UserSettingsRoute;
+  '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/dashboard': typeof DashboardRoute
+  '/user': typeof UserRouteWithChildren
+  '/admin/images': typeof AdminImagesRoute
+  '/admin/links': typeof AdminLinksRoute
+  '/user/images': typeof UserImagesRoute
+  '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRoutesByTo {
-  "/": typeof IndexRoute;
-  "/$": typeof SplatRoute;
-  "/admin": typeof AdminRouteWithChildren;
-  "/dashboard": typeof DashboardRoute;
-  "/user": typeof UserRouteWithChildren;
-  "/admin/images": typeof AdminImagesRoute;
-  "/admin/links": typeof AdminLinksRoute;
-  "/user/images": typeof UserImagesRoute;
-  "/user/links": typeof UserLinksRoute;
-  "/user/settings": typeof UserSettingsRoute;
+  '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/dashboard': typeof DashboardRoute
+  '/user': typeof UserRouteWithChildren
+  '/admin/images': typeof AdminImagesRoute
+  '/admin/links': typeof AdminLinksRoute
+  '/user/images': typeof UserImagesRoute
+  '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  "/": typeof IndexRoute;
-  "/$": typeof SplatRoute;
-  "/admin": typeof AdminRouteWithChildren;
-  "/dashboard": typeof DashboardRoute;
-  "/user": typeof UserRouteWithChildren;
-  "/admin/images": typeof AdminImagesRoute;
-  "/admin/links": typeof AdminLinksRoute;
-  "/user/images": typeof UserImagesRoute;
-  "/user/links": typeof UserLinksRoute;
-  "/user/settings": typeof UserSettingsRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/$': typeof SplatRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/dashboard': typeof DashboardRoute
+  '/user': typeof UserRouteWithChildren
+  '/admin/images': typeof AdminImagesRoute
+  '/admin/links': typeof AdminLinksRoute
+  '/user/images': typeof UserImagesRoute
+  '/user/links': typeof UserLinksRoute
+  '/user/settings': typeof UserSettingsRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | "/"
-    | "/$"
-    | "/admin"
-    | "/dashboard"
-    | "/user"
-    | "/admin/images"
-    | "/admin/links"
-    | "/user/images"
-    | "/user/links"
-    | "/user/settings";
-  fileRoutesByTo: FileRoutesByTo;
+    | '/'
+    | '/$'
+    | '/admin'
+    | '/dashboard'
+    | '/user'
+    | '/admin/images'
+    | '/admin/links'
+    | '/user/images'
+    | '/user/links'
+    | '/user/settings'
+  fileRoutesByTo: FileRoutesByTo
   to:
-    | "/"
-    | "/$"
-    | "/admin"
-    | "/dashboard"
-    | "/user"
-    | "/admin/images"
-    | "/admin/links"
-    | "/user/images"
-    | "/user/links"
-    | "/user/settings";
+    | '/'
+    | '/$'
+    | '/admin'
+    | '/dashboard'
+    | '/user'
+    | '/admin/images'
+    | '/admin/links'
+    | '/user/images'
+    | '/user/links'
+    | '/user/settings'
   id:
-    | "__root__"
-    | "/"
-    | "/$"
-    | "/admin"
-    | "/dashboard"
-    | "/user"
-    | "/admin/images"
-    | "/admin/links"
-    | "/user/images"
-    | "/user/links"
-    | "/user/settings";
-  fileRoutesById: FileRoutesById;
+    | '__root__'
+    | '/'
+    | '/$'
+    | '/admin'
+    | '/dashboard'
+    | '/user'
+    | '/admin/images'
+    | '/admin/links'
+    | '/user/images'
+    | '/user/links'
+    | '/user/settings'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  SplatRoute: typeof SplatRoute;
-  AdminRoute: typeof AdminRouteWithChildren;
-  DashboardRoute: typeof DashboardRoute;
-  UserRoute: typeof UserRouteWithChildren;
+  IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  DashboardRoute: typeof DashboardRoute
+  UserRoute: typeof UserRouteWithChildren
 }
 
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    "/user": {
-      id: "/user";
-      path: "/user";
-      fullPath: "/user";
-      preLoaderRoute: typeof UserRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/dashboard": {
-      id: "/dashboard";
-      path: "/dashboard";
-      fullPath: "/dashboard";
-      preLoaderRoute: typeof DashboardRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/admin": {
-      id: "/admin";
-      path: "/admin";
-      fullPath: "/admin";
-      preLoaderRoute: typeof AdminRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/$": {
-      id: "/$";
-      path: "/$";
-      fullPath: "/$";
-      preLoaderRoute: typeof SplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/": {
-      id: "/";
-      path: "/";
-      fullPath: "/";
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/user/settings": {
-      id: "/user/settings";
-      path: "/settings";
-      fullPath: "/user/settings";
-      preLoaderRoute: typeof UserSettingsRouteImport;
-      parentRoute: typeof UserRoute;
-    };
-    "/user/links": {
-      id: "/user/links";
-      path: "/links";
-      fullPath: "/user/links";
-      preLoaderRoute: typeof UserLinksRouteImport;
-      parentRoute: typeof UserRoute;
-    };
-    "/user/images": {
-      id: "/user/images";
-      path: "/images";
-      fullPath: "/user/images";
-      preLoaderRoute: typeof UserImagesRouteImport;
-      parentRoute: typeof UserRoute;
-    };
-    "/admin/links": {
-      id: "/admin/links";
-      path: "/links";
-      fullPath: "/admin/links";
-      preLoaderRoute: typeof AdminLinksRouteImport;
-      parentRoute: typeof AdminRoute;
-    };
-    "/admin/images": {
-      id: "/admin/images";
-      path: "/images";
-      fullPath: "/admin/images";
-      preLoaderRoute: typeof AdminImagesRouteImport;
-      parentRoute: typeof AdminRoute;
-    };
+    '/user': {
+      id: '/user'
+      path: '/user'
+      fullPath: '/user'
+      preLoaderRoute: typeof UserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/user/settings': {
+      id: '/user/settings'
+      path: '/settings'
+      fullPath: '/user/settings'
+      preLoaderRoute: typeof UserSettingsRouteImport
+      parentRoute: typeof UserRoute
+    }
+    '/user/links': {
+      id: '/user/links'
+      path: '/links'
+      fullPath: '/user/links'
+      preLoaderRoute: typeof UserLinksRouteImport
+      parentRoute: typeof UserRoute
+    }
+    '/user/images': {
+      id: '/user/images'
+      path: '/images'
+      fullPath: '/user/images'
+      preLoaderRoute: typeof UserImagesRouteImport
+      parentRoute: typeof UserRoute
+    }
+    '/admin/links': {
+      id: '/admin/links'
+      path: '/links'
+      fullPath: '/admin/links'
+      preLoaderRoute: typeof AdminLinksRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/images': {
+      id: '/admin/images'
+      path: '/images'
+      fullPath: '/admin/images'
+      preLoaderRoute: typeof AdminImagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
-  AdminImagesRoute: typeof AdminImagesRoute;
-  AdminLinksRoute: typeof AdminLinksRoute;
+  AdminImagesRoute: typeof AdminImagesRoute
+  AdminLinksRoute: typeof AdminLinksRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminImagesRoute: AdminImagesRoute,
   AdminLinksRoute: AdminLinksRoute,
-};
+}
 
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren);
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface UserRouteChildren {
-  UserImagesRoute: typeof UserImagesRoute;
-  UserLinksRoute: typeof UserLinksRoute;
-  UserSettingsRoute: typeof UserSettingsRoute;
+  UserImagesRoute: typeof UserImagesRoute
+  UserLinksRoute: typeof UserLinksRoute
+  UserSettingsRoute: typeof UserSettingsRoute
 }
 
 const UserRouteChildren: UserRouteChildren = {
   UserImagesRoute: UserImagesRoute,
   UserLinksRoute: UserLinksRoute,
   UserSettingsRoute: UserSettingsRoute,
-};
+}
 
-const UserRouteWithChildren = UserRoute._addFileChildren(UserRouteChildren);
+const UserRouteWithChildren = UserRoute._addFileChildren(UserRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -262,7 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   DashboardRoute: DashboardRoute,
   UserRoute: UserRouteWithChildren,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()

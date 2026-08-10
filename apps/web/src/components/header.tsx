@@ -14,14 +14,14 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-(--app-soft-border) bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-5 px-5 py-3">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-5 py-3 sm:grid sm:grid-cols-[auto_1fr_auto] sm:gap-5">
         <Link
           className="font-display text-xl leading-none text-foreground transition hover:text-primary"
           to="/"
         >
           velx.us
         </Link>
-        <nav className="flex flex-wrap items-center justify-center gap-3">
+        <nav className="order-3 flex w-full flex-wrap items-center justify-center gap-3 sm:order-none sm:w-auto">
           {links.map(({ to, label }) => (
             <Link
               key={to}
@@ -35,7 +35,7 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 sm:ml-0">
           <UserMenu />
         </div>
       </div>
