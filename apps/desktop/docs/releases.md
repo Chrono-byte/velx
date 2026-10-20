@@ -2,10 +2,9 @@
 
 The repository-root `.forgejo/workflows/build.yml` checks, builds, and packages Linux and Windows x86_64
 on pushes to `main`, pull requests, version tags, and manual dispatches. Each build
-runs rustfmt and Clippy before `cargo build --release --locked` with Rust 1.95.0.
-Windows also runs Cargo tests. The repository-root `.forgejo/workflows/linux-tests.yml`
-runs Linux Cargo tests and the isolated X11 suite independently on the same triggers;
-release publication does not wait for that workflow. Download packages from the
+runs rustfmt, Clippy, and Cargo tests before `cargo build --release --locked` with
+Rust 1.95.0, using one shared Linux/Windows build matrix. The isolated X11 suite is
+disabled in CI. Download packages from the
 workflow's `linux-x86_64` and `windows-x86_64` artifacts.
 
 ## Runners
