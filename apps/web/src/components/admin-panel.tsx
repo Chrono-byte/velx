@@ -229,24 +229,21 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
       {showLinks ? (
-        <section className="relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))] p-6 lg:sticky lg:top-6">
+        <section className="rounded-xl relative overflow-hidden border border-(--app-border) bg-card p-6 lg:sticky lg:top-6">
           <div>
-            <h2 className="font-display text-2xl text-foreground">Create or update link</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Publish a short path and control behavior.
-            </p>
+            <h2 className="font-semibold tracking-tight text-2xl text-foreground">
+              Create or update link
+            </h2>
           </div>
 
-          <div className="mt-4 border border-(--app-soft-border) bg-background/45 p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Signup code
-            </p>
+          <div className="rounded-xl mt-4 border border-(--app-soft-border) bg-background/45 p-3">
+            <p className="text-xs font-semibold text-muted-foreground">Signup code</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Generate a one-time signup code for new users.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button
-                className="inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+                className="rounded-full inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                 type="button"
                 onClick={onRollSignupCode}
                 disabled={generatingCode}
@@ -261,15 +258,13 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             </div>
           </div>
 
-          <div className="mt-4 border border-(--app-soft-border) bg-background/45 p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Link ownership
-            </p>
+          <div className="rounded-xl mt-4 border border-(--app-soft-border) bg-background/45 p-3">
+            <p className="text-xs font-semibold text-muted-foreground">Link ownership</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Attach every unowned link to your current user account.
             </p>
             <Button
-              className="mt-3 inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+              className="rounded-full mt-3 inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
               type="button"
               onClick={onAssignUnownedToMe}
               disabled={assigningUnowned}
@@ -280,11 +275,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
           <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
             <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Folders
-              </span>
+              <span className="text-xs font-semibold text-muted-foreground">Folders</span>
               <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 value={form.folderPath}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, folderPath: event.target.value }))
@@ -294,11 +287,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               />
             </Label>
             <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Slug
-              </span>
+              <span className="text-xs font-semibold text-muted-foreground">Slug</span>
               <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 value={form.slug}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, slug: event.target.value }))
@@ -308,11 +299,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               />
             </Label>
             <Label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Destination URL
-              </span>
+              <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
               <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 value={form.destinationUrl}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, destinationUrl: event.target.value }))
@@ -323,11 +312,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             </Label>
 
             <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-                Status
-              </span>
+              <span className="text-xs font-semibold text-muted-foreground">Status</span>
               <Select
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50"
+                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 value={String(form.statusCode)}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -343,20 +330,18 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
             <Label className="flex items-center gap-2 text-sm text-muted-foreground">
               <Checkbox
-                className="h-4 w-4 rounded border-(--app-soft-border) bg-background text-emerald-400 focus-visible:ring-2 focus-visible:ring-cyan-400/40"
+                className="h-4 w-4 rounded border-(--app-soft-border) bg-background text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
                 checked={form.enabled}
                 onCheckedChange={(checked) =>
                   setForm((current) => ({ ...current, enabled: checked }))
                 }
               />
-              <span className="text-xs font-semibold tracking-[0.08em] sm:tracking-[0.14em]">
-                Enabled
-              </span>
+              <span className="text-xs font-semibold">Enabled</span>
             </Label>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
               <Button
-                className="inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+                className="rounded-full inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                 type="submit"
                 disabled={saving}
               >
@@ -365,7 +350,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               {editingId ? (
                 <Button
                   variant="outline"
-                  className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-widest text-foreground transition hover:border-primary hover:text-primary"
+                  className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary"
                   type="button"
                   onClick={onCancelEdit}
                 >
@@ -388,36 +373,34 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         </section>
       ) : null}
 
-      <section className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-6">
+      <section className="rounded-xl relative overflow-hidden border border-(--app-soft-border) bg-card p-6">
         {showLinks ? (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <div className="border border-cyan-300/15 bg-cyan-400/10 p-4">
-                <p className="text-xs font-semibold tracking-[0.08em] text-cyan-300 sm:tracking-[0.14em]">
-                  Total links
+              <div className="rounded-xl border border-border bg-background/40 p-4">
+                <p className="text-xs font-semibold text-primary">Total links</p>
+                <p className="font-semibold tracking-tight mt-2 text-3xl text-foreground">
+                  {totalCount}
                 </p>
-                <p className="font-display mt-2 text-3xl text-foreground">{totalCount}</p>
               </div>
-              <div className="border border-emerald-300/15 bg-emerald-400/10 p-4">
-                <p className="text-xs font-semibold tracking-[0.08em] text-emerald-300 sm:tracking-[0.14em]">
-                  Enabled
-                </p>
-                <p className="font-display mt-2 text-3xl text-foreground">
+              <div className="rounded-xl border border-border bg-background/40 p-4">
+                <p className="text-xs font-medium text-muted-foreground">Enabled</p>
+                <p className="font-semibold tracking-tight mt-2 text-3xl text-foreground">
                   {sortedItems.filter((item) => item.enabled).length}
                 </p>
               </div>
-              <div className="border border-amber-300/15 bg-amber-400/10 p-4">
-                <p className="text-xs font-semibold tracking-[0.08em] text-amber-300 sm:tracking-[0.14em]">
-                  Disabled
-                </p>
-                <p className="font-display mt-2 text-3xl text-foreground">
+              <div className="rounded-xl border border-border bg-background/40 p-4">
+                <p className="text-xs font-medium text-muted-foreground">Disabled</p>
+                <p className="font-semibold tracking-tight mt-2 text-3xl text-foreground">
                   {sortedItems.filter((item) => !item.enabled).length}
                 </p>
               </div>
             </div>
 
             <div className="mb-4">
-              <h2 className="font-display text-2xl text-foreground">Existing links</h2>
+              <h2 className="font-semibold tracking-tight text-2xl text-foreground">
+                Existing links
+              </h2>
             </div>
             {loading ? <p className="text-sm text-muted-foreground">Loading...</p> : null}
             {!loading && sortedItems.length === 0 ? (
@@ -428,11 +411,11 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 {sortedItems.map((item) => (
                   <article
                     key={item.id}
-                    className="border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
+                    className="rounded-xl border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
                   >
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-sm font-semibold text-cyan-300">
+                        <p className="font-mono text-sm font-semibold text-primary">
                           /{item.folderPath}/{item.slug}
                         </p>
                         <p className="mt-2 break-all text-sm text-foreground/85">
@@ -447,7 +430,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onEdit(item)}
                           disabled={actionId === item.id || saving}
@@ -457,7 +440,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onToggleEnabled(item)}
                           disabled={actionId === item.id || saving}
@@ -467,7 +450,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60"
+                          className="rounded-full inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-300/60"
                           type="button"
                           onClick={() => onDelete(item)}
                           disabled={actionId === item.id || saving}
@@ -486,7 +469,9 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
         {showImages ? (
           <div className="mt-8 border-t border-(--app-soft-border) pt-6">
             <div className="mb-4">
-              <h2 className="font-display text-2xl text-foreground">Recent uploads</h2>
+              <h2 className="font-semibold tracking-tight text-2xl text-foreground">
+                Recent uploads
+              </h2>
             </div>
             {recentUploads === undefined ? (
               <p className="text-sm text-muted-foreground">Loading uploads...</p>
@@ -497,11 +482,11 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                 {recentUploads.map((upload: UploadRow) => (
                   <article
                     key={upload.id}
-                    className="border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
+                    className="rounded-xl border border-(--app-soft-border) bg-background/45 p-4 transition hover:border-primary/60"
                   >
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-xs text-cyan-300">{upload.storageId}</p>
+                        <p className="font-mono text-xs text-primary">{upload.storageId}</p>
                         <p className="mt-2 text-xs text-muted-foreground">owner: {upload.userId}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           uploaded {new Date(upload.createdAt).toLocaleString()}
@@ -509,7 +494,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         <a
-                          className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                          className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                           href={toImageUrl(upload.storageId)}
                           rel="noreferrer"
                           target="_blank"
@@ -519,7 +504,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
+                          className="rounded-full inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
                           type="button"
                           onClick={() => onDeleteUpload(upload)}
                           disabled={uploadActionId === upload.id}

@@ -84,8 +84,8 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
   });
 
   return (
-    <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] mx-auto mt-8 w-full max-w-md rounded-2xl p-6">
-      <h1 className="font-display mb-6 text-center text-3xl text-foreground">Create account</h1>
+    <div className="mx-auto w-full max-w-md">
+      <h1 className="font-semibold tracking-tight mb-8 text-3xl text-foreground">Create account</h1>
 
       <form
         onSubmit={(e) => {
@@ -113,7 +113,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   />
                   <Button
                     type="button"
-                    className="border border-(--app-soft-border) bg-background/35 px-3 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+                    className="rounded-xl border border-(--app-soft-border) bg-background/35 px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
                     onClick={() => {
                       const code = field.state.value.trim();
                       setCodeToCheck(code);
@@ -233,10 +233,10 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           {(state) => (
             <Button
               type="submit"
-              className="w-full border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+              className="w-full border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
               disabled={!state.canSubmit || state.isSubmitting}
             >
-              {state.isSubmitting ? "Submitting..." : "Sign Up"}
+              {state.isSubmitting ? "Submitting..." : "Sign up"}
             </Button>
           )}
         </form.Subscribe>
@@ -246,9 +246,9 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
         <Button
           variant="link"
           onClick={onSwitchToSignIn}
-          className="text-muted-foreground uppercase tracking-[0.08em] hover:text-primary"
+          className="text-muted-foreground hover:text-primary"
         >
-          Already have an account? Sign In
+          Already have an account? Sign in
         </Button>
       </div>
     </div>

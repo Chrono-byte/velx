@@ -23,39 +23,31 @@ function UserRoute() {
       <Authenticated>
         <PageShell>
           <AtmosCard className="p-8">
-            <h1 className="font-display text-4xl text-foreground sm:text-5xl">Workspace</h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Overview of your short links and uploaded media.
-            </p>
+            <h1 className="font-semibold tracking-tight text-4xl text-foreground sm:text-5xl">
+              Workspace
+            </h1>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
-                <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">
-                  Links
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Manage your personal short links.
-                </p>
+              <article className="relative overflow-hidden border border-(--app-soft-border) bg-card rounded-2xl p-4">
+                <p className="text-xs font-semibold text-muted-foreground">Links</p>
                 <Link
-                  className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+                  className="rounded-full mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
                   to="/user/links"
                 >
-                  Open links panel
+                  Manage links
                 </Link>
               </article>
 
-              <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
-                <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">
-                  Images
-                </p>
+              <article className="relative overflow-hidden border border-(--app-soft-border) bg-card rounded-2xl p-4">
+                <p className="text-xs font-semibold text-muted-foreground">Images</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Roll upload JWTs and manage uploaded media.
+                  Manage uploads and upload tokens.
                 </p>
                 <Link
-                  className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+                  className="rounded-full mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
                   to="/user/images"
                 >
-                  Open images panel
+                  Manage images
                 </Link>
               </article>
             </div>
@@ -64,14 +56,8 @@ function UserRoute() {
       </Authenticated>
 
       <Unauthenticated>
-        <PageShell>
+        <PageShell maxWidthClassName="max-w-lg">
           <AtmosCard className="p-8">
-            <div>
-              <h1 className="font-display text-3xl text-foreground">User access</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Sign in to access your workspace.
-              </p>
-            </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
             ) : (

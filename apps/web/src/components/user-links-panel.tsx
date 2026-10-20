@@ -131,15 +131,11 @@ export function UserLinksPanel() {
 
   return (
     <div className="grid gap-6">
-      <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
-        <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
-          Create or update link
-        </p>
+      <div className="relative overflow-hidden border border-(--app-soft-border) bg-card rounded-2xl p-4">
+        <p className="text-xs font-semibold text-muted-foreground">Create or update link</p>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
           <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-              Folders
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Folders</span>
             <Input
               className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.folderPath}
@@ -151,9 +147,7 @@ export function UserLinksPanel() {
             />
           </Label>
           <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-              Slug
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Slug</span>
             <Input
               className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.slug}
@@ -163,9 +157,7 @@ export function UserLinksPanel() {
             />
           </Label>
           <Label className="grid gap-1 text-sm sm:col-span-2">
-            <span className="text-xs font-semibold tracking-[0.08em] text-muted-foreground sm:tracking-[0.14em]">
-              Destination URL
-            </span>
+            <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
             <Input
               className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
               value={form.destinationUrl}
@@ -183,13 +175,11 @@ export function UserLinksPanel() {
                 setForm((current) => ({ ...current, enabled: checked }))
               }
             />
-            <span className="text-xs font-semibold tracking-[0.08em] sm:tracking-[0.14em]">
-              Enabled
-            </span>
+            <span className="text-xs font-semibold">Enabled</span>
           </Label>
           <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
             <Button
-              className="inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold uppercase tracking-[0.11em] text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+              className="rounded-full inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
               type="submit"
               disabled={saving}
             >
@@ -198,7 +188,7 @@ export function UserLinksPanel() {
             {editingId ? (
               <Button
                 variant="outline"
-                className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold uppercase tracking-widest text-foreground transition hover:border-primary hover:text-primary"
+                className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary"
                 type="button"
                 onClick={onCancelEdit}
               >
@@ -211,11 +201,9 @@ export function UserLinksPanel() {
         {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
       </div>
 
-      <div className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] rounded-2xl p-4">
+      <div className="relative overflow-hidden border border-(--app-soft-border) bg-card rounded-2xl p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
-            Your links
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">Your links</p>
           <span className="text-xs text-muted-foreground">{myLinks?.length ?? 0}</span>
         </div>
 
@@ -230,7 +218,7 @@ export function UserLinksPanel() {
             {myLinks.map((link: LinkRow) => (
               <article
                 key={link.id}
-                className="border border-(--app-soft-border) bg-background/45 p-3"
+                className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"
               >
                 <p className="font-mono text-sm text-primary">
                   /{link.folderPath}/{link.slug}
@@ -244,7 +232,7 @@ export function UserLinksPanel() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                    className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onEdit(link)}
                     disabled={actionId === link.id || saving}
@@ -254,7 +242,7 @@ export function UserLinksPanel() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+                    className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                     type="button"
                     onClick={() => onToggleEnabled(link)}
                     disabled={actionId === link.id || saving}
@@ -264,7 +252,7 @@ export function UserLinksPanel() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.11em] text-rose-300 transition hover:border-rose-300/60"
+                    className="rounded-full inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-300/60"
                     type="button"
                     onClick={() => onDelete(link)}
                     disabled={actionId === link.id || saving}

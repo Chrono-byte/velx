@@ -78,7 +78,7 @@ function RootComponent() {
   return (
     <>
       <HeadContent />
-      <div className="bg-[linear-gradient(var(--app-grid-line)_1px,transparent_1px),linear-gradient(90deg,var(--app-grid-line)_1px,transparent_1px),linear-gradient(180deg,var(--app-canvas-start),var(--app-canvas-end))] [background-size:80px_80px,80px_80px,100%_100%] grid min-h-svh grid-rows-[auto_1fr] text-foreground">
+      <div className="flex min-h-svh flex-col bg-background text-foreground">
         {showHeader ? <Header /> : null}
         <Outlet />
       </div>

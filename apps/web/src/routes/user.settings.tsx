@@ -52,12 +52,8 @@ function UserSettingsRoute() {
       </Authenticated>
 
       <Unauthenticated>
-        <PageShell>
+        <PageShell maxWidthClassName="max-w-lg">
           <AtmosCard className="p-8">
-            <div>
-              <h1 className="font-display text-3xl text-foreground">Account settings</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Sign in to manage your account.</p>
-            </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
             ) : (
@@ -83,19 +79,17 @@ function SettingsSectionHeader({
   icon,
   title,
 }: {
-  description: string;
+  description?: string;
   icon: ReactNode;
   title: string;
 }) {
   return (
     <div>
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        <span className="flex size-8 items-center justify-center border border-primary/35 bg-primary/10 text-primary">
-          {icon}
-        </span>
+      <div className="flex items-center gap-3 text-lg font-medium text-foreground">
+        <span className="text-primary">{icon}</span>
         {title}
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">{description}</p>
+      {description ? <p className="mt-3 text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
 }
@@ -103,10 +97,7 @@ function SettingsSectionHeader({
 function Field({ children, id, label }: { children: ReactNode; id: string; label: string }) {
   return (
     <div className="min-w-0 space-y-2">
-      <Label
-        className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground"
-        htmlFor={id}
-      >
+      <Label className="text-xs font-semibold text-muted-foreground" htmlFor={id}>
         {label}
       </Label>
       {children}
@@ -117,7 +108,7 @@ function Field({ children, id, label }: { children: ReactNode; id: string; label
 function SaveButton({ disabled, saving }: { disabled: boolean; saving: boolean }) {
   return (
     <Button
-      className="border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+      className="border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
       disabled={disabled}
       type="submit"
     >
@@ -128,11 +119,11 @@ function SaveButton({ disabled, saving }: { disabled: boolean; saving: boolean }
 
 function ProfileAvatar({ imageUrl, label }: { imageUrl?: string; label: string }) {
   return (
-    <div className="relative size-16 overflow-hidden rounded-full bg-primary/10 shadow-[0_0_40px_oklch(0.94_0.22_108/18%)] after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">
+    <div className="relative size-16 overflow-hidden rounded-full bg-primary/10 after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">
       {imageUrl ? (
         <img alt="Profile" className="size-full object-cover" src={imageUrl} />
       ) : (
-        <div className="flex size-full items-center justify-center font-display text-2xl text-primary">
+        <div className="flex size-full items-center justify-center font-semibold tracking-tight text-2xl text-primary">
           {label.slice(0, 1).toUpperCase()}
         </div>
       )}
@@ -304,10 +295,9 @@ function UserSettingsAuthed() {
   return (
     <PageShell maxWidthClassName="max-w-7xl">
       <div className="mb-8">
-        <h1 className="font-display text-4xl text-foreground sm:text-5xl">Account settings</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Update your public identity, sign-in email, and password.
-        </p>
+        <h1 className="font-semibold tracking-tight text-4xl text-foreground sm:text-5xl">
+          Account settings
+        </h1>
       </div>
 
       <div className="grid gap-5">
@@ -329,13 +319,9 @@ function UserSettingsAuthed() {
         <div className="grid gap-5">
           <Panel className="p-0">
             <section className="grid gap-5 p-5 sm:grid-cols-[13rem_1fr] sm:p-6">
-              <SettingsSectionHeader
-                icon={<UserCircle className="size-4" />}
-                title="Profile"
-                description="The display name and image shown in account menus."
-              />
+              <SettingsSectionHeader icon={<UserCircle className="size-4" />} title="Profile" />
               <div className="grid gap-5">
-                <div className="flex flex-wrap items-center gap-4 border border-(--app-soft-border) bg-background/35 p-3">
+                <div className="rounded-xl flex flex-wrap items-center gap-4 border border-(--app-soft-border) bg-background/35 p-3">
                   <ProfileAvatar
                     imageUrl={user?.profileImageUrl}
                     label={user?.name || user?.email || "?"}
@@ -347,7 +333,7 @@ function UserSettingsAuthed() {
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Label
-                        className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 border border-primary bg-primary px-2.5 text-xs font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+                        className="rounded-full inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 border border-primary bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                         htmlFor="profile-image"
                       >
                         <ImageUp className="size-4" />
@@ -366,7 +352,7 @@ function UserSettingsAuthed() {
                       />
                       {user?.profileImageUrl ? (
                         <Button
-                          className="border-destructive/40 bg-destructive/10 font-semibold uppercase tracking-[0.11em] text-destructive hover:bg-destructive/20"
+                          className="border-destructive/40 bg-destructive/10 font-semibold text-destructive hover:bg-destructive/20"
                           disabled={isUpdatingProfileImage}
                           type="button"
                           variant="outline"
@@ -407,11 +393,7 @@ function UserSettingsAuthed() {
 
           <Panel className="p-0">
             <section className="grid gap-5 p-5 sm:grid-cols-[13rem_1fr] sm:p-6">
-              <SettingsSectionHeader
-                icon={<Mail className="size-4" />}
-                title="Email"
-                description="Used for sign in and account communication."
-              />
+              <SettingsSectionHeader icon={<Mail className="size-4" />} title="Email" />
               <form
                 className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
                 onSubmit={(event) => {
@@ -484,7 +466,7 @@ function UserSettingsAuthed() {
                   </Field>
                 </div>
                 <Button
-                  className="w-fit border border-primary bg-primary font-semibold uppercase tracking-[0.11em] text-primary-foreground hover:bg-primary/90"
+                  className="w-fit border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
                   disabled={isUpdatingPassword}
                   type="submit"
                 >

@@ -26,12 +26,8 @@ function AdminRoute() {
       </Authenticated>
 
       <Unauthenticated>
-        <PageShell>
+        <PageShell maxWidthClassName="max-w-lg">
           <AtmosCard className="p-8">
-            <div>
-              <h1 className="font-display text-3xl text-foreground">Admin access</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Sign in to manage short links.</p>
-            </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
             ) : (
@@ -60,7 +56,7 @@ function AdminAuthed() {
     return (
       <PageShell>
         <AtmosCard subtle className="p-8">
-          <h1 className="font-display text-3xl text-foreground">Admin access</h1>
+          <h1 className="font-semibold tracking-tight text-3xl text-foreground">Admin access</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {hasAnyAdmin ? "You do not have admin privileges." : "No admin exists yet."}
           </p>
@@ -83,36 +79,33 @@ function AdminAuthed() {
     <PageShell maxWidthClassName="max-w-7xl">
       <AtmosCard className="mb-6 p-6 sm:p-8">
         <div>
-          <h1 className="font-display text-3xl text-foreground">Control center</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Overview of admin tools for links and uploads.
-          </p>
+          <h1 className="font-semibold tracking-tight text-3xl text-foreground">Admin</h1>
         </div>
       </AtmosCard>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">Links</p>
+        <article className="rounded-xl relative overflow-hidden border border-(--app-soft-border) bg-card p-5">
+          <p className="text-xs font-semibold text-muted-foreground">Links</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Create and maintain redirect paths for all users.
           </p>
           <Link
-            className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+            className="rounded-full mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
             to="/admin/links"
           >
-            Open links panel
+            Manage links
           </Link>
         </article>
-        <article className="relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-5">
-          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground">Images</p>
+        <article className="rounded-xl relative overflow-hidden border border-(--app-soft-border) bg-card p-5">
+          <p className="text-xs font-semibold text-muted-foreground">Images</p>
           <p className="mt-2 text-sm text-muted-foreground">
             Review and delete uploaded media across users.
           </p>
           <Link
-            className="mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-foreground hover:border-primary hover:text-primary"
+            className="rounded-full mt-4 inline-flex border border-(--app-soft-border) bg-background/40 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
             to="/admin/images"
           >
-            Open images panel
+            Manage images
           </Link>
         </article>
       </div>

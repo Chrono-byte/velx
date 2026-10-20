@@ -1,43 +1,41 @@
 import { api } from "@velx-us/backend/convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { PenLine } from "lucide-react";
 
 import UserMenu from "./user-menu";
 
 export default function Header() {
   const isAdmin = useQuery(api.admins.isAdmin);
   const links = [
-    { to: "/", label: "Home" },
+    { to: "/user", label: "Account" },
     ...(isAdmin ? ([{ to: "/admin", label: "Admin" }] as const) : []),
-    { to: "/user", label: "User" },
   ] as const;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-(--app-soft-border) bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-5 py-3 sm:grid sm:grid-cols-[auto_1fr_auto] sm:gap-5">
+    <header className="border-b border-border/70 bg-background">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-5 px-6 py-6 sm:px-10">
         <Link
-          className="font-display text-xl leading-none text-foreground transition hover:text-primary"
+          className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight"
           to="/"
+          aria-label="Velx home"
         >
-          velx.us
+          <PenLine className="text-primary" size={25} />
+          Velx<span className="text-primary">.</span>
         </Link>
-        <nav className="order-3 flex w-full flex-wrap items-center justify-center gap-3 sm:order-none sm:w-auto">
+        <nav aria-label="Main navigation" className="ml-auto flex items-center gap-2 text-sm">
           {links.map(({ to, label }) => (
             <Link
               key={to}
-              activeProps={{
-                className: "border-primary/70 bg-primary/10 text-primary",
-              }}
-              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.11em] text-foreground transition hover:border-primary hover:text-primary"
+              activeProps={{ className: "border-primary/40 text-primary" }}
+              className="rounded-full border border-transparent px-4 py-2 text-muted-foreground transition hover:border-border hover:text-foreground"
               to={to}
             >
               {label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">
-          <UserMenu />
-        </div>
+        <UserMenu />
       </div>
     </header>
   );

@@ -14,7 +14,9 @@ export function PageShell({
   maxWidthClassName = "max-w-6xl",
 }: PageShellProps) {
   return (
-    <main className={cn("mx-auto w-full px-6 py-10 sm:py-12", maxWidthClassName, className)}>
+    <main
+      className={cn("mx-auto w-full px-6 py-10 sm:px-10 sm:py-16", maxWidthClassName, className)}
+    >
       {children}
     </main>
   );
@@ -37,8 +39,8 @@ export function AtmosCard({
     <section
       className={cn(
         subtle
-          ? "relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))]"
-          : "relative overflow-hidden border border-(--app-border) bg-[linear-gradient(145deg,var(--app-surface-start),var(--app-surface-end))]",
+          ? "relative overflow-hidden rounded-2xl border border-(--app-soft-border) bg-card"
+          : "relative overflow-hidden rounded-2xl border border-(--app-border) bg-card",
         className,
       )}
     >
@@ -56,7 +58,7 @@ export function Panel({ children, className }: PanelProps) {
   return (
     <section
       className={cn(
-        "relative overflow-hidden border border-(--app-soft-border) bg-[linear-gradient(155deg,var(--app-surface-subtle-start),var(--app-surface-subtle-end))] p-4",
+        "relative overflow-hidden rounded-2xl border border-(--app-soft-border) bg-card p-5",
         className,
       )}
     >

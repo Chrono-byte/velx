@@ -96,21 +96,18 @@ function RouteComponent() {
           <AtmosCard className="p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="font-display text-4xl text-foreground sm:text-5xl">Account</h1>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Manage your upload token and recent images.
-                </p>
+                <h1 className="font-semibold tracking-tight text-4xl text-foreground sm:text-5xl">
+                  Account
+                </h1>
               </div>
             </div>
             <Panel className="mt-6">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
-                  Upload auth token
-                </p>
+                <p className="text-xs font-semibold text-muted-foreground">Upload auth token</p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
+                  className="rounded-xl border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:bg-background/80"
                   onClick={handleRollToken}
                   type="button"
                   disabled={isRollingToken}
@@ -126,7 +123,7 @@ function RouteComponent() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:bg-background/80"
+                      className="rounded-xl border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:bg-background/80"
                       onClick={handleCopyToken}
                       type="button"
                     >
@@ -150,9 +147,7 @@ function RouteComponent() {
 
             <Panel className="mt-6">
               <div className="mb-3">
-                <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
-                  Recent uploads
-                </p>
+                <p className="text-xs font-semibold text-muted-foreground">Recent uploads</p>
               </div>
 
               {recentImages === undefined ? (
@@ -164,7 +159,7 @@ function RouteComponent() {
                   {recentImages.map((image: RecentImage) => (
                     <article
                       key={image.id}
-                      className="border border-(--app-soft-border) bg-background/45"
+                      className="rounded-xl border border-(--app-soft-border) bg-background/45"
                     >
                       <a
                         className="block"
@@ -183,7 +178,7 @@ function RouteComponent() {
                       </div>
                       <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
                         <a
-                          className="text-[11px] font-semibold tracking-[0.08em] text-cyan-300 hover:text-cyan-200"
+                          className="text-[11px] font-semibold text-primary hover:text-primary/80"
                           href={toImageUrl(image.storageId)}
                           rel="noreferrer"
                           target="_blank"
@@ -193,7 +188,7 @@ function RouteComponent() {
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="text-[11px] font-semibold tracking-[0.08em] text-rose-300 hover:text-rose-200 disabled:opacity-60"
+                          className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 disabled:opacity-60"
                           disabled={imageActionId === image.id}
                           onClick={() => handleDeleteImage(image.id)}
                           type="button"
@@ -213,9 +208,7 @@ function RouteComponent() {
 
             <Panel className="mt-6">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground sm:tracking-[0.18em]">
-                  Your links
-                </p>
+                <p className="text-xs font-semibold text-muted-foreground">Your links</p>
                 <span className="text-xs text-muted-foreground">{myLinks?.length ?? 0}</span>
               </div>
 
@@ -230,7 +223,7 @@ function RouteComponent() {
                   {myLinks.map((link) => (
                     <article
                       key={link.id}
-                      className="border border-(--app-soft-border) bg-background/45 p-3"
+                      className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"
                     >
                       <p className="font-mono text-sm text-primary">
                         /{link.folderPath}/{link.slug}
@@ -251,14 +244,8 @@ function RouteComponent() {
         </PageShell>
       </Authenticated>
       <Unauthenticated>
-        <PageShell>
+        <PageShell maxWidthClassName="max-w-lg">
           <AtmosCard className="p-8">
-            <div>
-              <h1 className="font-display text-3xl text-foreground">Welcome to dashboard</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Sign in to access your account workspace.
-              </p>
-            </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
             ) : (

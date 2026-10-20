@@ -31,7 +31,7 @@ function DrawingDemo() {
   }
 
   return (
-    <div className="relative mt-16 overflow-hidden rounded-2xl border border-white/15 bg-[#111313] shadow-2xl sm:mt-20">
+    <div className="relative mt-16 overflow-hidden rounded-2xl border border-white/15 bg-card shadow-2xl sm:mt-20">
       <div className="border-b border-white/10 px-5 py-3 text-xs text-white/45">Drag to draw</div>
       <div className="relative aspect-[800/460]">
         <div
@@ -107,7 +107,7 @@ function DrawingDemo() {
         </svg>
         <div className="absolute inset-x-0 bottom-5 flex justify-center px-3">
           <div
-            className="flex items-center gap-1 rounded-xl border border-white/15 bg-[#222525] p-2 shadow-xl"
+            className="flex items-center gap-1 rounded-xl border border-white/15 bg-popover p-2 shadow-xl"
             role="toolbar"
             aria-label="Drawing demo tools"
           >
@@ -157,7 +157,7 @@ function DrawingDemo() {
 
 function HomeComponent() {
   return (
-    <main className="min-w-0 bg-[#0b0d0d] text-[#f3f4ef]">
+    <main className="min-w-0 bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6 sm:px-10">
         <a
           href="#"

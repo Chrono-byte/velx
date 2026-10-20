@@ -21,12 +21,8 @@ function AdminImagesRoute() {
         <AdminImagesAuthed />
       </Authenticated>
       <Unauthenticated>
-        <PageShell>
+        <PageShell maxWidthClassName="max-w-lg">
           <AtmosCard className="p-8">
-            <div>
-              <h1 className="font-display text-3xl text-foreground">Admin images</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Sign in to manage uploads.</p>
-            </div>
             {showSignIn ? (
               <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
             ) : (
@@ -54,7 +50,7 @@ function AdminImagesAuthed() {
     return (
       <PageShell>
         <AtmosCard subtle className="p-8">
-          <h1 className="font-display text-3xl text-foreground">Admin access</h1>
+          <h1 className="font-semibold tracking-tight text-3xl text-foreground">Admin access</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {hasAnyAdmin ? "You do not have admin privileges." : "No admin exists yet."}
           </p>
@@ -76,22 +72,22 @@ function AdminImagesAuthed() {
     <PageShell maxWidthClassName="max-w-7xl">
       <AtmosCard className="mb-6 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="font-display text-3xl text-foreground">Images panel</h1>
+          <h1 className="font-semibold tracking-tight text-3xl text-foreground">Images</h1>
           <div className="flex flex-wrap gap-2">
             <Link
-              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+              className="rounded-full border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
               to="/admin"
             >
               Overview
             </Link>
             <Link
-              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-foreground hover:border-primary hover:text-primary"
+              className="rounded-full border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
               to="/admin/links"
             >
               Links
             </Link>
             <Link
-              className="border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold uppercase tracking-[0.11em] text-primary"
+              className="rounded-full border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-primary"
               to="/admin/images"
             >
               Images
