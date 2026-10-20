@@ -359,6 +359,32 @@ def run(session):
     session.shortcut(7)
     undone = session.screenshot('native-undone')
     assert not ImageChops.difference(baseline, undone).crop((680, 380, 930, 530)).getbbox(), 'Undo left ink behind'
+    # Long sections must compose as one translucent mark and commit without a jump.
+    import math
+    session.call('org.epicpen.EpicPen', '/org/epicpen/EpicPen', 'org.epicpen.EpicPen', 'Activate', '(s)', ('highlight',))
+    session.move(800, 450)
+    session.button(True)
+    for i in range(1, 641):
+        angle = i * math.tau / 320
+        session.input('NotifyPointerMotionAbsolute', '(sdd)',
+                      (session.stream, 800 + 180 * math.sin(angle), 450 + 100 * math.sin(2 * angle)))
+        time.sleep(.002)
+    time.sleep(.3)
+    highlight_box = (550, 300, 1050, 600)
+    active_highlight = session.screenshot('native-long-highlighter-active')
+    session.button(False)
+    time.sleep(.3)
+    committed_highlight = session.screenshot('native-long-highlighter-committed')
+    assert not ImageChops.difference(active_highlight, committed_highlight).crop(highlight_box).getbbox(), 'Committing the long stroke changed its preview'
+    base_green = baseline.getpixel((800, 450))[1]
+    highlight_crop = committed_highlight.crop(highlight_box)
+    pixels = highlight_crop.get_flattened_data() if hasattr(highlight_crop, 'get_flattened_data') else highlight_crop.getdata()
+    colored = [pixel for pixel in pixels
+               if pixel[0] > pixel[1] + 30]
+    assert len(colored) > 100, 'Long highlighter stroke is missing'
+    assert min(pixel[1] for pixel in colored) >= base_green * .45, 'Highlighter section joins/self-intersections accumulated opacity'
+    session.shortcut(7)
+    assert not ImageChops.difference(baseline, session.screenshot('native-long-highlighter-undone')).crop(highlight_box).getbbox(), 'Undo did not remove the entire long stroke'
     session.call('org.epicpen.EpicPen', '/org/epicpen/EpicPen', 'org.epicpen.EpicPen', 'Activate', '(s)', ('text',))
     session.click(700,400)
     for code in [35,18,38,38,24]:
@@ -466,7 +492,7 @@ def run(session):
     assert ImageChops.difference(hidden, recovery).crop(toolbar_box).getbbox(), 'Disconnected toolbar is hidden behind the fullscreen target'
     report = {'result': 'passed', 'idle_cpu_seconds_per_half_second': idle_cpu_seconds, 'native_windows': status['windows'],
           'checks': ['idle bridge sleeps', 'halo cursor events and sampling lifecycle', 'no XWayland / no DISPLAY', 'full-monitor placement', 'click-through to native GTK',
-                     'global shortcuts over native focus', 'drawing and undo pixels', 'native text entry and erasure bounds', 'Pointer-to-Pen selection', 'fading after tool-switch collection', 'ghost hide/restore', 'compact popouts, screen edges, and no ready notifications',
+                     'global shortcuts over native focus', 'drawing and undo pixels', 'long-stroke commit stability and highlighter opacity', 'native text entry and erasure bounds', 'Pointer-to-Pen selection', 'fading after tool-switch collection', 'ghost hide/restore', 'compact popouts, screen edges, and no ready notifications',
                      'portal area PNG and cancellation', 'compositor action command', 'foreign caller isolation', 'lease cleanup after crash',
                      'automatic native selection and shortcut reclamation', 'safe companion disconnect'],
           'artifacts': str(session.directory)}

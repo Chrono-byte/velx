@@ -1,5 +1,17 @@
 # Verification
 
+## Completed stroke and Windows fixes — 2026-10-20
+
+Freehand rendering now seals and caches overlapping sections of at most 256 samples. Appending one point tessellates at most 512 samples, irrespective of the stroke's accumulated history; copying/painting the existing mesh remains proportional to visible geometry. Releasing a stroke promotes its preview mesh into the completed-element cache instead of rebuilding the history. Raw samples, saved data, undo grouping, and the reference erasure geometry are preserved. Opaque sections compose before a single stroke opacity operation, preventing dark highlighter joins or changing fade opacity at crossings. Pathological sections that exceed the tessellator's index limit subdivide further instead of dropping the mark.
+
+The deterministic 4,096-sample crossing fixture now takes approximately 4–6 ms to extend in the local debug harness, versus approximately 372 ms for the previous full rebuild. A cold rebuild is approximately 50–68 ms and is no longer the append/release path. These are CPU measurements, not Windows frame times. Coverage tests compare section meshes to full outlines for normal pen, pressure pen, and highlighter, with under 2% differing coverage pixels in those fixtures. A native regression checks a long self-crossing highlighter's uniform alpha, identical active/committed pixels, and whole-stroke undo.
+
+Windows surfaces use owned handles and physical monitor placement, explicit borderless popup styles, suppressed DWM borders/corner clipping, stable initialized layered composition, and client-to-window clipping offsets with outward rounding. GPUI's cached nonclient metrics are refreshed after removing the frame, avoiding stale-border resize loops. The opaque swap-chain environment override is ignored in this process before threads start because this overlay requires DirectComposition transparency. Background monitor polling detects changes without driving idle repaints, preserves the selected monitor identity, and recovers an off-screen toolbar after disconnection. Menu content keeps its padding and controls can wrap or scroll.
+
+Validation: all 59 ordinary Rust tests pass; the explicit drawing profiler, Linux formatting/Clippy, repository type checks, and Windows GNU cross-target Clippy pass. The Windows test binary links with `GPUI_RENDER_ALLOW_MISSING_DXBC=1`; it is not a distributable build. The private two-monitor GNOME suite passed drawing, text, fading, menu placement/edge fitting, click-through, undo, capture, Ghost, and companion-loss recovery with zero CPU ticks in its half-second idle sample. Menu screenshots were inspected for padding and four rounded corners. Artifacts are under `artifacts/windows-fixes-wayland-clean` and `artifacts/windows-fixes-long-ink`.
+
+A Windows-only hidden-window regression covers actual Win32 frame/client geometry without constructing a GPU device. It compiles and links here, but Wine cannot load the complete test binary because `icuuc.dll` is absent. Real Windows GPU composition, desktop/video updates, physical hot-plug, and frame times still require Windows runtime verification. The first native Linux attempt was blocked by inherited AppImage/Electron environment variables launching the Python probe incorrectly; rerunning with those variables removed passed. No live desktop configuration was changed.
+
 ## Long-stroke lag investigation — 2026-10-20
 
 The tester confirmed that drawing lag grows during long strokes. The supplied messages also distinguish a Windows desktop-rendering freeze while menus or drawing tools are active, restored by Pointer; that composition symptom is not established by CPU geometry measurements.
@@ -13,7 +25,7 @@ An ignored diagnostic test exercises the actual stroke builder with default mous
 
 All 53 ordinary Rust tests pass, including active-draft cache reuse/invalidation, unchanged sample-buffer ownership, existing pressure/geometry comparisons, erasing, undo, and persistence. The timing harness is run explicitly and the native X11 test remains ignored. Linux/Windows cross-target Clippy, formatting, and repository type checks pass.
 
-The remaining long-stroke limit is explicit: each newly extended outline still needs a complete tessellation on the UI thread. The patch removes redundant rebuilds and unrelated window work; it does not establish a bounded per-frame cost for arbitrarily long crossing strokes. Incremental or background tessellation needs further design and visual verification. Native Windows frame-time and composition verification remains outstanding.
+This initial investigation still rebuilt each newly extended outline in full. The subsequent section-based renderer described above removes that historical limitation; native Windows frame-time and composition verification remains outstanding.
 
 ## Windows overlay corrections — 2026-10-20
 
