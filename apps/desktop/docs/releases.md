@@ -1,6 +1,6 @@
 # Builds and releases
 
-`.forgejo/workflows/build.yml` checks, builds, and packages Linux and Windows x86_64
+The repository-root `.forgejo/workflows/build.yml` checks, builds, and packages Linux and Windows x86_64
 on pushes to `main`, pull requests, version tags, and manual dispatches. Each build
 runs rustfmt, Clippy, and Cargo tests before `cargo build --release --locked` with
 Rust 1.95.0. Linux also runs the isolated X11 suite. Download packages from the
