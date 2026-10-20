@@ -1,11 +1,14 @@
 # Builds and releases
 
-The repository-root `.forgejo/workflows/build.yml` checks, builds, and packages Linux and Windows x86_64
-on pushes to `main`, pull requests, version tags, and manual dispatches. Each build
-runs rustfmt, Clippy, and Cargo tests before `cargo build --release --locked` with
-Rust 1.95.0, using one shared Linux/Windows build matrix. The isolated X11 suite is
-disabled in CI. Download packages from the
-workflow's `linux-x86_64` and `windows-x86_64` artifacts.
+The repository-root `.forgejo/workflows/build.yml` runs rustfmt, Clippy, and Cargo
+tests with Rust 1.95.0 in a shared Linux/Windows x86_64 matrix. Pull requests run
+only these checks. Pushes to `main`, version tags, and manual dispatches also build
+and package release binaries. Only `v*` tag pushes publish a Forgejo Release. The
+isolated X11 suite is disabled in CI.
+
+New pushes cancel older runs for the same branch or pull request. Tag runs are
+exempt from cancellation. Download packages from the workflow's `linux-x86_64`
+and `windows-x86_64` artifacts.
 
 ## Runners
 

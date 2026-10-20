@@ -63,11 +63,15 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --all-targets --locked
-      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Release build
+        if: github.event_name != 'pull_request'
+        run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Package
+        if: github.event_name != 'pull_request'
         run: ${{ matrix.python }} scripts/package-release.py ${{ matrix.platform }}
       # Forgejo uses the v3 artifact protocol, not GitHub's v4+ protocol.
       - uses: https://code.forgejo.org/actions/upload-artifact@v3.2.2-node20
+        if: github.event_name != 'pull_request'
         with:
           name: ${{ matrix.platform }}
           path: apps/desktop/dist/release/*
