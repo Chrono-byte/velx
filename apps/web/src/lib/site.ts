@@ -1,4 +1,4 @@
-const sourceUrl = "https://forgejo.disilla.org/chrono/drawbeam";
+const sourceUrl = "https://forgejo.disilla.org/chrono/velx-us";
 
 export const site = {
   name: "Velx",
@@ -9,7 +9,7 @@ export const site = {
   imagePath: "/social-card.png",
   imageAlt: "Velx screen drawing app: draw on your screen with pens, highlighters, and shapes.",
   sourceUrl,
-  guideUrl: `${sourceUrl}/src/branch/main/docs/guide.md`,
+  guideUrl: `${sourceUrl}/src/branch/main/apps/desktop/docs/guide.md`,
 };
 
 export const siteMetadata = [
