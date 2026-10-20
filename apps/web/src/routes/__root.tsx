@@ -19,19 +19,21 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   head: () => ({
     meta: [
       {
-        title: "velx.us",
+        title: "Velx — The screen drawing app",
       },
       {
         name: "description",
-        content: "silly, short, links",
+        content:
+          "Draw, highlight, and explain over your apps with Velx, the screen drawing app for Linux and Windows.",
       },
       {
         property: "og:title",
-        content: "velx.us",
+        content: "Velx — The screen drawing app",
       },
       {
         property: "og:description",
-        content: "silly, short, links",
+        content:
+          "Draw, highlight, and explain over your apps with Velx, the screen drawing app for Linux and Windows.",
       },
       {
         property: "og:type",
@@ -47,11 +49,12 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       },
       {
         name: "twitter:title",
-        content: "velx.us",
+        content: "Velx — The screen drawing app",
       },
       {
         name: "twitter:description",
-        content: "silly, short, links",
+        content:
+          "Draw, highlight, and explain over your apps with Velx, the screen drawing app for Linux and Windows.",
       },
     ],
     links: [
@@ -65,7 +68,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const showHeader = pathname.length > 0;
+  const showHeader = pathname !== "/";
 
   useEffect(() => {
     document.documentElement.classList.remove("light");
@@ -80,7 +83,7 @@ function RootComponent() {
         <Outlet />
       </div>
       <Toaster richColors />
-      <TanStackRouterDevtools position="bottom-left" />
+      {import.meta.env.DEV ? <TanStackRouterDevtools position="bottom-left" /> : null}
     </>
   );
 }
