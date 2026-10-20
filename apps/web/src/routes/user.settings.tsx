@@ -1,7 +1,9 @@
+import { WorkspaceNav } from "@/components/layout/workspace-nav";
+import { AuthBoundary } from "@/components/layout/auth-boundary";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 
 import { createFileRoute } from "@tanstack/react-router";
-import { Authenticated, AuthLoading, Unauthenticated, useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { ImageUp, KeyRound, Mail, UserCircle, X } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -11,9 +13,7 @@ import z from "zod";
 
 import { api } from "@velx-us/backend/convex/_generated/api";
 
-import { AtmosCard, PageShell, Panel } from "@/components/layout/surface";
-import SignInForm from "@/components/sign-in-form";
-import SignUpForm from "@/components/sign-up-form";
+import { Panel, PageShell, PageHeading } from "@/components/layout/surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,34 +43,10 @@ const passwordSchema = z
   });
 
 function UserSettingsRoute() {
-  const [showSignIn, setShowSignIn] = useState(false);
-
   return (
-    <>
-      <Authenticated>
-        <UserSettingsAuthed />
-      </Authenticated>
-
-      <Unauthenticated>
-        <PageShell maxWidthClassName="max-w-lg">
-          <AtmosCard className="p-8">
-            {showSignIn ? (
-              <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
-            ) : (
-              <SignUpForm onSwitchToSignIn={() => setShowSignIn(true)} />
-            )}
-          </AtmosCard>
-        </PageShell>
-      </Unauthenticated>
-
-      <AuthLoading>
-        <PageShell>
-          <AtmosCard subtle className="p-8">
-            <p className="text-sm text-muted-foreground">Loading...</p>
-          </AtmosCard>
-        </PageShell>
-      </AuthLoading>
-    </>
+    <AuthBoundary>
+      <UserSettingsAuthed />
+    </AuthBoundary>
   );
 }
 
@@ -107,11 +83,7 @@ function Field({ children, id, label }: { children: ReactNode; id: string; label
 
 function SaveButton({ disabled, saving }: { disabled: boolean; saving: boolean }) {
   return (
-    <Button
-      className="border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
-      disabled={disabled}
-      type="submit"
-    >
+    <Button disabled={disabled} type="submit">
       {saving ? "Saving..." : "Save"}
     </Button>
   );
@@ -295,13 +267,14 @@ function UserSettingsAuthed() {
   return (
     <PageShell maxWidthClassName="max-w-7xl">
       <div className="mb-8">
-        <h1 className="font-semibold tracking-tight text-4xl text-foreground sm:text-5xl">
-          Account settings
-        </h1>
+        <PageHeading>Account settings</PageHeading>
+        <div className="mt-5">
+          <WorkspaceNav section="user" />
+        </div>
       </div>
 
       <div className="grid gap-5">
-        <AtmosCard className="p-5">
+        <Panel className="p-5">
           <div className="flex items-start gap-4">
             <ProfileAvatar
               imageUrl={user?.profileImageUrl}
@@ -314,7 +287,7 @@ function UserSettingsAuthed() {
               </p>
             </div>
           </div>
-        </AtmosCard>
+        </Panel>
 
         <div className="grid gap-5">
           <Panel className="p-0">
@@ -352,10 +325,9 @@ function UserSettingsAuthed() {
                       />
                       {user?.profileImageUrl ? (
                         <Button
-                          className="border-destructive/40 bg-destructive/10 font-semibold text-destructive hover:bg-destructive/20"
                           disabled={isUpdatingProfileImage}
                           type="button"
-                          variant="outline"
+                          variant="destructive"
                           onClick={() => void deleteProfileImage()}
                         >
                           <X />
@@ -465,11 +437,7 @@ function UserSettingsAuthed() {
                     />
                   </Field>
                 </div>
-                <Button
-                  className="w-fit border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
-                  disabled={isUpdatingPassword}
-                  type="submit"
-                >
+                <Button className="w-fit" disabled={isUpdatingPassword} type="submit">
                   {isUpdatingPassword ? "Saving..." : "Change Password"}
                 </Button>
               </form>

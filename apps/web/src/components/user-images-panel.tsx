@@ -78,7 +78,6 @@ export function UserImagesPanel() {
           <Button
             variant="outline"
             size="sm"
-            className="rounded-xl border border-(--app-soft-border) bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
             onClick={handleRollToken}
             type="button"
             disabled={isRollingToken}
@@ -91,13 +90,7 @@ export function UserImagesPanel() {
           <>
             <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-xl border border-(--app-soft-border) bg-background/60 px-3 py-1 text-xs text-foreground hover:bg-background/80"
-                onClick={handleCopyToken}
-                type="button"
-              >
+              <Button variant="outline" size="sm" onClick={handleCopyToken} type="button">
                 Copy
               </Button>
               {uploadTokenExpiresAt ? (
@@ -158,7 +151,7 @@ export function UserImagesPanel() {
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 disabled:opacity-60"
+                    className="text-[11px]"
                     disabled={imageActionId === image.id}
                     onClick={() => handleDeleteImage(image.id)}
                     type="button"

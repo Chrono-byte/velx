@@ -1,6 +1,10 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+
+export function Container({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("mx-auto w-full max-w-6xl px-6 sm:px-10", className)} {...props} />;
+}
 
 type PageShellProps = {
   children: ReactNode;
@@ -14,55 +18,36 @@ export function PageShell({
   maxWidthClassName = "max-w-6xl",
 }: PageShellProps) {
   return (
-    <main
-      className={cn("mx-auto w-full px-6 py-10 sm:px-10 sm:py-16", maxWidthClassName, className)}
-    >
-      {children}
+    <main className={cn("w-full py-10 sm:py-16", className)}>
+      <Container className={maxWidthClassName}>{children}</Container>
     </main>
   );
 }
 
-type AtmosCardProps = {
-  children: ReactNode;
-  className?: string;
-  contentClassName?: string;
-  subtle?: boolean;
-};
-
-export function AtmosCard({
-  children,
+export function Panel({
   className,
-  contentClassName,
   subtle = false,
-}: AtmosCardProps) {
+  ...props
+}: ComponentProps<"section"> & { subtle?: boolean }) {
   return (
     <section
       className={cn(
-        subtle
-          ? "relative overflow-hidden rounded-2xl border border-(--app-soft-border) bg-card"
-          : "relative overflow-hidden rounded-2xl border border-(--app-border) bg-card",
+        "relative overflow-hidden rounded-2xl border bg-card p-5",
+        subtle ? "border-border/70" : "border-border",
         className,
       )}
-    >
-      <div className={cn("relative z-10", contentClassName)}>{children}</div>
-    </section>
+      {...props}
+    />
   );
 }
 
-type PanelProps = {
-  children: ReactNode;
-  className?: string;
-};
-
-export function Panel({ children, className }: PanelProps) {
+export function PageHeading({ children, className, ...props }: ComponentProps<"h1">) {
   return (
-    <section
-      className={cn(
-        "relative overflow-hidden rounded-2xl border border-(--app-soft-border) bg-card p-5",
-        className,
-      )}
+    <h1
+      className={cn("text-3xl font-semibold tracking-tight text-foreground sm:text-4xl", className)}
+      {...props}
     >
       {children}
-    </section>
+    </h1>
   );
 }

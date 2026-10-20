@@ -1,3 +1,4 @@
+import { PageHeading } from "@/components/layout/surface";
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -48,7 +49,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <h1 className="font-semibold tracking-tight mb-8 text-3xl text-foreground">Sign in</h1>
+      <PageHeading className="mb-8">Sign in</PageHeading>
 
       <form
         onSubmit={(e) => {
@@ -114,7 +115,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
           {(state) => (
             <Button
               type="submit"
-              className="w-full border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+              className="w-full"
               disabled={!state.canSubmit || state.isSubmitting}
             >
               {state.isSubmitting ? "Submitting..." : "Sign in"}
@@ -124,11 +125,7 @@ export default function SignInForm({ onSwitchToSignUp }: { onSwitchToSignUp: () 
       </form>
 
       <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignUp}
-          className="text-muted-foreground hover:text-primary"
-        >
+        <Button variant="link" onClick={onSwitchToSignUp} className="text-muted-foreground">
           Need an account? Sign up
         </Button>
       </div>

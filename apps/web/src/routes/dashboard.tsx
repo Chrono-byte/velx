@@ -1,19 +1,12 @@
+import { WorkspaceNav } from "@/components/layout/workspace-nav";
+import { AuthBoundary } from "@/components/layout/auth-boundary";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useConvexAuth,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
-import SignInForm from "@/components/sign-in-form";
-import SignUpForm from "@/components/sign-up-form";
-import { AtmosCard, PageShell, Panel } from "@/components/layout/surface";
+import { Panel, PageShell, PageHeading } from "@/components/layout/surface";
 import { Button } from "@/components/ui/button";
 
 type RecentImage = {
@@ -27,7 +20,6 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function RouteComponent() {
-  const [showSignIn, setShowSignIn] = useState(false);
   const [uploadToken, setUploadToken] = useState<string | null>(null);
   const [uploadTokenExpiresAt, setUploadTokenExpiresAt] = useState<number | null>(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
@@ -90,177 +82,149 @@ function RouteComponent() {
   };
 
   return (
-    <>
-      <Authenticated>
-        <PageShell>
-          <AtmosCard className="p-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="font-semibold tracking-tight text-4xl text-foreground sm:text-5xl">
-                  Account
-                </h1>
+    <AuthBoundary>
+      <PageShell>
+        <Panel className="p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <PageHeading>Account</PageHeading>
+              <div className="mt-5">
+                <WorkspaceNav section="user" />
               </div>
             </div>
-            <Panel className="mt-6">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-muted-foreground">Upload auth token</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:bg-background/80"
-                  onClick={handleRollToken}
-                  type="button"
-                  disabled={isRollingToken}
-                >
-                  {isRollingToken ? "Rolling..." : "Roll token"}
-                </Button>
-              </div>
+          </div>
+          <Panel className="mt-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-muted-foreground">Upload auth token</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRollToken}
+                type="button"
+                disabled={isRollingToken}
+              >
+                {isRollingToken ? "Rolling..." : "Roll token"}
+              </Button>
+            </div>
 
-              {uploadToken ? (
-                <>
-                  <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="rounded-xl border border-(--app-soft-border) bg-(--app-pill-bg) px-3 py-1 text-xs font-semibold text-foreground hover:bg-background/80"
-                      onClick={handleCopyToken}
-                      type="button"
+            {uploadToken ? (
+              <>
+                <p className="break-all font-mono text-xs text-foreground/90">{uploadToken}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <Button variant="outline" size="sm" onClick={handleCopyToken} type="button">
+                    Copy
+                  </Button>
+                  {uploadTokenExpiresAt ? (
+                    <span className="text-xs text-muted-foreground">
+                      Expires {new Date(uploadTokenExpiresAt).toLocaleString()}
+                    </span>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Generate a JWT for `Authorization: Bearer &lt;token&gt;` on `/upload/image`.
+              </p>
+            )}
+
+            {tokenError ? <p className="mt-2 text-xs text-red-300">{tokenError}</p> : null}
+          </Panel>
+
+          <Panel className="mt-6">
+            <div className="mb-3">
+              <p className="text-xs font-semibold text-muted-foreground">Recent uploads</p>
+            </div>
+
+            {recentImages === undefined ? (
+              <p className="text-sm text-muted-foreground">Loading uploads...</p>
+            ) : recentImages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No uploads yet.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {recentImages.map((image: RecentImage) => (
+                  <article
+                    key={image.id}
+                    className="rounded-xl border border-(--app-soft-border) bg-background/45"
+                  >
+                    <a
+                      className="block"
+                      href={toImageUrl(image.storageId)}
+                      rel="noreferrer"
+                      target="_blank"
                     >
-                      Copy
-                    </Button>
-                    {uploadTokenExpiresAt ? (
-                      <span className="text-xs text-muted-foreground">
-                        Expires {new Date(uploadTokenExpiresAt).toLocaleString()}
-                      </span>
-                    ) : null}
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Generate a JWT for `Authorization: Bearer &lt;token&gt;` on `/upload/image`.
-                </p>
-              )}
-
-              {tokenError ? <p className="mt-2 text-xs text-red-300">{tokenError}</p> : null}
-            </Panel>
-
-            <Panel className="mt-6">
-              <div className="mb-3">
-                <p className="text-xs font-semibold text-muted-foreground">Recent uploads</p>
-              </div>
-
-              {recentImages === undefined ? (
-                <p className="text-sm text-muted-foreground">Loading uploads...</p>
-              ) : recentImages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No uploads yet.</p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {recentImages.map((image: RecentImage) => (
-                    <article
-                      key={image.id}
-                      className="rounded-xl border border-(--app-soft-border) bg-background/45"
-                    >
+                      <img
+                        alt="Recent upload preview"
+                        className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                        src={toImageUrl(image.storageId)}
+                      />
+                    </a>
+                    <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
+                      {new Date(image.createdAt).toLocaleString()}
+                    </div>
+                    <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
                       <a
-                        className="block"
+                        className="text-[11px] font-semibold text-primary hover:text-primary/80"
                         href={toImageUrl(image.storageId)}
                         rel="noreferrer"
                         target="_blank"
                       >
-                        <img
-                          alt="Recent upload preview"
-                          className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                          src={toImageUrl(image.storageId)}
-                        />
+                        Open
                       </a>
-                      <div className="border-t border-(--app-soft-border) px-2 py-1 text-[11px] text-muted-foreground">
-                        {new Date(image.createdAt).toLocaleString()}
-                      </div>
-                      <div className="flex items-center justify-between border-t border-(--app-soft-border) px-2 py-2">
-                        <a
-                          className="text-[11px] font-semibold text-primary hover:text-primary/80"
-                          href={toImageUrl(image.storageId)}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          Open
-                        </a>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 disabled:opacity-60"
-                          disabled={imageActionId === image.id}
-                          onClick={() => handleDeleteImage(image.id)}
-                          type="button"
-                        >
-                          {imageActionId === image.id ? "Deleting..." : "Delete"}
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-              {imageMessage ? (
-                <p className="mt-3 text-xs text-emerald-300">{imageMessage}</p>
-              ) : null}
-              {imageError ? <p className="mt-3 text-xs text-rose-300">{imageError}</p> : null}
-            </Panel>
-
-            <Panel className="mt-6">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-muted-foreground">Your links</p>
-                <span className="text-xs text-muted-foreground">{myLinks?.length ?? 0}</span>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="text-[11px]"
+                        disabled={imageActionId === image.id}
+                        onClick={() => handleDeleteImage(image.id)}
+                        type="button"
+                      >
+                        {imageActionId === image.id ? "Deleting..." : "Delete"}
+                      </Button>
+                    </div>
+                  </article>
+                ))}
               </div>
-
-              {myLinks === undefined ? (
-                <p className="text-sm text-muted-foreground">Loading links...</p>
-              ) : myLinks.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No links yet. Create one in the admin panel.
-                </p>
-              ) : (
-                <div className="grid gap-3">
-                  {myLinks.map((link) => (
-                    <article
-                      key={link.id}
-                      className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"
-                    >
-                      <p className="font-mono text-sm text-primary">
-                        /{link.folderPath}/{link.slug}
-                      </p>
-                      <p className="mt-1 break-all text-sm text-foreground/85">
-                        {link.destinationUrl}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {link.statusCode} | {link.enabled ? "enabled" : "disabled"} | updated{" "}
-                        {new Date(link.updatedAt).toLocaleString()}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </Panel>
-          </AtmosCard>
-        </PageShell>
-      </Authenticated>
-      <Unauthenticated>
-        <PageShell maxWidthClassName="max-w-lg">
-          <AtmosCard className="p-8">
-            {showSignIn ? (
-              <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
-            ) : (
-              <SignUpForm onSwitchToSignIn={() => setShowSignIn(true)} />
             )}
-          </AtmosCard>
-        </PageShell>
-      </Unauthenticated>
-      <AuthLoading>
-        <PageShell>
-          <AtmosCard subtle className="p-8">
-            <p className="text-sm text-muted-foreground">Loading...</p>
-          </AtmosCard>
-        </PageShell>
-      </AuthLoading>
-    </>
+            {imageMessage ? <p className="mt-3 text-xs text-emerald-300">{imageMessage}</p> : null}
+            {imageError ? <p className="mt-3 text-xs text-rose-300">{imageError}</p> : null}
+          </Panel>
+
+          <Panel className="mt-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-muted-foreground">Your links</p>
+              <span className="text-xs text-muted-foreground">{myLinks?.length ?? 0}</span>
+            </div>
+
+            {myLinks === undefined ? (
+              <p className="text-sm text-muted-foreground">Loading links...</p>
+            ) : myLinks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No links yet. Create one in the admin panel.
+              </p>
+            ) : (
+              <div className="grid gap-3">
+                {myLinks.map((link) => (
+                  <article
+                    key={link.id}
+                    className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"
+                  >
+                    <p className="font-mono text-sm text-primary">
+                      /{link.folderPath}/{link.slug}
+                    </p>
+                    <p className="mt-1 break-all text-sm text-foreground/85">
+                      {link.destinationUrl}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {link.statusCode} | {link.enabled ? "enabled" : "disabled"} | updated{" "}
+                      {new Date(link.updatedAt).toLocaleString()}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </Panel>
+        </Panel>
+      </PageShell>
+    </AuthBoundary>
   );
 }

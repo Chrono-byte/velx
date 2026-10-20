@@ -1,3 +1,4 @@
+import { PageHeading } from "@/components/layout/surface";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
@@ -85,7 +86,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <h1 className="font-semibold tracking-tight mb-8 text-3xl text-foreground">Create account</h1>
+      <PageHeading className="mb-8">Create account</PageHeading>
 
       <form
         onSubmit={(e) => {
@@ -113,7 +114,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   />
                   <Button
                     type="button"
-                    className="rounded-xl border border-(--app-soft-border) bg-background/35 px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary"
+                    className="rounded-xl"
                     onClick={() => {
                       const code = field.state.value.trim();
                       setCodeToCheck(code);
@@ -233,7 +234,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           {(state) => (
             <Button
               type="submit"
-              className="w-full border border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+              className="w-full"
               disabled={!state.canSubmit || state.isSubmitting}
             >
               {state.isSubmitting ? "Submitting..." : "Sign up"}
@@ -243,11 +244,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
       </form>
 
       <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignIn}
-          className="text-muted-foreground hover:text-primary"
-        >
+        <Button variant="link" onClick={onSwitchToSignIn} className="text-muted-foreground">
           Already have an account? Sign in
         </Button>
       </div>

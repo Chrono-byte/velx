@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0b0d0d"/>
+  <g fill="none" stroke="#dfff00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(66 61) scale(1.5)">
+    <path d="m16 3 5 5-13 13-6 1 1-6zM13 6l5 5M2 25h22"/>
+  </g>
+  <g font-family="IBM Plex Sans, sans-serif">
+    <text x="120" y="96" fill="#f3f4ef" font-size="42" font-weight="600">Velx</text>
+    <text x="64" y="257" fill="#f3f4ef" font-size="88" font-weight="600" letter-spacing="-4">Draw on</text>
+    <text x="64" y="355" fill="#dfff00" font-size="88" font-weight="600" letter-spacing="-4">your screen.</text>
+    <text x="68" y="467" fill="#a2a5a0" font-size="27">The screen drawing app.</text>
+    <text x="68" y="507" fill="#a2a5a0" font-size="24">Linux + Windows</text>
+    <text x="1135" y="579" text-anchor="end" fill="#a2a5a0" font-size="24">velx.us</text>
+  </g>
+  <path d="M65 377Q291 397 566 375" stroke="#57dfca" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g transform="translate(727 157)">
+    <rect width="409" height="320" rx="16" fill="#111313" stroke="#ffffff" stroke-opacity=".16"/>
+    <path d="M0 40h409" stroke="#ffffff" stroke-opacity=".12"/>
+    <g fill="#ffffff" fill-opacity=".25"><circle cx="21" cy="20" r="4"/><circle cx="37" cy="20" r="4"/><circle cx="53" cy="20" r="4"/></g>
+    <path d="M36 85h125M36 105h88" stroke="#ffffff" stroke-opacity=".2" stroke-width="8"/>
+    <g fill="#ffffff" fill-opacity=".16"><rect x="41" y="211" width="35" height="46" rx="3"/><rect x="96" y="176" width="35" height="81" rx="3"/><rect x="151" y="192" width="35" height="65" rx="3"/><rect x="206" y="133" width="35" height="124" rx="3"/><rect x="261" y="155" width="35" height="102" rx="3"/><rect x="316" y="83" width="35" height="174" rx="3"/></g>
+    <path d="M291 76c34-35 86-28 93 6s-26 57-60 42-42-34-23-48" fill="none" stroke="#57dfca" stroke-width="4" stroke-linecap="round"/>
+    <path d="M143 161q46-44 115-42m-16-10 20 9-14 16" fill="none" stroke="#ff829e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="65" y="290" width="279" height="57" rx="13" fill="#222525" stroke="#ffffff" stroke-opacity=".18"/>
+    <rect x="76" y="300" width="37" height="37" rx="8" fill="#dfff00"/>
+    <path d="m92 308 10 10-9 9-7 1 1-7z" stroke="#0b0d0d" stroke-width="2" fill="none"/>
+    <circle cx="139" cy="318" r="9" fill="#dfff00"/><circle cx="178" cy="318" r="9" fill="#57dfca"/><circle cx="217" cy="318" r="9" fill="#ff829e"/>
+    <path d="M246 305v26" stroke="#ffffff" stroke-opacity=".2"/>
+    <path d="m278 311-7 6 7 6m-7-6h12q9 0 9 9" fill="none" stroke="#f3f4ef" stroke-width="2" stroke-linecap="round"/>
+    <path d="M309 311h17m-13 0v18h10v-18m-8-4h6" fill="none" stroke="#f3f4ef" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

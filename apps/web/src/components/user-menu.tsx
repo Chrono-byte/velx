@@ -27,14 +27,7 @@ export default function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label="Open account menu"
-            className="border-(--app-soft-border) bg-background/50 text-foreground hover:bg-background/75"
-            size="icon"
-            variant="outline"
-          />
-        }
+        render={<Button aria-label="Open account menu" size="icon" variant="outline" />}
       >
         {user.profileImageUrl ? (
           <span className="relative size-5 overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:border after:border-primary/50">

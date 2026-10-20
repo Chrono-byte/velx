@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 
 import Loader from "@/components/loader";
-import { AtmosCard, PageShell } from "@/components/layout/surface";
+import { Panel, PageShell, PageHeading } from "@/components/layout/surface";
 import { buttonVariants } from "@/components/ui/button";
 
 const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "favicon.ico"]);
@@ -83,17 +83,17 @@ function ShortLinkRoute() {
   if (showLoader || result === undefined) {
     return (
       <PageShell maxWidthClassName="max-w-4xl">
-        <AtmosCard className="p-8">
+        <Panel className="p-8">
           <Loader />
-        </AtmosCard>
+        </Panel>
       </PageShell>
     );
   }
 
   return (
     <PageShell maxWidthClassName="max-w-4xl">
-      <AtmosCard className="p-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Not found</h1>
+      <Panel className="p-8">
+        <PageHeading>Not found</PageHeading>
         <p className="mt-3 text-sm text-muted-foreground">
           We couldn&apos;t resolve that short link.
         </p>
@@ -102,7 +102,7 @@ function ShortLinkRoute() {
             Back home
           </Link>
         </div>
-      </AtmosCard>
+      </Panel>
     </PageShell>
   );
 }

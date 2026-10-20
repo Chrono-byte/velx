@@ -1,3 +1,4 @@
+import { Panel } from "@/components/layout/surface";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
@@ -229,7 +230,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
       {showLinks ? (
-        <section className="rounded-xl relative overflow-hidden border border-(--app-border) bg-card p-6 lg:sticky lg:top-6">
+        <Panel className="p-6 lg:sticky lg:top-6">
           <div>
             <h2 className="font-semibold tracking-tight text-2xl text-foreground">
               Create or update link
@@ -242,12 +243,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               Generate a one-time signup code for new users.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button
-                className="rounded-full inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
-                type="button"
-                onClick={onRollSignupCode}
-                disabled={generatingCode}
-              >
+              <Button type="button" onClick={onRollSignupCode} disabled={generatingCode}>
                 {generatingCode ? "Rolling..." : "Roll new code"}
               </Button>
               {latestSignupCode ? (
@@ -264,7 +260,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               Attach every unowned link to your current user account.
             </p>
             <Button
-              className="rounded-full mt-3 inline-flex items-center justify-center border border-primary bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+              className="mt-3"
               type="button"
               onClick={onAssignUnownedToMe}
               disabled={assigningUnowned}
@@ -340,20 +336,11 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             </Label>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
-              <Button
-                className="rounded-full inline-flex items-center justify-center border border-primary bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
-                type="submit"
-                disabled={saving}
-              >
+              <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : editingId ? "Update link" : "Save link"}
               </Button>
               {editingId ? (
-                <Button
-                  variant="outline"
-                  className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary"
-                  type="button"
-                  onClick={onCancelEdit}
-                >
+                <Button variant="outline" type="button" onClick={onCancelEdit}>
                   Cancel
                 </Button>
               ) : null}
@@ -370,10 +357,10 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
               {error}
             </p>
           ) : null}
-        </section>
+        </Panel>
       ) : null}
 
-      <section className="rounded-xl relative overflow-hidden border border-(--app-soft-border) bg-card p-6">
+      <Panel className="p-6">
         {showLinks ? (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -430,7 +417,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onEdit(item)}
                           disabled={actionId === item.id || saving}
@@ -440,7 +426,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="outline"
                           size="sm"
-                          className="rounded-full inline-flex items-center justify-center border border-(--app-soft-border) bg-background/35 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
                           type="button"
                           onClick={() => onToggleEnabled(item)}
                           disabled={actionId === item.id || saving}
@@ -450,7 +435,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="rounded-full inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-300/60"
                           type="button"
                           onClick={() => onDelete(item)}
                           disabled={actionId === item.id || saving}
@@ -504,7 +488,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="rounded-full inline-flex items-center justify-center border border-rose-300/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-300/60 disabled:opacity-60"
                           type="button"
                           onClick={() => onDeleteUpload(upload)}
                           disabled={uploadActionId === upload.id}
@@ -529,7 +512,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Panel>
     </div>
   );
 }
