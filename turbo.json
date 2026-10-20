@@ -6,8 +6,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**"],
-      "env": ["CONVEX_URL", "VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"],
-      "passThroughEnv": ["ENABLE_EXPERIMENTAL_COREPACK"]
+      "env": ["CONVEX_URL", "VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"]
     },
     "lint": {
       "dependsOn": ["^lint"]

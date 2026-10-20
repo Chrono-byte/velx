@@ -34,6 +34,6 @@
       "destination": "/index.html"
     }
   ],
-  "installCommand": "bun install --frozen-lockfile",
+  "installCommand": "bunx bun@1.3.14 install --frozen-lockfile",
   "buildCommand": "bun run build"
 }
