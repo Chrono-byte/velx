@@ -165,7 +165,7 @@ function HomeComponent() {
           aria-label="Velx home"
         >
           <PenLine className="text-primary" size={25} />
-          Velx<span className="text-primary">.</span>
+          Velx
         </a>
         <nav
           aria-label="Main navigation"
