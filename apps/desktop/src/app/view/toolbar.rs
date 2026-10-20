@@ -110,6 +110,7 @@ impl View {
             .focus(|s| s.bg(rgb(0x3a5f64)))
             .px_2()
             .py_1()
+            .flex_shrink_0()
             .rounded_md()
             .cursor_pointer()
             .text_sm()
@@ -339,7 +340,6 @@ impl View {
         let mut root = div()
             .id("panel")
             .tab_group()
-            .overflow_y_scroll()
             .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     view.dispatch(cx, Command::Dismiss);
@@ -353,19 +353,17 @@ impl View {
                     cx.stop_propagation();
                 }
             }))
-            .size_full()
+            .w_full()
+            .min_h_full()
             .p_3()
             .flex()
             .flex_col()
             .gap_2()
-            .rounded_xl()
-            .bg(rgb(0x20252b))
-            .border_1()
-            .border_color(rgb(0x3b444e))
+            .text_sm()
             .text_color(rgb(0xf2f5f7));
         match panel {
             Panel::Shape => {
-                let mut row = div().flex().gap_1();
+                let mut row = div().flex().flex_wrap().flex_shrink_0().gap_1();
                 for t in [
                     Tool::Line,
                     Tool::Arrow,
@@ -384,7 +382,7 @@ impl View {
             }
             Panel::Fade => {
                 root = root.child("Fade timing");
-                let mut row = div().flex().gap_1();
+                let mut row = div().flex().flex_wrap().flex_shrink_0().gap_1();
                 for value in Fade::ALL {
                     row = row.child(self.button(
                         value.label(),
@@ -397,7 +395,7 @@ impl View {
             }
             Panel::Size => {
                 root = root.child("Stroke size");
-                let mut row = div().flex().gap_1();
+                let mut row = div().flex().flex_wrap().flex_shrink_0().gap_1();
                 for value in Size::ALL {
                     row = row.child(self.button(
                         ["Smallest", "Small", "Medium", "Large", "Largest"][value.index()],
@@ -411,7 +409,7 @@ impl View {
             Panel::Color => {
                 root = root.child("Ink color");
                 for colors in COLORS.chunks(8) {
-                    let mut row = div().flex().gap_1();
+                    let mut row = div().flex().flex_shrink_0().gap_1();
                     for &value in colors {
                         let [r, g, b] = value;
                         row = row.child(
@@ -499,7 +497,15 @@ impl View {
                         .child(self.button("Dismiss", false, cx, Command::Dismiss));
             }
         }
-        root
+        div()
+            .id("panel-scroll")
+            .size_full()
+            .overflow_y_scroll()
+            .rounded_xl()
+            .bg(rgb(0x20252b))
+            .border_1()
+            .border_color(rgb(0x3b444e))
+            .child(root)
     }
 }
 struct TooltipText(&'static str);

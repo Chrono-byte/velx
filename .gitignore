@@ -48,3 +48,4 @@ coverage
 tmp
 temp
 .vercel
+apps/desktop/artifacts/

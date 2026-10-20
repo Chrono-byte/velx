@@ -1,5 +1,30 @@
 # Verification
 
+## Long-stroke lag investigation — 2026-10-20
+
+The tester confirmed that drawing lag grows during long strokes. The supplied messages also distinguish a Windows desktop-rendering freeze while menus or drawing tools are active, restored by Pointer; that composition symptom is not established by CPU geometry measurements.
+
+An ignored diagnostic test exercises the actual stroke builder with default mouse pen options, simulated pressure, and highlighter input. Its deterministic crossing-stroke fixture grows from 64 to 4,096 samples at 1.5× scale. Run it with `cargo test --locked --bin velx render::tests::profile_drawing_paths -- --ignored --nocapture`.
+
+- Default pen in the debug test took approximately 0.9 ms at 64 samples, 18 ms at 1,024 samples, and 372 ms at 4,096 samples per rebuild. Outline generation alone took only 1.7 ms at the largest size; filling/tessellating the crossing outline dominates. The resulting mesh contained 127,503 expanded vertices.
+- A temporary optimized harness using the same geometry source and Lyon quadratic-path/fill configuration measured 0.1 ms, 1.5 ms, and 26 ms for tessellation at those sizes. The largest optimized outline took 0.6 ms. This excludes GPUI vertex expansion, painting, presentation, and Windows composition; these are not Windows frame-time measurements. The temporary harness was removed.
+- Previously each pointer move notified the shared application immediately and woke another global notification/reconciliation cycle. Every view observes the application, so that amplified rendering across monitors. Motion now invalidates the drawing view directly. Start, release, commands, fading, and other application events retain shared updates.
+- Active strokes now use the existing geometry cache through weakly owned immutable snapshots. Repainting an unchanged draft reuses its tessellation; a real sample invalidates it without copying the sample buffer. Duplicate pointer positions preserve the cache. Sixty cached geometry lookups took about 0.03 ms in the debug harness; that timing excludes painting and GPU work.
+
+All 53 ordinary Rust tests pass, including active-draft cache reuse/invalidation, unchanged sample-buffer ownership, existing pressure/geometry comparisons, erasing, undo, and persistence. The timing harness is run explicitly and the native X11 test remains ignored. Linux/Windows cross-target Clippy, formatting, and repository type checks pass.
+
+The remaining long-stroke limit is explicit: each newly extended outline still needs a complete tessellation on the UI thread. The patch removes redundant rebuilds and unrelated window work; it does not establish a bounded per-frame cost for arbitrarily long crossing strokes. Incremental or background tessellation needs further design and visual verification. Native Windows frame-time and composition verification remains outstanding.
+
+## Windows overlay corrections — 2026-10-20
+
+The reported Windows screenshot shows overlapping transparent window frames and a clipped toolbar. The corrections explicitly apply borderless Win32 popup styles, place monitor surfaces through their owned HWNDs in physical pixels, and choose popout monitors before converting to local logical coordinates. The previous title-based placement searched for monitor titles while the surfaces used random tokens. Menu padding now belongs to an unshrinking content container inside the scroll viewport, with wrapping control rows.
+
+Windows visibility changes now happen only on transitions, and the toolbar is no longer raised on every pointer event. Hovering over an ink surface without drawing no longer invalidates the shared application. Layered composition stays enabled when switching between Pointer and Pen, and newly layered windows receive their required opacity initialization. This targets the reported clear rectangle and frozen background without taking a desktop snapshot. Microsoft documents [layered-window initialization and hit testing](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#layered-windows) and supports [layered DirectComposition targets](https://learn.microsoft.com/en-us/windows/win32/directcomp/basic-concepts#composition-target-window).
+
+- All 52 Rust tests passed; the live X11 test remains ignored. Two new tests cover mixed-DPI monitor selection and negative/fractional monitor coordinates. Replaying the previous monitor-selection calculation failed at the expected wrong-monitor assertion; restoring the correction passed.
+- Repository lint/format and type checks, Rust formatting, and Windows GNU cross-target Clippy with warnings denied passed. The Windows check used `GPUI_RENDER_ALLOW_MISSING_DXBC=1`, so it does not validate shaders or produce a distributable Windows executable.
+- There is no real Windows runtime evidence yet. Live desktop/video updates behind ink, native click-through, frame times, frame removal, and placement on multiple Windows monitors still require runtime verification. No frame-rate improvement is claimed from compilation or unit tests. A native Linux UI rerun was unavailable because Xvfb, Openbox, and xcompmgr are not installed in this environment.
+
 ## Compact toolbar popouts — 2026-10-16
 
 Quick controls now fit their contents and open eight pixels below the bar. GPUI’s anchored layout handles flipping and keeping controls within the selected monitor; oversized contents scroll. Dragging the bar dismisses the popout; reopening uses the new bar position.

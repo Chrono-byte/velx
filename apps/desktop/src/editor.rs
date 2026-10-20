@@ -4,6 +4,7 @@ use crate::{
 };
 use std::{
     collections::{BTreeMap, HashMap},
+    sync::Arc,
     time::Duration,
 };
 
@@ -64,8 +65,9 @@ pub enum Edit {
 
 #[derive(Clone)]
 pub struct Draft {
+    pub id: u64,
     pub display: String,
-    pub element: Element,
+    pub element: Arc<Element>,
     last: Point,
 }
 pub struct TextEdit {
@@ -77,6 +79,7 @@ pub struct TextEdit {
 }
 
 pub struct Editor {
+    next_draft_id: u64,
     engine: Engine,
     style: InkStyle,
     tool: Tool,
@@ -92,6 +95,7 @@ impl Editor {
             board.elements.retain(|e| e.valid() && e.fade == Fade::Off);
         }
         Self {
+            next_draft_id: 0,
             engine,
             style,
             tool: Tool::Cursor,
@@ -179,8 +183,8 @@ impl Editor {
                 if let Content::Stroke { tool, .. } = d.element.content
                     && tool != Tool::Eraser
                 {
-                    d.element.created = now;
-                    self.engine.add(&d.display, d.element);
+                    Arc::make_mut(&mut d.element).created = now;
+                    self.engine.add(&d.display, Arc::unwrap_or_clone(d.element));
                 }
             }
             self.engine.commit();
@@ -256,11 +260,13 @@ impl Editor {
                     self.engine
                         .erase(display, point, point, self.style.width(self.tool) * 2.0);
                 }
+                self.next_draft_id += 1;
                 self.drafts.insert(
                     key,
                     Draft {
+                        id: self.next_draft_id,
                         display: display.to_owned(),
-                        element: Element {
+                        element: Arc::new(Element {
                             content: Content::Stroke {
                                 ink: (self.tool == Tool::Pen)
                                     .then(|| InkOptions::new(self.style.pen_pressure, force)),
@@ -271,14 +277,14 @@ impl Editor {
                             width: self.style.width(self.tool),
                             fade: self.style.fade,
                             created: now,
-                        },
+                        }),
                         last: point,
                     },
                 );
             }
             Phase::Move | Phase::End => {
                 if let Some(draft) = self.drafts.get_mut(&key) {
-                    if let Content::Stroke { tool, points, .. } = &mut draft.element.content {
+                    if let Content::Stroke { tool, points, .. } = &draft.element.content {
                         if *tool == Tool::Eraser {
                             self.engine.erase(
                                 display,
@@ -293,9 +299,7 @@ impl Editor {
                                 draft.last.distance(point) > 0.1
                             }
                         {
-                            if tool.is_shape() && points.len() > 1 {
-                                points.truncate(1);
-                            }
+                            let shape = tool.is_shape();
                             let mut sample = Sample::new(point, force);
                             // Excalidraw retains the release point, including a tiny
                             // offset for a tap or a stroke ending at its origin.
@@ -304,7 +308,14 @@ impl Editor {
                                 sample.point.x += 0.0001;
                                 sample.point.y += 0.0001;
                             }
-                            points.push(sample);
+                            if let Content::Stroke { points, .. } =
+                                &mut Arc::make_mut(&mut draft.element).content
+                            {
+                                if shape && points.len() > 1 {
+                                    points.truncate(1);
+                                }
+                                points.push(sample);
+                            }
                         }
                     }
                     draft.last = point;
@@ -315,8 +326,9 @@ impl Editor {
                     if self.tool == Tool::Eraser {
                         self.engine.commit();
                     } else {
-                        draft.element.created = now;
-                        self.engine.add(display, draft.element);
+                        Arc::make_mut(&mut draft.element).created = now;
+                        self.engine
+                            .add(display, Arc::unwrap_or_clone(draft.element));
                     }
                 }
             }

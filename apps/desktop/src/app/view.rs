@@ -39,6 +39,8 @@ pub struct View {
     text_subscription: Option<(EntityId, Subscription)>,
     input_region: Option<(Vec<Bounds<Pixels>>, f32)>,
     panel_region: std::rc::Rc<std::cell::Cell<Option<PanelRegion>>>,
+    #[cfg(target_os = "windows")]
+    visible: bool,
 }
 impl View {
     pub fn new(
@@ -76,6 +78,8 @@ impl View {
             text_subscription: None,
             input_region: None,
             panel_region: Default::default(),
+            #[cfg(target_os = "windows")]
+            visible: true,
         }
     }
     fn dispatch(&self, cx: &mut Context<Self>, command: Command) {
@@ -137,6 +141,17 @@ impl Render for View {
                 self.input_region = Some(state);
             }
         }
+        // GPUI's Windows backend schedules a native show operation for every call.
+        // Hidden popouts need no transparent full-monitor surface at all.
+        #[cfg(target_os = "windows")]
+        {
+            let visible = !transparent;
+            if self.visible != visible {
+                window.set_visible(visible);
+                self.visible = visible;
+            }
+        }
+        #[cfg(not(target_os = "windows"))]
         window.set_visible(true);
         if transparent {
             return div().size_full().into_any_element();

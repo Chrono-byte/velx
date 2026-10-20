@@ -379,9 +379,15 @@ impl App {
             && !displays.is_empty()
             && displays != self.displays
         {
+            let selected_key = self.displays.get(self.selected).map(|d| d.key.clone());
             self.finish_input(true);
             self.displays = displays;
-            self.selected = self.selected.min(self.displays.len() - 1);
+            self.selected = self
+                .displays
+                .iter()
+                .position(|d| Some(&d.key) == selected_key.as_ref())
+                .or_else(|| self.displays.iter().position(|d| d.primary))
+                .unwrap_or(0);
             self.capture.displays_changed();
         }
         if let Some(hotkeys) = &mut self.hotkeys {

@@ -192,6 +192,13 @@ impl Windows {
                         toolbar_bounds.size.height,
                     ),
                 );
+                #[cfg(target_os = "windows")]
+                let (display, local_bar) = crate::platform::windows_panel_placement(
+                    &displays,
+                    bar_bounds,
+                    window.scale_factor(),
+                )?;
+                #[cfg(not(target_os = "windows"))]
                 let display = displays
                     .iter()
                     .find(|d| d.logical_bounds(wayland).contains(&bar_bounds.center()))
@@ -199,11 +206,9 @@ impl Windows {
                     .or_else(|| displays.first())?
                     .clone();
                 let screen = display.logical_bounds(wayland);
-                Some((
-                    display,
-                    Bounds::new(bar_bounds.origin - screen.origin, bar_bounds.size),
-                    screen,
-                ))
+                #[cfg(not(target_os = "windows"))]
+                let local_bar = Bounds::new(bar_bounds.origin - screen.origin, bar_bounds.size);
+                Some((display, local_bar, screen))
             })
             .ok()
             .flatten();
@@ -239,14 +244,19 @@ impl Windows {
                         offset_y: Some(display.id as i32),
                     },
                 );
-                self.panel_window = Some((display, handle));
+                self.panel_window = Some((display.clone(), handle));
             }
             if !wayland && let Some((_, handle)) = &self.panel_window {
                 let _ = handle.update(cx, |_, window, _| {
-                    if window.viewport_size() != screen.size {
-                        window.resize(screen.size);
+                    #[cfg(target_os = "windows")]
+                    crate::platform::place_overlay(window, &display);
+                    #[cfg(not(target_os = "windows"))]
+                    {
+                        if window.viewport_size() != screen.size {
+                            window.resize(screen.size);
+                        }
+                        crate::platform::move_panel(window, screen.origin);
                     }
-                    crate::platform::move_panel(window, screen.origin);
                 });
             }
         }
@@ -290,10 +300,29 @@ fn open_surface(
     #[cfg(target_os = "windows")]
     let _ = policy;
     let toolbar = matches!(surface, Surface::Toolbar);
+    #[cfg(target_os = "windows")]
+    let overlay_display = match &surface {
+        Surface::Ink(key) | Surface::Panel(key) => app
+            .read(cx)
+            .displays
+            .iter()
+            .find(|d| &d.key == key)
+            .cloned(),
+        _ => None,
+    };
+    #[cfg(target_os = "windows")]
+    let display_id = overlay_display.as_ref().and_then(|display| {
+        cx.displays()
+            .into_iter()
+            .find(|candidate| candidate.bounds() == display.logical_bounds(false))
+            .map(|candidate| candidate.id())
+    });
     let window_token = token.clone();
     let handle = cx
         .open_window(
             WindowOptions {
+                #[cfg(target_os = "windows")]
+                display_id,
                 window_min_size: matches!(surface, Surface::Ink(_) | Surface::Panel(_))
                     .then_some(bounds.size),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -331,6 +360,10 @@ fn open_surface(
             move |window, cx| {
                 window.set_window_title(&window_token);
                 crate::platform::prepare_window(window);
+                #[cfg(target_os = "windows")]
+                if let Some(display) = &overlay_display {
+                    crate::platform::place_overlay(window, display);
+                }
                 let closing = app.clone();
                 window.on_window_should_close(cx, move |_, cx| {
                     closing.update(cx, |app, _| {

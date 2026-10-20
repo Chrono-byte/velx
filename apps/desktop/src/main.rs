@@ -18,6 +18,10 @@ fn main() {
         // SAFETY: called once, before querying monitor bounds or creating windows.
         // A failure means the host/manifest has already set the process context.
         unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        // The fallback HWND swap chain ignores alpha. This application requires
+        // DirectComposition for a live transparent desktop. Only change this
+        // process's environment, before starting any application threads.
+        unsafe { std::env::remove_var("GPUI_DISABLE_DIRECT_COMPOSITION") };
     }
     let mut backend = platform::Backend::Auto;
     for arg in std::env::args().skip(1) {
