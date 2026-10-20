@@ -1,0 +1,4 @@
+# Bun frozen installs need the desktop workspace manifest, but web deployments
+# do not need Rust sources or native build artifacts.
+apps/desktop/**
+!apps/desktop/package.json

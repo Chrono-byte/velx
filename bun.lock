@@ -17,6 +17,10 @@
         "typescript": "catalog:",
       },
     },
+    "apps/desktop": {
+      "name": "desktop",
+      "version": "0.1.0",
+    },
     "apps/web": {
       "name": "web",
       "version": "0.0.0",
@@ -93,6 +97,11 @@
       },
     },
   },
+  "trustedDependencies": [
+    "esbuild",
+    "msw",
+    "sharp",
+  ],
   "catalog": {
     "@convex-dev/better-auth": "^0.10.13",
     "better-auth": "1.4.9",
@@ -763,6 +772,8 @@
     "defu": ["defu@6.1.7", "", {}, "sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ=="],
 
     "depd": ["depd@2.0.0", "", {}, "sha512-g7nH6P6dyDioJogAAGprGpCtVImJhpPk/roCzdb3fIh61/s/nPsfR6onyMwkCAR/OlC3yBC0lESvUoQEAssIrw=="],
+
+    "desktop": ["desktop@workspace:apps/desktop"],
 
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 

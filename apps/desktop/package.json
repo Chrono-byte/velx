@@ -1,0 +1,12 @@
+{
+  "name": "desktop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "cargo run --locked --bin velx",
+    "build": "cargo build --release --locked --bin velx",
+    "check": "cargo fmt --all --check && cargo clippy --all-targets --locked -- -D warnings",
+    "check-types": "cargo check --all-targets --locked",
+    "test": "cargo test --all-targets --locked"
+  }
+}

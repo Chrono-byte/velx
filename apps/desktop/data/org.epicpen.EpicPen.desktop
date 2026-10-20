@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Velx
+Exec=velx
+Icon=applications-graphics
+Categories=Graphics;
+Terminal=false
+StartupWMClass=org.epicpen.EpicPen

@@ -1,0 +1,67 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod app;
+#[cfg(target_os = "linux")]
+mod gnome;
+mod hotkeys;
+mod platform;
+#[cfg(target_os = "linux")]
+mod portals;
+mod render;
+mod wake;
+
+fn main() {
+    #[cfg(target_os = "windows")]
+    {
+        use windows_sys::Win32::UI::HiDpi::{
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
+        };
+        // SAFETY: called once, before querying monitor bounds or creating windows.
+        // A failure means the host/manifest has already set the process context.
+        unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    }
+    let mut backend = platform::Backend::Auto;
+    for arg in std::env::args().skip(1) {
+        if arg == "--help" {
+            println!(
+                "Velx\nUsage: velx [--backend=auto|wayland|x11] [--action=pen|cursor|undo|ghost|...]\nNative Wayland requires GNOME 50 and the Velx Wayland Companion."
+            );
+            return;
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(action) = arg.strip_prefix("--action=") {
+            if let Err(error) = portals::activate(action) {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+            return;
+        }
+        let result = arg
+            .strip_prefix("--backend=")
+            .ok_or_else(|| format!("Unknown argument: {arg}"))
+            .and_then(platform::Backend::parse);
+        match result {
+            Ok(value) => backend = value,
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(2);
+            }
+        }
+    }
+    let (desktop, displays) = match platform::Desktop::connect(backend) {
+        Ok(session) => session,
+        Err(error) => {
+            eprintln!("Velx: {error}");
+            std::process::exit(1);
+        }
+    };
+    #[cfg(target_os = "linux")]
+    if !desktop.is_wayland() {
+        // GPUI selects Wayland by its environment. The command-line override
+        // must select the same backend as the desktop integration.
+        // SAFETY: no UI or worker threads have been started on the X11 path.
+        unsafe {
+            std::env::remove_var("WAYLAND_DISPLAY");
+        }
+    }
+    app::run(desktop, displays);
+}

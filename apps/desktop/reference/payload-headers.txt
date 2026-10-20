@@ -1,0 +1,31 @@
+HTTP/2 307 
+date: Fri, 16 Oct 2026 01:45:18 GMT
+content-length: 0
+location: https://distribution.epicpencdn.com/win/x64/exe-standalone/stable/3.12.226-1acdcc4?blobStorage=false
+server: cloudflare
+request-context: appId=cid-v1:154d067e-8c68-44f1-bb40-3bb7dbd8f65f
+accept-ch: Sec-CH-UA-Arch
+x-powered-by: ASP.NET
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=dmMdGXPndkXiifr1F3cl33dg50yezSvclsGhlc07uuaV%2FHVT18OgMY8Mlk6%2BL%2F7zVLtEEa1FtBI8lL%2Ba%2B%2FFdRlzLnsZxb6qSEcstlL98exi3iux%2B5%2BWbp%2BBUX8D2kp3P64YPcELrOEXS%2BAM%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a4b3621ffdb19dab-YYZ
+alt-svc: h3=":443"; ma=86400
+
+HTTP/2 200 
+date: Fri, 16 Oct 2026 01:45:19 GMT
+content-type: application/vnd.microsoft.portable-executable
+content-length: 67320880
+server: cloudflare
+accept-ranges: bytes
+cache-control: public, immutable, max-age=31536000
+etag: "0x8DF27BB83801B6D"
+request-context: appId=cid-v1:154d067e-8c68-44f1-bb40-3bb7dbd8f65f
+x-powered-by: ASP.NET
+content-disposition: attachment; filename="Epic Pen Setup v3.12.226.exe"
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=2lXi5%2FnjFT41CQEW3JjVrxB0vuRYqKDVcBLB8i0O8r0HSx8yK3MTR%2FcHviYcl8TYS0zqgFS5C3bdnzFr8yrJOgSCVBuwpXudoEF8UMGKo09LLtlPH%2F0Zb4wTxCV8MndABdoc%2FnaabdDZU2IDuTQ%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a4b362238f56c109-YYZ
+alt-svc: h3=":443"; ma=86400
+

@@ -36,5 +36,5 @@
     "builtin": true
   },
   "globals": {},
-  "ignorePatterns": ["_generated/"]
+  "ignorePatterns": ["_generated/", "apps/desktop/"]
 }

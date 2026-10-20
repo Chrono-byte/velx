@@ -60,6 +60,7 @@ Your app will connect to the Convex cloud backend automatically.
 velx-us/
 ├── apps/
 │   ├── web/         # Frontend application (React + TanStack Router)
+│   ├── desktop/     # Rust desktop screen drawing app
 ├── packages/
 │   ├── backend/     # Convex backend functions and schema
 ```
@@ -77,3 +78,17 @@ velx-us/
 - `bun run dev:setup`: Setup and configure your Convex project
 - `bun run check-types`: Check TypeScript types across all apps
 - `bun run check`: Run Oxlint and Oxfmt
+
+## Desktop app
+
+The Rust desktop app is included in `apps/desktop`. See the
+[desktop README](apps/desktop/README.md) for platform prerequisites and setup.
+
+- `bun run dev:desktop`: Run the desktop app
+- `bun run build:desktop`: Build its release binary
+- `bun run check:desktop`: Run Rust formatting and Clippy checks
+- `bun run test:desktop`: Run Cargo tests
+- `bun run build:web`: Build only the web app (also used by Vercel)
+
+The general `dev`, `build`, and `check-types` tasks include the desktop workspace.
+Use the web-specific commands on machines without Rust and its native dependencies.

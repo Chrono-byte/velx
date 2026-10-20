@@ -1,0 +1,9 @@
+{
+  "uuid": "epic-pen-rust@local",
+  "name": "Velx Wayland Companion",
+  "description": "Connects Velx to GNOME shortcuts and screen capture.",
+  "shell-version": [
+    "50"
+  ],
+  "version": 3
+}

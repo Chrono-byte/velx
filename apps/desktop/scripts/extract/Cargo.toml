@@ -1,0 +1,8 @@
+[package]
+name = "extract-epic-pen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+inno = { version = "=0.7.0", features = ["extract"] }

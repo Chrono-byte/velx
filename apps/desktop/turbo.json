@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "cache": false,
+      "outputs": []
+    },
+    "check": {
+      "cache": false
+    },
+    "check-types": {
+      "cache": false
+    },
+    "test": {
+      "cache": false
+    }
+  }
+}

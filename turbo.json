@@ -21,6 +21,8 @@
     "dev:setup": {
       "cache": false,
       "persistent": true
-    }
+    },
+    "check": {},
+    "test": {}
   }
 }

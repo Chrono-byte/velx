@@ -21,11 +21,15 @@
     "build": "turbo build",
     "deploy": "vercel deploy --prod",
     "check-types": "turbo check-types",
-    "dev:native": "turbo -F native dev",
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F @velx-us/backend dev",
     "dev:setup": "turbo -F @velx-us/backend dev:setup",
-    "check": "oxlint && oxfmt --write"
+    "check": "oxlint && oxfmt --write",
+    "dev:desktop": "turbo -F desktop dev",
+    "build:desktop": "turbo -F desktop build",
+    "check:desktop": "turbo -F desktop check",
+    "test:desktop": "turbo -F desktop test",
+    "build:web": "turbo -F web build"
   },
   "dependencies": {
     "@velx-us/env": "workspace:*",
