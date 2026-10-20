@@ -21,7 +21,7 @@ export default function Header() {
           aria-label="Velx home"
         >
           <PenLine className="text-primary" size={25} />
-          Velx<span className="text-primary">.</span>
+          Velx
         </Link>
         <nav aria-label="Main navigation" className="ml-auto flex items-center gap-2 text-sm">
           {links.map(({ to, label }) => (

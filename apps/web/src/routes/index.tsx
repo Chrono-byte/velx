@@ -243,12 +243,6 @@ function HomeComponent() {
           <p className="mt-5 max-w-sm leading-7 text-white/55">
             Build from source using the setup guide for your platform.
           </p>
-          <a
-            href={sourceUrl}
-            className="mt-7 inline-flex items-center gap-2 text-sm text-primary hover:underline"
-          >
-            Browse the source <ArrowUpRight size={16} />
-          </a>
         </div>
         <div className="divide-y divide-white/10 border-y border-white/10">
           <a
