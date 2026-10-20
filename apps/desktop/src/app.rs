@@ -412,7 +412,7 @@ impl App {
 }
 
 pub fn run(desktop: Desktop, displays: Vec<Display>) {
-    gpui_platform::application().run(move |cx| {
+    crate::platform::application().run(move |cx| {
         icons::install(cx);
         cx.bind_keys(
             gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(

@@ -1,9 +1,6 @@
 use epic_pen_rs::{engine::Board, model::Settings};
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{BTreeMap, HashMap},
-    path::PathBuf,
-};
+use std::{collections::BTreeMap, path::PathBuf};
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -20,21 +17,14 @@ pub(super) fn state_path() -> PathBuf {
 }
 pub(super) fn load_state() -> Persisted {
     let path = state_path();
-    load_state_from(&path, &path.with_file_name("app.ron"))
+    load_state_from(&path)
 }
-pub(super) fn load_state_from(path: &std::path::Path, legacy: &std::path::Path) -> Persisted {
+pub(super) fn load_state_from(path: &std::path::Path) -> Persisted {
     if let Ok(bytes) = std::fs::read(path) {
         match serde_json::from_slice(&bytes) {
             Ok(state) => return state,
             Err(error) => eprintln!("Could not read saved Velx state: {error}"),
         }
-    }
-    if let Ok(bytes) = std::fs::read(legacy)
-        && let Ok(map) = ron::de::from_bytes::<HashMap<String, String>>(&bytes)
-        && let Some(json) = map.get("epic-pen-rust-v1")
-        && let Ok(state) = serde_json::from_str(json)
-    {
-        return state;
     }
     Persisted::default()
 }
@@ -61,9 +51,8 @@ mod tests {
         model::{Point, Tool},
     };
     #[test]
-    fn legacy_settings_and_marks_migrate_without_changing_the_legacy_file() {
+    fn settings_and_marks_survive_saving_and_replacing_state() {
         let folder = tempfile::tempdir().unwrap();
-        let legacy = folder.path().join("app.ron");
         let path = folder.path().join("state.json");
         let settings = Settings {
             save_ink: true,
@@ -92,21 +81,14 @@ mod tests {
             boards: editor.persisted_boards(),
             screenshot_folder: "my-captures".into(),
         };
-        let map = HashMap::from([("epic-pen-rust-v1", serde_json::to_string(&saved).unwrap())]);
-        let bytes = ron::to_string(&map).unwrap();
-        std::fs::write(&legacy, &bytes).unwrap();
-        let migrated = load_state_from(&path, &legacy);
-        assert_eq!(migrated.screenshot_folder, "my-captures");
-        assert_eq!(migrated.boards["test-display"].elements.len(), 1);
-        save_state(&path, &migrated).unwrap();
-        let mut changed = migrated;
+        save_state(&path, &saved).unwrap();
+        let loaded = load_state_from(&path);
+        assert_eq!(loaded.screenshot_folder, "my-captures");
+        assert_eq!(loaded.boards["test-display"].elements.len(), 1);
+        let mut changed = loaded;
         changed.screenshot_folder = "new-captures".into();
         save_state(&path, &changed).unwrap();
-        assert_eq!(
-            load_state_from(&path, &legacy).screenshot_folder,
-            "new-captures"
-        );
-        assert_eq!(std::fs::read_to_string(legacy).unwrap(), bytes);
-        assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 2);
+        assert_eq!(load_state_from(&path).screenshot_folder, "new-captures");
+        assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
     }
 }

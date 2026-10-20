@@ -18,7 +18,7 @@ The [native GNOME test](../scripts/test-native-wayland.py) exercises one or two 
 
 ## Persistence
 
-The application keeps its existing `org.epicpen.EpicPen` data directory and `epic-pen-rust-v1` JSON payload format. When `state.json` is absent, it imports that payload from eframe's `app.ron`. The legacy file is never modified. JSON writes use an adjacent temporary file, flush and sync its contents, then atomically replace the destination. Autosave snapshots do not commit or discard active strokes. Only committed permanent marks are saved, when enabled.
+The application keeps its existing `org.epicpen.EpicPen` data directory and saves state in `state.json`. Legacy eframe `app.ron` files are no longer imported. JSON writes use an adjacent temporary file, flush and sync its contents, then atomically replace the destination. Autosave snapshots do not commit or discard active strokes. Only committed permanent marks are saved, when enabled.
 
 ## Input scope
 

@@ -48,12 +48,13 @@ jobs:
         uses: https://github.com/ilammy/msvc-dev-cmd@v1
       - uses: https://github.com/dtolnay/rust-toolchain@1.95.0
         with:
-          components: clippy, rustfmt
           targets: ${{ matrix.target }}
       - uses: https://github.com/Swatinem/rust-cache@v2
+        if: github.event_name != 'pull_request'
         with:
-          key: ${{ matrix.target }}
+          key: release-v1-${{ matrix.target }}
           workspaces: apps/desktop -> target
+          cache-bin: false
       - name: Validate release version
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -61,7 +62,14 @@ jobs:
         run: ${{ matrix.python }} scripts/package-release.py --check-version
       - name: Release build
         if: github.event_name != 'pull_request'
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --release --locked --bin velx --target ${{ matrix.target }} --timings
+      - name: Upload build timings
+        uses: https://code.forgejo.org/actions/upload-artifact@v3.2.2-node20
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: timings-${{ matrix.platform }}
+          path: apps/desktop/target/cargo-timings/*.html
+          if-no-files-found: ignore
       - name: Package
         if: github.event_name != 'pull_request'
         run: ${{ matrix.python }} scripts/package-release.py ${{ matrix.platform }}

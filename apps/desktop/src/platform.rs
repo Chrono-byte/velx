@@ -2,6 +2,20 @@ use epic_pen_rs::model::Point;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
 
+pub fn application() -> gpui::Application {
+    #[cfg(target_os = "windows")]
+    {
+        gpui::Application::with_platform(std::rc::Rc::new(
+            gpui_windows::WindowsPlatform::new(false)
+                .expect("failed to initialize Windows platform"),
+        ))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        gpui_platform::application()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Display {
     pub id: u32,
