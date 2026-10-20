@@ -1,5 +1,13 @@
 # Verification
 
+## Multi-monitor input coverage — 2026-10-20
+
+The native GNOME harness now creates an input stream for each monitor and translates desktop coordinates into the selected stream's local coordinates. Previously all injected gestures used the primary monitor's stream, so the second screen had placement coverage only. The suite now draws on every monitor, verifies visible ink at the intended location, checks that other monitors remain unchanged, and verifies that Undo removes the mark from the correct board. The full two-monitor suite passed, including the long-stroke, menu, capture, and recovery checks, with zero CPU ticks in its half-second idle sample. Artifacts are under `artifacts/multi-monitor-input`.
+
+Desktop formatting/Clippy, repository type checks, Python byte-compilation, and `git diff --check` pass. Oxlint passes; repository-wide Oxfmt check reports an existing formatting difference in the unchanged generated `apps/web/src/routeTree.gen.ts`.
+
+This strengthens shared per-monitor input and rendering coverage on Linux. Real Windows mixed-DPI placement, physical hot-plug, composition, and strokes crossing a monitor boundary remain unverified; passing this suite does not establish those behaviors on Windows.
+
 ## Completed stroke and Windows fixes — 2026-10-20
 
 Freehand rendering now seals and caches overlapping sections of at most 256 samples. Appending one point tessellates at most 512 samples, irrespective of the stroke's accumulated history; copying/painting the existing mesh remains proportional to visible geometry. Releasing a stroke promotes its preview mesh into the completed-element cache instead of rebuilding the history. Raw samples, saved data, undo grouping, and the reference erasure geometry are preserved. Opaque sections compose before a single stroke opacity operation, preventing dark highlighter joins or changing fade opacity at crossings. Pathological sections that exceed the tessellator's index limit subdivide further instead of dropping the mark.

@@ -146,8 +146,13 @@ class Session:
         cast = self.call('org.gnome.Mutter.ScreenCast', '/org/gnome/Mutter/ScreenCast',
             'org.gnome.Mutter.ScreenCast', 'CreateSession', '(a{sv})',
             ({'remote-desktop-session-id': GLib.Variant('s', session_id)},))[0]
-        self.stream = self.call('org.gnome.Mutter.ScreenCast', cast,
-            'org.gnome.Mutter.ScreenCast.Session', 'RecordMonitor', '(sa{sv})', ('', {}))[0]
+        self.monitor_streams = []
+        for monitor in self.status()['monitors']:
+            stream = self.call('org.gnome.Mutter.ScreenCast', cast,
+                'org.gnome.Mutter.ScreenCast.Session', 'RecordMonitor', '(sa{sv})',
+                (monitor['key'].split(':')[0], {}))[0]
+            self.monitor_streams.append((monitor, stream))
+        self.stream = next(stream for monitor, stream in self.monitor_streams if monitor['primary'])
         self.input('Start')
         self.call('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
                   'RequestName', '(su)', ('org.gnome.SettingsDaemon.MediaKeys', 0))
@@ -169,8 +174,15 @@ class Session:
             self.key(code, False)
         time.sleep(.35)
 
+    def motion(self, x, y):
+        monitor, stream = next((monitor, stream) for monitor, stream in self.monitor_streams
+                               if monitor['x'] <= x < monitor['x'] + monitor['width']
+                               and monitor['y'] <= y < monitor['y'] + monitor['height'])
+        self.input('NotifyPointerMotionAbsolute', '(sdd)',
+                   (stream, float(x - monitor['x']), float(y - monitor['y'])))
+
     def move(self, x, y):
-        self.input('NotifyPointerMotionAbsolute', '(sdd)', (self.stream, float(x), float(y)))
+        self.motion(x, y)
         time.sleep(.1)
 
     def button(self, pressed):
@@ -187,7 +199,7 @@ class Session:
         self.move(x, y)
         self.button(True)
         for step in range(1, 21):
-            self.input('NotifyPointerMotionAbsolute', '(sdd)', (self.stream, x+(end_x-x)*step/20, y+(end_y-y)*step/20))
+            self.motion(x+(end_x-x)*step/20, y+(end_y-y)*step/20)
             time.sleep(.025)
         self.button(False)
         time.sleep(.3)
@@ -359,6 +371,22 @@ def run(session):
     session.shortcut(7)
     undone = session.screenshot('native-undone')
     assert not ImageChops.difference(baseline, undone).crop((680, 380, 930, 530)).getbbox(), 'Undo left ink behind'
+    # Exercise each overlay's input and board, not just its window placement.
+    for monitor in status['monitors']:
+        x, y = monitor['x'] + 200, monitor['y'] + 220
+        box = (x - 20, y - 20, x + 220, y + 120)
+        before_monitor = session.screenshot(f"native-monitor-{monitor['id']}-before")
+        session.drag(x, y, x + 200, y + 100)
+        after_monitor = session.screenshot(f"native-monitor-{monitor['id']}-drawn")
+        difference = ImageChops.difference(before_monitor, after_monitor)
+        assert difference.crop(box).getbbox(), f"No ink on monitor {monitor['key']}"
+        for other in status['monitors']:
+            if other['key'] != monitor['key']:
+                other_box = (other['x'], other['y'], other['x'] + other['width'], other['y'] + other['height'])
+                assert not difference.crop(other_box).getbbox(), 'Drawing changed ink on another monitor'
+        session.shortcut(7)
+        after_undo = session.screenshot(f"native-monitor-{monitor['id']}-undone")
+        assert not ImageChops.difference(before_monitor, after_undo).crop(box).getbbox(), 'Undo targeted the wrong monitor'
     # Long sections must compose as one translucent mark and commit without a jump.
     import math
     session.call('org.epicpen.EpicPen', '/org/epicpen/EpicPen', 'org.epicpen.EpicPen', 'Activate', '(s)', ('highlight',))
@@ -492,7 +520,7 @@ def run(session):
     assert ImageChops.difference(hidden, recovery).crop(toolbar_box).getbbox(), 'Disconnected toolbar is hidden behind the fullscreen target'
     report = {'result': 'passed', 'idle_cpu_seconds_per_half_second': idle_cpu_seconds, 'native_windows': status['windows'],
           'checks': ['idle bridge sleeps', 'halo cursor events and sampling lifecycle', 'no XWayland / no DISPLAY', 'full-monitor placement', 'click-through to native GTK',
-                     'global shortcuts over native focus', 'drawing and undo pixels', 'long-stroke commit stability and highlighter opacity', 'native text entry and erasure bounds', 'Pointer-to-Pen selection', 'fading after tool-switch collection', 'ghost hide/restore', 'compact popouts, screen edges, and no ready notifications',
+                     'global shortcuts over native focus', 'drawing and undo pixels on every monitor', 'per-monitor ink isolation', 'long-stroke commit stability and highlighter opacity', 'native text entry and erasure bounds', 'Pointer-to-Pen selection', 'fading after tool-switch collection', 'ghost hide/restore', 'compact popouts, screen edges, and no ready notifications',
                      'portal area PNG and cancellation', 'compositor action command', 'foreign caller isolation', 'lease cleanup after crash',
                      'automatic native selection and shortcut reclamation', 'safe companion disconnect'],
           'artifacts': str(session.directory)}
