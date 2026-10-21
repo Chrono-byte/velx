@@ -1,62 +1,10 @@
+use super::control::{Control, Event, Status};
 use crate::hotkeys::{self, Action};
+use crate::portals::{APP_ID, ACTION_PATH, register};
 use crate::wake::Wake as Context;
-use ashpd::desktop::{
-    global_shortcuts::{GlobalShortcuts, NewShortcut},
-    screenshot::Screenshot,
-};
+use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
 use futures_lite::{StreamExt, future};
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex, mpsc},
-};
-
-pub const APP_ID: &str = "org.epicpen.EpicPen";
-const ACTION_PATH: &str = "/org/epicpen/EpicPen";
-
-enum Event {
-    Action(Action),
-    External(Action),
-    Bound(Vec<String>),
-    Error(String),
-}
-#[derive(Default, serde::Serialize)]
-struct Status {
-    bound: Vec<String>,
-    errors: Vec<String>,
-}
-
-struct Control {
-    status: Arc<Mutex<Status>>,
-    sender: mpsc::Sender<Event>,
-    ctx: Context,
-}
-#[zbus::interface(name = "org.epicpen.EpicPen")]
-impl Control {
-    fn status(&self) -> String {
-        serde_json::to_string(&*self.status.lock().unwrap()).unwrap()
-    }
-    fn activate(&self, action: &str) -> zbus::fdo::Result<()> {
-        let action = Action::from_id(action)
-            .ok_or_else(|| zbus::fdo::Error::InvalidArgs("Unknown action".into()))?;
-        self.sender
-            .send(Event::External(action))
-            .map_err(|_| zbus::fdo::Error::Failed("Application is closing".into()))?;
-        self.ctx.request_repaint();
-        Ok(())
-    }
-}
-
-pub fn activate(action: &str) -> Result<(), String> {
-    if Action::from_id(action).is_none() {
-        return Err(format!("Unknown action: {action}"));
-    }
-    let connection = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
-    let proxy = zbus::blocking::Proxy::new(&connection, APP_ID, ACTION_PATH, APP_ID)
-        .map_err(|e| e.to_string())?;
-    proxy
-        .call("Activate", &(action,))
-        .map_err(|e| format!("Could not send action to the running app: {e}"))
-}
+use std::sync::{Arc, Mutex, mpsc};
 
 pub struct PortalHotkeys {
     _connection: zbus::blocking::Connection,
@@ -298,62 +246,6 @@ fn portal_trigger(accelerator: &str) -> String {
         .replace("<Alt>", "ALT+")
 }
 
-async fn register(connection: &zbus::Connection) -> Result<(), String> {
-    let options = std::collections::HashMap::<&str, zbus::zvariant::Value<'_>>::new();
-    match connection
-        .call_method(
-            Some("org.freedesktop.portal.Desktop"),
-            "/org/freedesktop/portal/desktop",
-            Some("org.freedesktop.host.portal.Registry"),
-            "Register",
-            &(APP_ID, options),
-        )
-        .await
-    {
-        Ok(_) => Ok(()),
-        Err(zbus::Error::MethodError(name, _, _))
-            if matches!(
-                name.as_str(),
-                "org.freedesktop.DBus.Error.UnknownMethod"
-                    | "org.freedesktop.DBus.Error.UnknownInterface"
-            ) =>
-        {
-            Ok(())
-        }
-        Err(error) => Err(format!(
-            "Desktop registration failed: {error}. Install data/{APP_ID}.desktop with a valid executable path; see README.md"
-        )),
-    }
-}
-
-pub fn capture() -> Result<image::RgbaImage, String> {
-    let response = future::block_on(async {
-        let connection = zbus::Connection::session()
-            .await
-            .map_err(|e| e.to_string())?;
-        register(&connection).await?;
-        Screenshot::request()
-            .connection(Some(connection))
-            .interactive(true)
-            .modal(false)
-            .send()
-            .await
-            .map_err(|e| e.to_string())?
-            .response()
-            .map_err(|e| e.to_string())
-    })?;
-    let path = screenshot_path(response.uri().as_str())?;
-    image::open(&path)
-        .map(|image| image.to_rgba8())
-        .map_err(|e| e.to_string())
-}
-fn screenshot_path(uri: &str) -> Result<PathBuf, String> {
-    url::Url::parse(uri)
-        .map_err(|e| e.to_string())?
-        .to_file_path()
-        .map_err(|_| "Screenshot portal returned a non-local file URI".into())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -370,20 +262,12 @@ mod tests {
         assert_eq!(portal_trigger("<Control><Shift>3"), "CTRL+SHIFT+3");
         assert_eq!(portal_trigger("Print"), "Print");
     }
-    #[test]
-    fn screenshot_uri_decodes_paths_and_rejects_remote_sources() {
-        assert_eq!(
-            screenshot_path("file:///tmp/screen%20shot.png").unwrap(),
-            PathBuf::from("/tmp/screen shot.png")
-        );
-        assert!(screenshot_path("https://example.com/image.png").is_err());
-        assert!(screenshot_path("file://remote/tmp/image.png").is_err());
-    }
 }
 
 #[cfg(test)]
 mod protocol_tests {
     use super::*;
+    use super::super::{APP_ID, ACTION_PATH};
     use std::{
         collections::HashMap,
         io::{BufRead, BufReader},
