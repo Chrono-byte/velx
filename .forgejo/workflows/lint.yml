@@ -1,0 +1,39 @@
+name: Lint
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/desktop
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Format and clippy
+    runs-on: ci
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Linux development libraries
+        run: >-
+          dnf install -y --setopt=install_weak_deps=False gcc gcc-c++ make pkgconf-pkg-config
+          libX11-devel libXi-devel libXrandr-devel libxcb-devel
+          wayland-devel libxkbcommon-devel libxkbcommon-x11-devel
+          mesa-libGL-devel mesa-libEGL-devel mesa-libGLES-devel
+          dbus-devel dbus-daemon glib2-devel fontconfig-devel
+      - uses: https://github.com/dtolnay/rust-toolchain@1.95.0
+        with:
+          components: clippy, rustfmt
+      - uses: https://github.com/Swatinem/rust-cache@v2
+        with:
+          key: desktop-lint-v1
+          workspaces: apps/desktop -> target
+          cache-bin: false
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --locked -- -D warnings

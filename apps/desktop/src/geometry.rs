@@ -71,6 +71,8 @@ pub struct PenGeometry {
     boundary: std::sync::OnceLock<Vec<Point>>,
 }
 
+/// Exercised by geometry unit tests only; production uses `ink_geometry`.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn pen_geometry(samples: &[Sample], width: f32) -> PenGeometry {
     ink_geometry(samples, width, false)
 }

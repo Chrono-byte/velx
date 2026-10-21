@@ -1,8 +1,8 @@
+use crate::{editor::Phase, geometry::capture_region, model::Point};
 use crate::{
     platform::{CaptureSource, Desktop, Display},
     wake::Wake,
 };
-use crate::{editor::Phase, geometry::capture_region, model::Point};
 use std::{
     path::PathBuf,
     sync::mpsc,

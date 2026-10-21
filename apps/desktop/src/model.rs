@@ -94,9 +94,6 @@ impl Size {
             Self::Largest => 4,
         }
     }
-    pub fn pen_width(self) -> f32 {
-        (0.7_f64 + self.index() as f64 * 0.805).exp() as f32
-    }
     pub fn shape_width(self) -> f32 {
         (0.7_f64 + self.index() as f64 * 0.605).exp() as f32
     }
@@ -276,13 +273,5 @@ impl Default for Settings {
             save_ink: false,
             pen_pressure: false,
         }
-    }
-}
-impl Settings {
-    pub fn size(&self, tool: Tool) -> Size {
-        self.sizes[tool.index()]
-    }
-    pub fn width(&self, tool: Tool) -> f32 {
-        self.size(tool).shape_width()
     }
 }

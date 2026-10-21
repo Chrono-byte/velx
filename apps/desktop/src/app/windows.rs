@@ -1,8 +1,8 @@
 use super::{App, Surface, View, toolbar};
+use crate::model::Tool;
 use crate::platform::{
     Desktop, Display, Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace,
 };
-use crate::model::Tool;
 #[cfg(target_os = "linux")]
 use gpui::LinuxWindowBackground;
 #[cfg(target_os = "windows")]

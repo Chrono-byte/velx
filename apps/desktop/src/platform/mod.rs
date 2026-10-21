@@ -1,18 +1,18 @@
 mod input;
 mod policy;
+#[cfg(test)]
+mod tests;
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "linux")]
 mod x11;
-#[cfg(test)]
-mod tests;
 
-pub use input::{input_region, prepare_window};
 #[cfg(target_os = "linux")]
 pub use input::move_panel;
+pub use input::{input_region, prepare_window};
+pub use policy::{Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace};
 #[cfg(target_os = "windows")]
 pub use windows::Desktop;
-pub use policy::{Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace};
 #[cfg(target_os = "linux")]
 pub use x11::X11Desktop;
 

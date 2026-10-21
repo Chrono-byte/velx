@@ -1,5 +1,5 @@
-use crate::platform::{Display, WindowPolicy, WindowRole};
 use crate::model::Point;
+use crate::platform::{Display, WindowPolicy, WindowRole};
 use futures_lite::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::{

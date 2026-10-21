@@ -6,13 +6,13 @@ mod persistence;
 use persistence::{Persisted, load_state, save_state, state_path};
 
 use crate::{
+    editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
+    model::{Background, Fade, Point, Settings, Tool},
+};
+use crate::{
     hotkeys::{Action, Hotkeys},
     platform::{Desktop, Display},
     wake::Wake,
-};
-use crate::{
-    editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
-    model::{Background, Fade, Point, Settings, Tool},
 };
 use gpui::{AppContext, Bounds, Pixels};
 use std::{

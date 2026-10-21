@@ -57,6 +57,8 @@ pub enum Edit {
     Size(Size),
     SizeDelta(i32),
     Fade(Fade),
+    /// Constructed by editor unit tests only.
+    #[cfg_attr(not(test), allow(dead_code))]
     Pressure(bool),
     Undo,
     Redo,

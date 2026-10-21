@@ -5,8 +5,8 @@
 //! profiling now exercises the real `render` module instead of include!'ing it.
 
 mod drawing {
-    use crate::render::{RenderCache, StrokeSections, stroke_paths};
     use crate::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
+    use crate::render::StrokeSections;
     use std::{hint::black_box, time::Instant};
 
     pub fn run() {

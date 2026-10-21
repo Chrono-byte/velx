@@ -79,15 +79,6 @@ impl Engine {
             });
         }
     }
-    pub fn clear(&mut self, display: &str) {
-        self.begin(display);
-        self.boards
-            .entry(display.into())
-            .or_default()
-            .elements
-            .clear();
-        self.commit();
-    }
     /// Clearing all displays is a single undoable action.
     pub fn clear_all(&mut self) {
         self.commit();
@@ -128,9 +119,8 @@ impl Engine {
             self.undo.push_back(edits);
         }
     }
-    pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
-    }
+    /// Exercised by unit tests only.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn can_redo(&self) -> bool {
         !self.redo.is_empty()
     }

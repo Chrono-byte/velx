@@ -238,7 +238,11 @@ impl RenderCache {
             paint(window, origin, element, paths);
         }
     }
-    pub(crate) fn paths_at_scale(&mut self, element: &std::sync::Arc<Element>, scale: f32) -> &[Path<Pixels>] {
+    pub(crate) fn paths_at_scale(
+        &mut self,
+        element: &std::sync::Arc<Element>,
+        scale: f32,
+    ) -> &[Path<Pixels>] {
         if self.scale_factor != scale {
             self.paths = Default::default();
             self.scale_factor = scale;

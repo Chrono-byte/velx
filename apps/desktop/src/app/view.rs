@@ -5,11 +5,11 @@ mod panel;
 mod text;
 pub(super) mod toolbar;
 use super::{App, Command};
-use crate::{hotkeys::Action, render};
 use crate::{
     editor::{Edit, Phase},
     model::{Background, Fade, Point, Size, Tool},
 };
+use crate::{hotkeys::Action, render};
 use gpui::{
     AppContext, BorderStyle, Bounds, Context, Div, Entity, EntityId, FocusHandle, Focusable,
     KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels,

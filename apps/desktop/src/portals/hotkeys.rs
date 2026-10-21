@@ -1,6 +1,6 @@
 use super::control::{Control, Event, Status};
 use crate::hotkeys::{self, Action};
-use crate::portals::{APP_ID, ACTION_PATH, register};
+use crate::portals::{ACTION_PATH, APP_ID, register};
 use crate::wake::Wake as Context;
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
 use futures_lite::{StreamExt, future};
@@ -266,8 +266,8 @@ mod tests {
 
 #[cfg(test)]
 mod protocol_tests {
+    use super::super::{ACTION_PATH, APP_ID};
     use super::*;
-    use super::super::{APP_ID, ACTION_PATH};
     use std::{
         collections::HashMap,
         io::{BufRead, BufReader},
