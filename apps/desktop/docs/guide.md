@@ -6,7 +6,7 @@ Commands below run from the repository root.
 
 ## Requirements
 
-- **Linux:** GNOME 50 with the included extension for native Wayland (tested on GNOME 50.5), or X11/XWayland. Native KDE, Sway, and Hyprland support is not implemented.
+- **Linux:** a Wayland compositor advertising `zwlr_layer_shell_v1`, GNOME 50 with the included extension (tested on GNOME 50.5), or X11/XWayland.
 - **Windows:** Windows 10 or 11.
 - **Graphics:** Vulkan on Linux; Direct3D 12 on Windows.
 - **Building:** Rust 1.95 or newer. Windows builds require the MSVC toolchain and Windows SDK.
@@ -61,6 +61,36 @@ From a packaged Linux executable:
 
 `--backend=auto` (the default) selects native Wayland in a Wayland session. Use `--backend=x11` for X11/XWayland. Both backends use portals for shortcuts and screenshots in Wayland sessions.
 
+### Layer shell
+
+On compatible compositors, including Sway, Hyprland, and KDE Plasma, `auto` and
+`wayland` select layer shell automatically. To require it explicitly:
+
+```sh
+velx --backend=layer-shell
+```
+
+Velx uses GPUI's native implementation of the same `zwlr_layer_shell_v1` protocol
+used by GTK Layer Shell. Installing GTK Layer Shell is unnecessary. GNOME continues
+to use the companion extension because it does not advertise this protocol.
+An explicit `layer-shell` request fails with an explanation on an unsupported compositor.
+
+Each output gets its own transparent ink surface with click-through in Pointer
+mode. The toolbar and popouts sit above the ink without reserving desktop space.
+Output changes are checked every two seconds. Output names keep board identities
+stable; the first output in that stable order hosts the toolbar because Wayland
+does not define a primary output.
+
+The toolbar is fixed 24 logical pixels from the left and 48 from the top of its
+output; dragging it is currently unavailable. Desktop-wide cursor highlighting
+requires the GNOME companion and is unavailable with layer shell. Ink uses the
+`top` layer to keep the controls accessible, so compositor fullscreen windows may
+cover it. Screenshots and global shortcuts depend on your desktop's portals;
+use the compositor bindings below when the shortcut portal is unavailable.
+
+Layer shell has compile-time and unit-test coverage; compositor interaction still
+needs verification on Sway, Hyprland, and KDE Plasma.
+
 ## Usage
 
 Select **Pen**, **Highlighter**, a shape, or **Eraser** to mark up the screen. Select the **Pointer** tool or right-click to interact with the apps underneath. **Show / hide marks** hides annotations without removing them; **Clear marks** removes them from every display, and one Undo restores the clear action.
@@ -113,7 +143,8 @@ bind = CTRL SHIFT, 2, exec, velx --action=cursor
 bind = CTRL SHIFT, 0, exec, velx --action=ghost
 ```
 
-On Sway and Hyprland, use `--backend=x11`. Window placement and stacking depend on the compositor.
+On Sway and Hyprland, native layer shell is selected automatically. Use
+`--backend=x11` to explicitly select XWayland instead.
 
 ## Checks
 
@@ -121,6 +152,14 @@ On Sway and Hyprland, use `--backend=x11`. Window placement and stacking depend 
 cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --all-targets --locked
+```
+
+CPU drawing timings are a separate diagnostic, with no timing thresholds in the
+test suite. To measure outline construction, tessellation, stroke extension, and
+cached geometry lookups:
+
+```sh
+cargo run --release --locked --example profile_drawing
 ```
 
 ### Wayland integration tests

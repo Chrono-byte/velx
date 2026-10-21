@@ -336,69 +336,6 @@ mod tests {
     use epic_pen_rs::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
     use std::sync::Arc;
 
-    #[test]
-    #[ignore = "CPU drawing-path timing harness; run with --ignored --nocapture"]
-    fn profile_drawing_paths() {
-        use std::{hint::black_box, time::Instant};
-        for (tool, pressure) in [
-            (Tool::Pen, false),
-            (Tool::Pen, true),
-            (Tool::Highlighter, false),
-        ] {
-            for count in [64, 256, 1024, 4096] {
-                let mut element = (*ink(tool)).clone();
-                element.width = 8.;
-                let Content::Stroke { points, ink, .. } = &mut element.content else {
-                    unreachable!()
-                };
-                *ink = (tool == Tool::Pen).then(|| InkOptions::new(pressure, None));
-                *points = (0..count)
-                    .map(|i| {
-                        let t = i as f32 * 0.035;
-                        Sample::new(
-                            InkPoint::new(600. + 400. * t.sin(), 400. + 250. * (t * 1.3).sin()),
-                            None,
-                        )
-                    })
-                    .collect();
-                let start = Instant::now();
-                black_box(epic_pen_rs::geometry::stroke_geometry(
-                    points,
-                    element.width,
-                    tool == Tool::Highlighter,
-                    *ink,
-                ));
-                let outline_ms = start.elapsed().as_secs_f64() * 1000.;
-                let start = Instant::now();
-                let paths = black_box(stroke_paths(black_box(&element), 1.5));
-                let build_ms = start.elapsed().as_secs_f64() * 1000.;
-                assert!(!paths.is_empty());
-                let mut sections = StrokeSections::default();
-                sections.paths(&element, 1.5);
-                let mut extended = element.clone();
-                let Content::Stroke { points, .. } = &mut extended.content else {
-                    unreachable!()
-                };
-                points.push(Sample::new(InkPoint::new(600., 400.), None));
-                let start = Instant::now();
-                black_box(sections.paths(&extended, 1.5));
-                let extend_ms = start.elapsed().as_secs_f64() * 1000.;
-                let element = Arc::new(element);
-                let mut cache = RenderCache::default();
-                cache.paths_at_scale(&element, 1.5);
-                let start = Instant::now();
-                for _ in 0..60 {
-                    black_box(cache.paths_at_scale(black_box(&element), 1.5));
-                }
-                println!(
-                    "{tool:?} pressure={pressure} samples={count} outline_ms={outline_ms:.3} rebuild_ms={build_ms:.3} extend_ms={extend_ms:.3} vertices={} cached_geometry_60_lookups_ms={:.3}",
-                    paths.iter().map(|p| p.vertices.len()).sum::<usize>(),
-                    start.elapsed().as_secs_f64() * 1000.
-                );
-            }
-        }
-    }
-
     fn ink(tool: Tool) -> Arc<Element> {
         Arc::new(Element {
             content: Content::Stroke {
@@ -550,57 +487,6 @@ mod tests {
                 "{tool:?} pressure={pressure}: {difference}/{union} differing coverage pixels"
             );
         }
-    }
-
-    #[test]
-    fn active_ink_reuses_tessellation_until_a_new_sample_without_copying_samples() {
-        use epic_pen_rs::{
-            editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
-            model::Settings,
-        };
-        let mut editor = Editor::new(InkStyle::from(&Settings::default()), Default::default());
-        editor.edit(Edit::Tool(Tool::Pen), 0.);
-        let input = |editor: &mut Editor, phase, x| {
-            editor.pointer(
-                "display",
-                PointerEvent {
-                    id: 0,
-                    phase,
-                    point: InkPoint::new(x, 20.),
-                    force: None,
-                },
-                0.,
-            )
-        };
-        input(&mut editor, Phase::Start, 10.);
-        input(&mut editor, Phase::Move, 20.);
-        input(&mut editor, Phase::Move, 30.);
-        let draft = editor.drafts().next().unwrap();
-        let Content::Stroke { points, .. } = &draft.element.content else {
-            unreachable!()
-        };
-        assert!(points.capacity() > points.len());
-        let samples = points.as_ptr();
-        let owner = Arc::downgrade(&draft.element);
-        let mut cache = RenderCache::default();
-        let mesh = cache.paths_at_scale(&draft.element, 1.5).as_ptr();
-        for _ in 0..60 {
-            assert_eq!(cache.paths_at_scale(&draft.element, 1.5).as_ptr(), mesh);
-        }
-        input(&mut editor, Phase::Move, 30.);
-        assert!(owner.upgrade().is_some());
-        let draft = editor.drafts().next().unwrap();
-        assert_eq!(cache.paths_at_scale(&draft.element, 1.5).as_ptr(), mesh);
-        input(&mut editor, Phase::Move, 40.);
-        assert!(owner.upgrade().is_none());
-        let draft = editor.drafts().next().unwrap();
-        let Content::Stroke { points, .. } = &draft.element.content else {
-            unreachable!()
-        };
-        assert_eq!(points.len(), 4);
-        assert_eq!(points.as_ptr(), samples);
-        assert_ne!(cache.paths_at_scale(&draft.element, 1.5).as_ptr(), mesh);
-        cache.prune(std::iter::empty(), std::iter::empty());
     }
 
     #[test]

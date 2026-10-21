@@ -4,10 +4,9 @@ A screen drawing overlay for Linux and Windows, built in Rust with GPUI-CE.
 
 ## Requirements
 
-- Linux: GNOME 50 + the extension below for native Wayland, or X11/XWayland.
+- Linux: a Wayland compositor with `zwlr_layer_shell_v1` (such as Sway, Hyprland, or KDE Plasma), GNOME 50 + the extension below, or X11/XWayland.
 - Windows: Windows 10 or 11.
 - Vulkan graphics on Linux; Direct3D 12 on Windows. Rust 1.95+ to build.
-- Native KDE, Sway, and Hyprland support is not implemented.
 
 See the [setup guide](docs/guide.md#setup) for Linux dependencies and Wayland portal configuration.
 
@@ -38,6 +37,9 @@ cargo run --locked
 ```
 
 Wayland is selected automatically in a Wayland session. Use `--backend=x11` for X11/XWayland.
+Compatible Wayland compositors use GPUI's native layer shell support automatically;
+`--backend=layer-shell` explicitly requires it. No GTK dependency or GNOME extension
+is needed on this path. See the [layer shell notes](docs/guide.md#layer-shell) for current limitations.
 
 ## Use
 

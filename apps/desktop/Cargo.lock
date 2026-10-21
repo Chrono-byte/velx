@@ -1514,6 +1514,9 @@ dependencies = [
  "tempfile",
  "tiny-skia",
  "url",
+ "wayland-client",
+ "wayland-protocols-wlr 0.3.12",
+ "wayland-server",
  "windows-sys 0.61.2",
  "x11rb",
  "xcap 0.4.1",
@@ -6343,6 +6346,7 @@ dependencies = [
  "wayland-backend",
  "wayland-client",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]
@@ -6382,6 +6386,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols 0.32.13",
  "wayland-scanner",
+ "wayland-server",
 ]
 
 [[package]]

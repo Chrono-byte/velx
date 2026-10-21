@@ -437,6 +437,7 @@ pub enum Backend {
     Auto,
     X11,
     Wayland,
+    LayerShell,
 }
 impl Backend {
     pub fn parse(value: &str) -> Result<Self, String> {
@@ -444,8 +445,9 @@ impl Backend {
             "auto" => Ok(Self::Auto),
             "x11" => Ok(Self::X11),
             "wayland" => Ok(Self::Wayland),
+            "layer-shell" => Ok(Self::LayerShell),
             _ => Err(format!(
-                "Unknown backend {value:?}; expected auto, wayland, or x11."
+                "Unknown backend {value:?}; expected auto, wayland, layer-shell, or x11."
             )),
         }
     }
@@ -455,15 +457,24 @@ impl Backend {
 pub enum Desktop {
     X11(Box<X11Desktop>),
     Wayland(crate::gnome::GnomeDesktop),
+    LayerShell(Vec<Display>),
 }
 #[cfg(target_os = "linux")]
 impl Desktop {
     pub fn connect(backend: Backend) -> Result<(Self, Vec<Display>), String> {
-        let wayland = backend == Backend::Wayland
+        let wayland = matches!(backend, Backend::Wayland | Backend::LayerShell)
             || (backend == Backend::Auto
                 && (std::env::var_os("WAYLAND_DISPLAY").is_some()
                     || std::env::var("XDG_SESSION_TYPE").is_ok_and(|s| s == "wayland")));
         if wayland {
+            let supported = crate::layer_shell::supported()?;
+            if supported {
+                // Outputs are enumerated after GPUI opens its Wayland connection.
+                return Ok((Self::LayerShell(Vec::new()), Vec::new()));
+            }
+            if backend == Backend::LayerShell {
+                return Err("The compositor does not support zwlr_layer_shell_v1. Use --backend=wayland with the GNOME companion, or --backend=x11.".into());
+            }
             let desktop = crate::gnome::GnomeDesktop::connect()?;
             let displays = desktop.displays();
             Ok((Self::Wayland(desktop), displays))
@@ -473,11 +484,11 @@ impl Desktop {
         }
     }
     pub fn is_wayland(&self) -> bool {
-        matches!(self, Self::Wayland(_))
+        matches!(self, Self::Wayland(_) | Self::LayerShell(_))
     }
     pub fn drain_events(&mut self) -> Result<(), String> {
         match self {
-            Self::X11(_) => Ok(()),
+            Self::X11(_) | Self::LayerShell(_) => Ok(()),
             Self::Wayland(d) => d.drain_events(),
         }
     }
@@ -496,11 +507,12 @@ impl Desktop {
         match self {
             Self::X11(_) => None,
             Self::Wayland(d) => Some(d.displays()),
+            Self::LayerShell(displays) => Some(displays.clone()),
         }
     }
     pub fn healthy(&self) -> bool {
         match self {
-            Self::X11(_) => true,
+            Self::X11(_) | Self::LayerShell(_) => true,
             Self::Wayland(d) => d.healthy(),
         }
     }
@@ -508,6 +520,7 @@ impl Desktop {
         match self {
             Self::X11(d) => d.cursor(),
             Self::Wayland(d) => d.cursor(),
+            Self::LayerShell(_) => None,
         }
     }
     pub fn maintain(&mut self, frame: &gpui::Window, displays: &[Display]) {
@@ -583,6 +596,22 @@ impl Desktop {
 }
 
 impl Desktop {
+    pub fn is_layer_shell(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return matches!(self, Self::LayerShell(_));
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+
+    pub fn refresh_layer_displays(&mut self, cx: &gpui::App) {
+        #[cfg(target_os = "linux")]
+        if let Self::LayerShell(displays) = self {
+            *displays = crate::layer_shell::displays(cx);
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = cx;
+    }
+
     pub fn refresh_toolbar(&mut self) {
         #[cfg(target_os = "linux")]
         if let Self::Wayland(desktop) = self {
@@ -590,6 +619,17 @@ impl Desktop {
         }
     }
     pub fn toolbar_bounds(&self, window: &gpui::Window) -> Option<gpui::Bounds<gpui::Pixels>> {
+        #[cfg(target_os = "linux")]
+        if let Self::LayerShell(displays) = self {
+            let display = displays.iter().find(|d| d.primary)?;
+            return Some(gpui::Bounds::new(
+                gpui::point(
+                    gpui::px(display.x as f32 + 24.),
+                    gpui::px(display.y as f32 + 48.),
+                ),
+                window.viewport_size(),
+            ));
+        }
         #[cfg(target_os = "linux")]
         if let Self::Wayland(desktop) = self {
             return desktop.toolbar_bounds();

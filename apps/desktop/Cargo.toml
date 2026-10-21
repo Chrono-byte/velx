@@ -35,9 +35,12 @@ x11rb = { version = "0.13", features = ["shape"] }
 zbus = "=5.19.0"
 ashpd = { version = "=0.13.13", default-features = false, features = ["async-io", "global_shortcuts", "screenshot"] }
 url = "2"
+wayland-client = "0.31"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 x11rb = { version = "0.13", features = ["xtest"] }
+wayland-server = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["server"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # Share GPUI's Windows bindings without changing Linux capture dependencies.

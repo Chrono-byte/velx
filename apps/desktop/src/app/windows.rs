@@ -23,23 +23,11 @@ pub(super) struct Windows {
     panel_window: Option<(Display, WindowHandle<View>)>,
     requested_panel: Option<toolbar::Panel>,
     overlays: HashMap<String, (Display, WindowHandle<View>)>,
+    layer_toolbar_display: Option<Display>,
 }
 impl Windows {
     pub fn new(cx: &mut gpui::App, app: &Entity<App>) -> Self {
-        let toolbar = open_surface(
-            cx,
-            app,
-            Surface::Toolbar,
-            window_token(),
-            Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
-            WindowPolicySpec {
-                role: WindowRole::Toolbar,
-                placement: Placement::PrimaryToolbar,
-                monitor: None,
-                anchor: None,
-                offset_y: None,
-            },
-        );
+        let toolbar = open_toolbar(cx, app);
         let toolbar_token = toolbar.1.clone();
         let toolbar = toolbar.0;
         let panel_window: Option<(Display, WindowHandle<View>)> = if app
@@ -83,10 +71,22 @@ impl Windows {
             panel_window,
             requested_panel: None,
             overlays: HashMap::new(),
+            layer_toolbar_display: layer_toolbar_display(app.read(cx)),
         }
     }
     pub fn reconcile(&mut self, cx: &mut gpui::App, app: &Entity<App>) {
         let displays = app.read(cx).displays.clone();
+        let layer_display = layer_toolbar_display(app.read(cx));
+        if layer_display != self.layer_toolbar_display {
+            self.layer_toolbar_display = layer_display;
+            let (toolbar, token) = open_toolbar(cx, app);
+            let old = std::mem::replace(&mut self.toolbar, toolbar);
+            self.toolbar_token = token;
+            let _ = old.update(cx, |_, window, _| window.remove_window());
+            if let Some((_, panel)) = self.panel_window.take() {
+                let _ = panel.update(cx, |_, window, _| window.remove_window());
+            }
+        }
         let disconnected_wayland = app
             .read(cx)
             .desktop
@@ -201,7 +201,18 @@ impl Windows {
                 #[cfg(not(target_os = "windows"))]
                 let display = displays
                     .iter()
-                    .find(|d| d.logical_bounds(wayland).contains(&bar_bounds.center()))
+                    .find(|d| {
+                        if app
+                            .read(cx)
+                            .desktop
+                            .as_ref()
+                            .is_some_and(Desktop::is_layer_shell)
+                        {
+                            d.primary
+                        } else {
+                            d.logical_bounds(wayland).contains(&bar_bounds.center())
+                        }
+                    })
                     .or_else(|| displays.iter().find(|d| d.primary))
                     .or_else(|| displays.first())?
                     .clone();
@@ -300,6 +311,31 @@ fn open_surface(
     #[cfg(target_os = "windows")]
     let _ = policy;
     let toolbar = matches!(surface, Surface::Toolbar);
+    #[cfg(target_os = "linux")]
+    let layer_shell = app
+        .read(cx)
+        .desktop
+        .as_ref()
+        .is_some_and(Desktop::is_layer_shell);
+    // Opposite anchors with zero requested dimensions let the compositor supply
+    // the true logical extent, including fractional scaling and rotated outputs.
+    #[cfg(target_os = "linux")]
+    let bounds = if layer_shell && !toolbar {
+        Bounds::new(bounds.origin, size(px(0.), px(0.)))
+    } else {
+        bounds
+    };
+    #[cfg(target_os = "linux")]
+    let display_id = layer_shell
+        .then(|| {
+            let state = app.read(cx);
+            let display = spec
+                .monitor
+                .and_then(|id| state.displays.iter().find(|d| d.id == id))
+                .or_else(|| state.displays.iter().find(|d| d.primary));
+            display.map(|d| gpui::DisplayId::new(d.id as u64))
+        })
+        .flatten();
     #[cfg(target_os = "windows")]
     let overlay_display = match &surface {
         Surface::Ink(key) | Surface::Panel(key) => app
@@ -321,10 +357,10 @@ fn open_surface(
     let handle = cx
         .open_window(
             WindowOptions {
-                #[cfg(target_os = "windows")]
                 display_id,
                 window_min_size: matches!(surface, Surface::Ink(_) | Surface::Panel(_))
-                    .then_some(bounds.size),
+                    .then_some(bounds.size)
+                    .filter(|size| size.width > px(0.) && size.height > px(0.)),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
                 window_decorations: matches!(surface, Surface::Panel(_))
@@ -332,7 +368,9 @@ fn open_surface(
                 focus: false,
                 inactive_frame_interval: None,
                 #[cfg(target_os = "linux")]
-                kind: if matches!(surface, Surface::Panel(_)) {
+                kind: if layer_shell {
+                    layer_window_kind(&surface)
+                } else if matches!(surface, Surface::Panel(_)) {
                     if app
                         .read(cx)
                         .desktop
@@ -381,6 +419,52 @@ fn open_surface(
         )
         .expect("create application window");
     (handle, token)
+}
+
+fn layer_toolbar_display(app: &App) -> Option<Display> {
+    app.desktop.as_ref().filter(|d| d.is_layer_shell())?;
+    app.displays.iter().find(|d| d.primary).cloned()
+}
+
+fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, String) {
+    open_surface(
+        cx,
+        app,
+        Surface::Toolbar,
+        window_token(),
+        Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
+        WindowPolicySpec {
+            role: WindowRole::Toolbar,
+            placement: Placement::PrimaryToolbar,
+            monitor: None,
+            anchor: None,
+            offset_y: None,
+        },
+    )
+}
+
+#[cfg(target_os = "linux")]
+fn layer_window_kind(surface: &Surface) -> WindowKind {
+    use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
+    let toolbar = matches!(surface, Surface::Toolbar);
+    WindowKind::LayerShell(LayerShellOptions {
+        namespace: "org.epicpen.EpicPen".into(),
+        // Keep the controls above the ink even if the compositor maps ink last.
+        layer: if matches!(surface, Surface::Ink(_)) {
+            Layer::Top
+        } else {
+            Layer::Overlay
+        },
+        anchor: if toolbar {
+            Anchor::TOP | Anchor::LEFT
+        } else {
+            Anchor::all()
+        },
+        exclusive_zone: Some(px(-1.)),
+        margin: toolbar.then_some((px(48.), px(0.), px(0.), px(24.))),
+        keyboard_interactivity: KeyboardInteractivity::OnDemand,
+        ..Default::default()
+    })
 }
 
 struct WindowPolicySpec {

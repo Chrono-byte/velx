@@ -24,7 +24,7 @@ A Windows-only hidden-window regression covers actual Win32 frame/client geometr
 
 The tester confirmed that drawing lag grows during long strokes. The supplied messages also distinguish a Windows desktop-rendering freeze while menus or drawing tools are active, restored by Pointer; that composition symptom is not established by CPU geometry measurements.
 
-An ignored diagnostic test exercises the actual stroke builder with default mouse pen options, simulated pressure, and highlighter input. Its deterministic crossing-stroke fixture grows from 64 to 4,096 samples at 1.5× scale. Run it with `cargo test --locked --bin velx render::tests::profile_drawing_paths -- --ignored --nocapture`.
+The drawing diagnostic exercises the actual stroke builder with default mouse pen options, simulated pressure, and highlighter input. Its deterministic crossing-stroke fixture grows from 64 to 4,096 samples at 1.5× scale. It now lives outside the test suite; run it explicitly with `cargo run --release --locked --example profile_drawing`.
 
 - Default pen in the debug test took approximately 0.9 ms at 64 samples, 18 ms at 1,024 samples, and 372 ms at 4,096 samples per rebuild. Outline generation alone took only 1.7 ms at the largest size; filling/tessellating the crossing outline dominates. The resulting mesh contained 127,503 expanded vertices.
 - A temporary optimized harness using the same geometry source and Lyon quadratic-path/fill configuration measured 0.1 ms, 1.5 ms, and 26 ms for tessellation at those sizes. The largest optimized outline took 0.6 ms. This excludes GPUI vertex expansion, painting, presentation, and Windows composition; these are not Windows frame-time measurements. The temporary harness was removed.

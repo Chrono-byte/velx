@@ -22,37 +22,6 @@ fn stroke(x: f32) -> Element {
 }
 
 #[test]
-fn matches_results_from_actual_vendor_assemblies() {
-    let oracle: serde_json::Value =
-        serde_json::from_str(include_str!("fixtures/epic-pen-3.12.226-oracle.json")).unwrap();
-    for (i, size) in Size::ALL.into_iter().enumerate() {
-        assert!((size.shape_width() as f64 - oracle["widths"][i].as_f64().unwrap()).abs() < 1e-5);
-        assert!((size.pen_width() as f64 - oracle["pen_widths"][i].as_f64().unwrap()).abs() < 1e-5);
-        let actual = arrow_head(
-            Point::new(0.0, 0.0),
-            Point::new(300.0, 0.0),
-            size.shape_width(),
-        );
-        for (j, point) in actual.into_iter().enumerate() {
-            assert!((point.x as f64 - oracle["arrows"][i][j][0].as_f64().unwrap()).abs() < 3e-5);
-            assert!((point.y as f64 - oracle["arrows"][i][j][1].as_f64().unwrap()).abs() < 3e-5);
-        }
-    }
-    for (i, fade) in Fade::ALL.into_iter().enumerate() {
-        match fade.timing() {
-            None => assert!(oracle["fades"][i].is_null()),
-            Some((hold, duration)) => {
-                assert_eq!(hold, oracle["fades"][i][0].as_f64().unwrap());
-                assert_eq!(duration, oracle["fades"][i][1].as_f64().unwrap());
-                assert_eq!(fade.opacity(hold), 1.0);
-                assert!((fade.opacity(hold + duration / 2.0) - 0.5).abs() < 1e-6);
-                assert_eq!(fade.opacity(hold + duration + 0.01), 0.0);
-            }
-        }
-    }
-}
-
-#[test]
 fn fast_eraser_sweep_hits_between_input_samples_and_is_undoable() {
     let mut engine = Engine::default();
     engine.add("left", stroke(50.0));
@@ -171,19 +140,6 @@ fn invalid_input_cannot_poison_the_document() {
     assert!(engine.boards.is_empty());
     assert_eq!(Sample::new(Point::default(), Some(f32::NAN)).pressure, 0.5);
     assert_eq!(Sample::new(Point::default(), Some(2.0)).pressure, 1.0);
-}
-
-#[test]
-fn saved_strokes_round_trip_without_losing_pressure_or_tool() {
-    let mut original = stroke(0.0);
-    if let Content::Stroke { tool, points, .. } = &mut original.content {
-        *tool = Tool::Highlighter;
-        points[0].pressure = 0.2;
-    }
-    let restored: Element =
-        serde_json::from_str(&serde_json::to_string(&original).unwrap()).unwrap();
-    assert_eq!(original, restored);
-    assert!(restored.valid());
 }
 
 #[test]

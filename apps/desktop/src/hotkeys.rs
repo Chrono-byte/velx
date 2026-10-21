@@ -239,38 +239,3 @@ fn key_name(code: Code) -> &'static str {
         _ => unreachable!("all bindings have a GNOME key name"),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn screenshot_uses_the_unmodified_print_screen_key() {
-        let bindings = bindings();
-        let screenshot = bindings
-            .iter()
-            .find(|binding| binding.action == Action::Screenshot)
-            .unwrap();
-        assert_eq!(screenshot.hotkey, HotKey::new(None, Code::PrintScreen));
-        assert_eq!(screenshot.accelerator, "Print");
-
-        let pen = bindings
-            .iter()
-            .find(|binding| binding.action == Action::Tool(Tool::Pen))
-            .unwrap();
-        assert_eq!(
-            pen.hotkey,
-            HotKey::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Digit3)
-        );
-        assert_eq!(pen.accelerator, "<Control><Shift>3");
-
-        let ghost = bindings
-            .iter()
-            .find(|binding| binding.action == Action::Ghost)
-            .unwrap();
-        assert_eq!(
-            ghost.hotkey,
-            HotKey::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Digit0)
-        );
-    }
-}

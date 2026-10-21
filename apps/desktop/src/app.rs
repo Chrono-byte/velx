@@ -417,8 +417,17 @@ impl App {
     }
 }
 
-pub fn run(desktop: Desktop, displays: Vec<Display>) {
+pub fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
     crate::platform::application().run(move |cx| {
+        if desktop.is_layer_shell() {
+            desktop.refresh_layer_displays(cx);
+            displays = desktop.current_displays().unwrap_or_default();
+            if displays.is_empty() {
+                eprintln!("Velx: The Wayland compositor reported no usable displays.");
+                cx.quit();
+                return;
+            }
+        }
         icons::install(cx);
         cx.bind_keys(
             gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(
@@ -449,9 +458,15 @@ pub fn run(desktop: Desktop, displays: Vec<Display>) {
             let mut saved_at = Instant::now();
             loop {
                 let delay = app.read_with(cx, |app, _| {
-                    app.repaint_delay()
+                    let delay = app
+                        .repaint_delay()
                         .unwrap_or(Duration::from_secs(30))
-                        .min(Duration::from_secs(30))
+                        .min(Duration::from_secs(30));
+                    if app.desktop.as_ref().is_some_and(Desktop::is_layer_shell) {
+                        delay.min(Duration::from_secs(2))
+                    } else {
+                        delay
+                    }
                 });
                 futures_lite::future::race(
                     async {
@@ -464,6 +479,9 @@ pub fn run(desktop: Desktop, displays: Vec<Display>) {
                 .await;
                 cx.update(|cx| {
                     app.update(cx, |app, cx| {
+                        if let Some(desktop) = &mut app.desktop {
+                            desktop.refresh_layer_displays(cx);
+                        }
                         app.tick();
                         if saved_at.elapsed() >= Duration::from_secs(30) {
                             if let Err(error) = app.save() {

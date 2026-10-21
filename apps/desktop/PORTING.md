@@ -32,13 +32,13 @@ ILSpy recovered C# representations of the application's F# code. ILSpy 9 encount
 - `src/platform.rs`: replacement platform integration for monitor enumeration, physical positioning, cursor polling, toolbar stacking, and Windows DPI awareness.
 - `src/render.rs`: an egui renderer replacing WPF's ink renderer.
 
-The current source uses `penSizeToFloat2` (0.605 exponent coefficient) for ink and shapes. The older `penSizeToFloat` curve (0.805) is preserved and tested separately. Text sizing follows `TextSurface.sizeToNum * 30`. Fade hold/duration pairs are 1/0.8, 2/1, 5/1.5, and 10/2 seconds.
+The current source uses `penSizeToFloat2` (0.605 exponent coefficient) for ink and shapes. The older `penSizeToFloat` curve (0.805) is preserved. Text sizing follows `TextSurface.sizeToNum * 30`. Fade hold/duration pairs are 1/0.8, 2/1, 5/1.5, and 10/2 seconds.
 
 ## Verification evidence
 
-`scripts/oracle` loads the recovered vendor assemblies and directly invokes their brush-width, fading-duration, and arrowhead methods. It does not duplicate the source formulas. Its numerical output is committed as `tests/fixtures/epic-pen-3.12.226-oracle.json`; Rust results are compared against that output with tolerances appropriate for f32 conversion.
+`scripts/oracle` loads the recovered vendor assemblies and directly invokes their brush-width, fading-duration, and arrowhead methods. Its original output remains in `reference/oracle.json` as provenance. Exact vendor widths, arrowheads, and fade timings are no longer enforced by the test suite.
 
-The automated suite covers these numerical comparisons, fast eraser sweeps, atomic undo across displays, cancellation, redo branching, expired ink, degenerate geometry, pressure/serialization, screenshot bounds at different DPI scales, simultaneous touch, text bounds, autosave during drawing, screenshot-worker failure, and native toolbar/overlay rendering in isolated GNOME sessions.
+The automated suite covers fast eraser sweeps, atomic undo across displays, cancellation, redo branching, expired ink, degenerate geometry, pressure and tool preservation through disk persistence, screenshot bounds at different DPI scales, simultaneous touch, text bounds, autosave during drawing, screenshot-worker failure, and native toolbar/overlay rendering in isolated GNOME sessions.
 
 The live Linux test verifies an ARGB visual, initial click-through, Ctrl+Shift+3 drawing activation, nonzero drawing pixels, Ctrl+Shift+2 return to click-through, and toolbar stacking. It found and led to fixes for the root GL configuration's missing alpha channel and toolbar stacking under a reparenting window manager.
 
@@ -60,7 +60,7 @@ Live testing found GNOME work-area constraints shifting overlays below the panel
 
 This port is not a byte-for-byte or pixel-for-pixel replacement:
 
-- Native Wayland currently targets GNOME 50 through its companion extension. KDE and layer-shell compositors need separate integrations. Native screenshots use desktop portals; X11/XWayland remains available explicitly.
+- Native Wayland uses GPUI layer surfaces on compositors advertising `zwlr_layer_shell_v1`, and the companion extension on GNOME 50. The layer shell path has protocol-test coverage but still needs live compositor verification; its toolbar placement, cursor highlighting, and fullscreen limitations are listed in the [guide](docs/guide.md#layer-shell). Native screenshots use desktop portals; X11/XWayland remains available explicitly.
 - WPF ink smoothing, self-overlapping highlighter compositing, Windows pen/eraser-device behavior, and hardware pressure calibration need reference-device comparisons. The engine preserves simultaneous contact IDs and force samples, but the pinned GPUI-CE Linux/Windows backends do not currently deliver native touch or stylus force. The GPUI frontend uses mouse input with the engine's default pressure; native multitouch/pressure delivery needs backend work before claiming parity.
 - Existing text can be erased but is not yet movable, resizable, or editable after saving. Source cursor fading/trails, screenshot clipboard output, custom hotkey editing, tray menus, automatic startup, X11 display hot-plug reconciliation, localization, and migration of the original application's settings are not ported.
 - The Rust UI is a replacement toolbar using Lucide icons, not Epic Pen's toolbar artwork or layout. It currently exposes 16 quick colors plus a custom color picker.

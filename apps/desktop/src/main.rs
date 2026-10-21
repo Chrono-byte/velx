@@ -3,6 +3,8 @@ mod app;
 #[cfg(target_os = "linux")]
 mod gnome;
 mod hotkeys;
+#[cfg(target_os = "linux")]
+mod layer_shell;
 mod platform;
 #[cfg(target_os = "linux")]
 mod portals;
@@ -27,7 +29,7 @@ fn main() {
     for arg in std::env::args().skip(1) {
         if arg == "--help" {
             println!(
-                "Velx\nUsage: velx [--backend=auto|wayland|x11] [--action=pen|cursor|undo|ghost|...]\nNative Wayland requires GNOME 50 and the Velx Wayland Companion."
+                "Velx\nUsage: velx [--backend=auto|wayland|layer-shell|x11] [--action=pen|cursor|undo|ghost|...]\nNative Wayland uses layer shell where available, or the GNOME 50 Velx Wayland Companion."
             );
             return;
         }

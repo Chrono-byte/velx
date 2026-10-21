@@ -48,7 +48,7 @@ mod tests {
     use super::*;
     use epic_pen_rs::{
         editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
-        model::{Point, Tool},
+        model::{Content, Point, Tool},
     };
     #[test]
     fn settings_and_marks_survive_saving_and_replacing_state() {
@@ -59,11 +59,11 @@ mod tests {
             ..Default::default()
         };
         let mut editor = Editor::new(InkStyle::from(&settings), BTreeMap::new());
-        editor.edit(Edit::Tool(Tool::Pen), 0.0);
-        for (phase, y) in [
-            (Phase::Start, 10.0),
-            (Phase::Move, 60.0),
-            (Phase::End, 100.0),
+        editor.edit(Edit::Tool(Tool::Highlighter), 0.0);
+        for (phase, y, pressure) in [
+            (Phase::Start, 10.0, 0.2),
+            (Phase::Move, 60.0, 0.8),
+            (Phase::End, 100.0, 0.5),
         ] {
             editor.pointer(
                 "test-display",
@@ -71,7 +71,7 @@ mod tests {
                     id: 1,
                     phase,
                     point: Point::new(50.0, y),
-                    force: Some(0.5),
+                    force: Some(pressure),
                 },
                 0.0,
             );
@@ -84,11 +84,33 @@ mod tests {
         save_state(&path, &saved).unwrap();
         let loaded = load_state_from(&path);
         assert_eq!(loaded.screenshot_folder, "my-captures");
-        assert_eq!(loaded.boards["test-display"].elements.len(), 1);
+        assert!(loaded.settings.save_ink);
+        assert_eq!(
+            loaded.boards["test-display"].elements,
+            saved.boards["test-display"].elements
+        );
+        let Content::Stroke { tool, points, .. } =
+            &loaded.boards["test-display"].elements[0].content
+        else {
+            panic!("expected the saved highlighter stroke");
+        };
+        assert_eq!(*tool, Tool::Highlighter);
+        assert_eq!(
+            points
+                .iter()
+                .map(|sample| sample.pressure)
+                .collect::<Vec<_>>(),
+            [0.2, 0.8, 0.5]
+        );
         let mut changed = loaded;
         changed.screenshot_folder = "new-captures".into();
         save_state(&path, &changed).unwrap();
-        assert_eq!(load_state_from(&path).screenshot_folder, "new-captures");
+        let replaced = load_state_from(&path);
+        assert_eq!(replaced.screenshot_folder, "new-captures");
+        assert_eq!(
+            replaced.boards["test-display"].elements,
+            saved.boards["test-display"].elements
+        );
         assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
     }
 }
