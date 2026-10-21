@@ -1,15 +1,15 @@
 //! CPU drawing diagnostics. Run explicitly with:
-//! cargo run --release --locked --example profile_drawing
-#[cfg(not(test))]
-#[allow(dead_code)]
+//! cargo test --release --locked -- --ignored --nocapture profile_drawing
+//!
+//! Ported from examples/profile_drawing.rs when the crate became bin-only:
+//! profiling now exercises the real `render` module instead of include!'ing it.
+
 mod drawing {
-    // Profile the actual private renderer without adding profiling APIs to the app.
-    include!("../src/render.rs");
-    use epic_pen_rs::model::{Fade, InkOptions};
-    use std::sync::Arc;
+    use crate::render::{RenderCache, StrokeSections, stroke_paths};
+    use crate::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
+    use std::{hint::black_box, time::Instant};
 
     pub fn run() {
-        use std::{hint::black_box, time::Instant};
         for (tool, pressure) in [
             (Tool::Pen, false),
             (Tool::Pen, true),
@@ -32,7 +32,7 @@ mod drawing {
                     })
                     .collect();
                 let start = Instant::now();
-                black_box(epic_pen_rs::geometry::stroke_geometry(
+                black_box(crate::geometry::stroke_geometry(
                     points,
                     element.width,
                     tool == Tool::Highlighter,
@@ -40,7 +40,7 @@ mod drawing {
                 ));
                 let outline_ms = start.elapsed().as_secs_f64() * 1000.;
                 let start = Instant::now();
-                let paths = black_box(stroke_paths(black_box(&element), 1.5));
+                let paths = black_box(crate::render::stroke_paths(black_box(&element), 1.5));
                 let build_ms = start.elapsed().as_secs_f64() * 1000.;
                 let mut sections = StrokeSections::default();
                 sections.paths(&element, 1.5);
@@ -52,8 +52,8 @@ mod drawing {
                 let start = Instant::now();
                 black_box(sections.paths(&extended, 1.5));
                 let extend_ms = start.elapsed().as_secs_f64() * 1000.;
-                let element = Arc::new(element);
-                let mut cache = RenderCache::default();
+                let element = std::sync::Arc::new(element);
+                let mut cache = crate::render::RenderCache::default();
                 cache.paths_at_scale(&element, 1.5);
                 let start = Instant::now();
                 for _ in 0..60 {
@@ -68,8 +68,8 @@ mod drawing {
         }
     }
 
-    fn ink(tool: Tool) -> Arc<Element> {
-        Arc::new(Element {
+    fn ink(tool: Tool) -> std::sync::Arc<Element> {
+        std::sync::Arc::new(Element {
             content: Content::Stroke {
                 ink: None,
                 tool,
@@ -83,7 +83,8 @@ mod drawing {
     }
 }
 
-fn main() {
-    #[cfg(not(test))]
+#[test]
+#[ignore = "manual CPU profiling"]
+fn profile_drawing() {
     drawing::run();
 }

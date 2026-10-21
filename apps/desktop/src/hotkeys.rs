@@ -1,4 +1,4 @@
-use epic_pen_rs::model::Tool;
+use crate::model::Tool;
 use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
     hotkey::{Code, HotKey, Modifiers},

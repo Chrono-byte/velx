@@ -10,7 +10,7 @@ use crate::{
     platform::{Desktop, Display},
     wake::Wake,
 };
-use epic_pen_rs::{
+use crate::{
     editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
     model::{Background, Fade, Point, Settings, Tool},
 };

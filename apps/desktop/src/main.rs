@@ -1,4 +1,13 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod cache;
+mod editor;
+mod engine;
+mod geometry;
+mod model;
+
+#[cfg(test)]
+mod tests;
+
 mod app;
 #[cfg(target_os = "linux")]
 mod gnome;

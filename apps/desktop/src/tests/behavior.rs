@@ -1,4 +1,4 @@
-use epic_pen_rs::{
+use crate::{
     engine::Engine,
     geometry::{arrow_head, paths, segment_distance},
     model::{Content, Element, Fade, Point, Sample, Size, Tool},
@@ -144,7 +144,7 @@ fn invalid_input_cannot_poison_the_document() {
 
 #[test]
 fn screenshot_bounds_clip_to_monitor_and_reject_empty_or_invalid_selections() {
-    use epic_pen_rs::geometry::capture_region;
+    use crate::geometry::capture_region;
     assert_eq!(
         capture_region(
             Point::new(-20.0, -20.0),
@@ -385,7 +385,7 @@ fn eraser_follows_smoothed_pen_outline_and_caps() {
 #[test]
 fn shared_boards_keep_the_existing_saved_drawing_format() {
     let legacy = serde_json::json!({"elements": [stroke(10.0)]});
-    let board: epic_pen_rs::engine::Board = serde_json::from_value(legacy.clone()).unwrap();
+    let board: crate::engine::Board = serde_json::from_value(legacy.clone()).unwrap();
     assert_eq!(serde_json::to_value(board).unwrap(), legacy);
 }
 

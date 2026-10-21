@@ -6,7 +6,7 @@ mod text;
 pub(super) mod toolbar;
 use super::{App, Command};
 use crate::{hotkeys::Action, render};
-use epic_pen_rs::{
+use crate::{
     editor::{Edit, Phase},
     model::{Background, Fade, Point, Size, Tool},
 };

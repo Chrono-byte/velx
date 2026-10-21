@@ -1,4 +1,4 @@
-use epic_pen_rs::{
+use crate::{
     engine::Engine,
     geometry::stroke_geometry,
     model::{Content, Element, Fade, InkOptions, Point, Sample, Tool},

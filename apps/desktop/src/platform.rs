@@ -1,4 +1,4 @@
-use epic_pen_rs::model::Point;
+use crate::model::Point;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
 

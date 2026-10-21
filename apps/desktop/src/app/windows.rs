@@ -2,7 +2,7 @@ use super::{App, Surface, View, toolbar};
 use crate::platform::{
     Desktop, Display, Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace,
 };
-use epic_pen_rs::model::Tool;
+use crate::model::Tool;
 #[cfg(target_os = "linux")]
 use gpui::LinuxWindowBackground;
 #[cfg(target_os = "windows")]

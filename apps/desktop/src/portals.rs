@@ -576,7 +576,7 @@ mod protocol_tests {
             external.extend(keys.drain());
             !external.is_empty()
         });
-        assert!(external == vec![Action::Tool(epic_pen_rs::model::Tool::Pen)]);
+        assert!(external == vec![Action::Tool(crate::model::Tool::Pen)]);
         assert!(control.call::<_, _, ()>("Activate", &("unknown",)).is_err());
         let options = HashMap::<&str, Value<'_>>::new();
         server

@@ -1,5 +1,5 @@
 use crate::platform::{Display, WindowPolicy, WindowRole};
-use epic_pen_rs::model::Point;
+use crate::model::Point;
 use futures_lite::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::{

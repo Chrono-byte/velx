@@ -1,4 +1,4 @@
-use epic_pen_rs::{engine::Board, model::Settings};
+use crate::{engine::Board, model::Settings};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::PathBuf};
 
@@ -46,7 +46,7 @@ pub(super) fn save_state(path: &std::path::Path, state: &Persisted) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
-    use epic_pen_rs::{
+    use crate::{
         editor::{Edit, Editor, InkStyle, Phase, PointerEvent},
         model::{Content, Point, Tool},
     };

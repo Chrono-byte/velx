@@ -1,4 +1,4 @@
-use epic_pen_rs::{
+use crate::{
     geometry::{paths, stroke_geometry},
     model::{Content, Element, Point as InkPoint, Sample, Tool},
 };
@@ -72,9 +72,9 @@ fn append_path(target: &mut Option<Path<Pixels>>, path: Path<Pixels>) {
 // Finished sections never change. Only the overlapping tail needs tessellation
 // as samples arrive; intersection complexity is bounded by SECTION_SAMPLES.
 #[derive(Default)]
-struct StrokeSections {
+pub(crate) struct StrokeSections {
     samples: Vec<Sample>,
-    style: Option<(Tool, Option<epic_pen_rs::model::InkOptions>, f32)>,
+    style: Option<(Tool, Option<crate::model::InkOptions>, f32)>,
     prefix: Option<Path<Pixels>>,
     start: usize,
     last_len: usize,
@@ -90,7 +90,7 @@ impl StrokeSections {
         };
         self.style == Some((*tool, *ink, element.width)) && points.starts_with(&self.samples)
     }
-    fn paths(&mut self, element: &Element, scale: f32) -> &[Path<Pixels>] {
+    pub(crate) fn paths(&mut self, element: &Element, scale: f32) -> &[Path<Pixels>] {
         let Content::Stroke { points, tool, ink } = &element.content else {
             unreachable!()
         };
@@ -132,7 +132,7 @@ impl StrokeSections {
     }
 }
 
-fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
+pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
     let Content::Stroke { tool, points, .. } = &element.content else {
         return vec![];
     };
@@ -166,7 +166,7 @@ fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
 
 #[derive(Default)]
 pub struct RenderCache {
-    paths: epic_pen_rs::cache::ElementCache<Vec<Path<Pixels>>>,
+    paths: crate::cache::ElementCache<Vec<Path<Pixels>>>,
     drafts: std::collections::HashMap<u64, StrokeSections>,
     scale_factor: f32,
 }
@@ -238,7 +238,7 @@ impl RenderCache {
             paint(window, origin, element, paths);
         }
     }
-    fn paths_at_scale(&mut self, element: &std::sync::Arc<Element>, scale: f32) -> &[Path<Pixels>] {
+    pub(crate) fn paths_at_scale(&mut self, element: &std::sync::Arc<Element>, scale: f32) -> &[Path<Pixels>] {
         if self.scale_factor != scale {
             self.paths = Default::default();
             self.scale_factor = scale;
@@ -333,7 +333,7 @@ pub fn element(window: &mut Window, cx: &mut App, origin: Point<Pixels>, element
 #[cfg(test)]
 mod tests {
     use super::{RenderCache, SECTION_SAMPLES, StrokeSections, curve_tolerance, stroke_paths};
-    use epic_pen_rs::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
+    use crate::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
     use std::sync::Arc;
 
     fn ink(tool: Tool) -> Arc<Element> {
@@ -429,7 +429,7 @@ mod tests {
             let Content::Stroke { points, ink, .. } = &element.content else {
                 unreachable!()
             };
-            let outline = epic_pen_rs::geometry::stroke_geometry(
+            let outline = crate::geometry::stroke_geometry(
                 points,
                 element.width,
                 tool == Tool::Highlighter,
