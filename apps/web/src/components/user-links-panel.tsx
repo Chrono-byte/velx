@@ -1,26 +1,9 @@
 import { Panel } from "@/components/layout/surface";
-import {
-  initialLinkForm,
-  LinkEditorFields,
-  normalizeFoldersInput,
-  type LinkFormState,
-} from "@/components/link-editor-fields";
+import { LinkEditorFields } from "@/components/link-editor-fields";
+import { useLinkManager } from "@/components/use-link-manager";
 import { api } from "@velx-us/backend/convex/_generated/api";
-import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import type { FormEvent } from "react";
-import { useState } from "react";
-
 import { Button } from "@/components/ui/button";
-
-type LinkRow = {
-  id: Id<"links">;
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-  updatedAt: number;
-};
 
 export function UserLinksPanel() {
   const myLinks = useQuery(api.links.listMine);
@@ -28,90 +11,26 @@ export function UserLinksPanel() {
   const setEnabledMine = useMutation(api.links.setEnabledMine);
   const removeMine = useMutation(api.links.removeMine);
 
-  const [form, setForm] = useState<LinkFormState>(initialLinkForm);
-  const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<string>("");
-  const [actionId, setActionId] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
-  const [error, setError] = useState<string>("");
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const folders = normalizeFoldersInput(form.folderPath);
-      await upsertMine({
-        folders,
-        slug: form.slug,
-        destinationUrl: form.destinationUrl,
-        statusCode: 307,
-        enabled: form.enabled,
-      });
-      setMessage(`Saved /${form.folderPath}/${form.slug}`);
-      setForm((current) => ({ ...current, slug: "", destinationUrl: "" }));
-      setEditingId("");
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function onEdit(link: LinkRow) {
-    setForm({
-      folderPath: link.folderPath,
-      slug: link.slug,
-      destinationUrl: link.destinationUrl,
-      statusCode: 307,
-      enabled: link.enabled,
-    });
-    setEditingId(link.id);
-    setMessage("");
-    setError("");
-  }
-
-  function onCancelEdit() {
-    setForm(initialLinkForm);
-    setEditingId("");
-    setMessage("");
-    setError("");
-  }
-
-  async function onToggleEnabled(link: LinkRow) {
-    setActionId(link.id);
-    setMessage("");
-    setError("");
-    try {
-      await setEnabledMine({ id: link.id, enabled: !link.enabled });
-    } catch (toggleError) {
-      setError(toggleError instanceof Error ? toggleError.message : "Update failed");
-    } finally {
-      setActionId("");
-    }
-  }
-
-  async function onDelete(link: LinkRow) {
-    const confirmed = window.confirm(`Delete /${link.folderPath}/${link.slug}?`);
-    if (!confirmed) {
-      return;
-    }
-    setActionId(link.id);
-    setMessage("");
-    setError("");
-    try {
-      await removeMine({ id: link.id });
-      if (editingId === link.id) {
-        onCancelEdit();
-      }
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Delete failed");
-    } finally {
-      setActionId("");
-    }
-  }
+  const {
+    form,
+    setForm,
+    saving,
+    editingId,
+    actionId,
+    message,
+    error,
+    onSubmit,
+    onEdit,
+    onCancelEdit,
+    onToggleEnabled,
+    onDelete,
+  } = useLinkManager({
+    save: ({ folders, slug, destinationUrl, enabled }) =>
+      upsertMine({ folders, slug, destinationUrl, enabled, statusCode: 307 }),
+    setEnabled: setEnabledMine,
+    remove: removeMine,
+    savedMessage: (form) => `Saved /${form.folderPath}/${form.slug}`,
+  });
 
   return (
     <div className="grid gap-6">
@@ -148,7 +67,7 @@ export function UserLinksPanel() {
           </p>
         ) : (
           <div className="grid gap-3">
-            {myLinks.map((link: LinkRow) => (
+            {myLinks.map((link) => (
               <article
                 key={link.id}
                 className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"

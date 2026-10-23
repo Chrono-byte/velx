@@ -1,29 +1,12 @@
 import { Panel } from "@/components/layout/surface";
-import {
-  initialLinkForm,
-  LinkEditorFields,
-  normalizeFoldersInput,
-  type LinkFormState,
-} from "@/components/link-editor-fields";
+import { LinkEditorFields } from "@/components/link-editor-fields";
+import { useLinkManager } from "@/components/use-link-manager";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-
-type LinkRow = {
-  id: Id<"links">;
-  folders: string[];
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-  statusCode: 307 | 308;
-  expiresAt?: number;
-  updatedAt: number;
-};
 
 type UploadRow = {
   id: Id<"imageUploads">;
@@ -42,12 +25,27 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const recentUploads = useQuery(api.imageUploads.listAllRecent, { limit: 30 });
   const deleteAnyUpload = useMutation(api.imageUploads.deleteAny);
 
-  const [form, setForm] = useState<LinkFormState>(initialLinkForm);
-  const [saving, setSaving] = useState(false);
-  const [actionId, setActionId] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
-  const [error, setError] = useState<string>("");
-  const [editingId, setEditingId] = useState<string>("");
+  const {
+    form,
+    setForm,
+    saving,
+    actionId,
+    message,
+    setMessage,
+    error,
+    setError,
+    editingId,
+    onSubmit,
+    onEdit,
+    onCancelEdit,
+    onToggleEnabled,
+    onDelete,
+  } = useLinkManager({
+    save: upsert,
+    setEnabled,
+    remove,
+    savedMessage: (form) => `Saved ${form.folderPath}/${form.slug}`,
+  });
   const [latestSignupCode, setLatestSignupCode] = useState<string>("");
   const [generatingCode, setGeneratingCode] = useState(false);
   const [assigningUnowned, setAssigningUnowned] = useState(false);
@@ -66,87 +64,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
   const totalCount = sortedItems.length;
   const loading = links === undefined;
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const folders = normalizeFoldersInput(form.folderPath);
-      await upsert({
-        folders,
-        slug: form.slug,
-        destinationUrl: form.destinationUrl,
-        statusCode: form.statusCode,
-        enabled: form.enabled,
-      });
-      setMessage(`Saved ${form.folderPath}/${form.slug}`);
-      setForm((current) => ({ ...current, slug: "", destinationUrl: "" }));
-      setEditingId("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function onEdit(item: LinkRow) {
-    setForm({
-      folderPath: item.folderPath,
-      slug: item.slug,
-      destinationUrl: item.destinationUrl,
-      statusCode: item.statusCode,
-      enabled: item.enabled,
-    });
-    setEditingId(item.id);
-    setMessage("");
-    setError("");
-  }
-
-  function onCancelEdit() {
-    setForm(initialLinkForm);
-    setEditingId("");
-    setMessage("");
-    setError("");
-  }
-
-  async function onToggleEnabled(item: LinkRow) {
-    setActionId(item.id);
-    setError("");
-    setMessage("");
-
-    try {
-      await setEnabled({ id: item.id, enabled: !item.enabled });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
-    } finally {
-      setActionId("");
-    }
-  }
-
-  async function onDelete(item: LinkRow) {
-    const confirmed = window.confirm(`Delete /${item.folderPath}/${item.slug}?`);
-    if (!confirmed) {
-      return;
-    }
-
-    setActionId(item.id);
-    setError("");
-    setMessage("");
-
-    try {
-      await remove({ id: item.id });
-      if (editingId === item.id) {
-        onCancelEdit();
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
-    } finally {
-      setActionId("");
-    }
-  }
 
   async function onRollSignupCode() {
     setGeneratingCode(true);
