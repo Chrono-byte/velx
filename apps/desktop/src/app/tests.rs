@@ -80,3 +80,68 @@ fn pointer_tool_ignores_stale_ink_events_and_pen_claims_input_directly() {
     stroke(&mut app, 0, 50.0);
     assert_eq!(app.editor.boards()["test-display"].elements.len(), 1);
 }
+
+#[test]
+fn switching_any_active_tool_back_to_pencil_clears_blockers_and_accepts_a_stroke() {
+    for tool in Tool::ALL {
+        let mut app = app(&Wake::default());
+        stroke(&mut app, 1, 50.);
+        app.choose_tool(tool);
+        app.pointer(&display(), 0, Phase::Start, Point::new(50., 50.), None);
+        app.pointer(&display(), 0, Phase::Move, Point::new(70., 70.), None);
+        app.choose_tool(Tool::Pen);
+        assert!(!app.passthrough(), "{tool:?} left pencil click-through");
+        assert!(app.editor.text().is_none(), "{tool:?} left a text blocker");
+        assert!(!app.editor.has_drafts(), "{tool:?} left an active gesture");
+        assert!(app.toolbar_state.panel.is_none());
+        let before = app
+            .editor
+            .boards()
+            .get("test-display")
+            .map_or(0, |b| b.elements.len());
+        stroke(&mut app, 0, 500.);
+        assert_eq!(
+            app.editor.boards()["test-display"].elements.len(),
+            before + 1,
+            "{tool:?} -> pencil did not draw"
+        );
+    }
+}
+
+#[test]
+fn switching_from_typed_canvas_text_to_pencil_commits_once_and_releases_text_input() {
+    let mut app = app(&Wake::default());
+    app.choose_tool(Tool::Text);
+    app.pointer(&display(), 0, Phase::Start, Point::new(100., 100.), None);
+    app.editor
+        .update_text("On screen".into(), Point::new(90., 25.));
+    app.choose_tool(Tool::Select);
+    assert!(app.editor.text().is_none());
+    assert_eq!(app.editor.boards()["test-display"].elements.len(), 1);
+    app.choose_tool(Tool::Pen);
+    stroke(&mut app, 0, 500.);
+    assert_eq!(app.editor.boards()["test-display"].elements.len(), 2);
+    app.editor.edit(Edit::Undo, app.now());
+    assert_eq!(app.editor.boards()["test-display"].elements.len(), 1);
+}
+
+#[test]
+fn clear_marks_closes_toolbox_preserves_pencil_and_undo_restores_marks() {
+    let mut app = app(&Wake::default());
+    stroke(&mut app, 0, 50.);
+    stroke(&mut app, 0, 100.);
+    let before = app.editor.boards()["test-display"].clone();
+    app.toolbar_state.panel = Some(toolbar::Panel::Toolbox);
+    // The Shift-click eraser route uses this clear-and-dismiss command.
+    app.dispatch(Command::MenuAction(Action::Clear));
+    assert_eq!(app.editor.tool(), Tool::Pen);
+    assert!(app.toolbar_state.panel.is_none());
+    assert!(app.editor.boards()["test-display"].elements.is_empty());
+    app.dispatch(Command::Edit(Edit::Undo));
+    assert_eq!(app.editor.boards()["test-display"], before);
+    stroke(&mut app, 0, 500.);
+    assert_eq!(
+        app.editor.boards()["test-display"].elements.len(),
+        before.elements.len() + 1
+    );
+}

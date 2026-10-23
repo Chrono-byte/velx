@@ -18,6 +18,7 @@ fn stroke(x: f32) -> Element {
         width: 4.0,
         fade: Fade::Off,
         created: 0.0,
+        appearance: Default::default(),
     }
 }
 
@@ -212,6 +213,7 @@ fn eraser_pressure_taper_does_not_hit_the_thin_end_of_a_stroke() {
         width: Size::Largest.shape_width(),
         fade: Fade::Off,
         created: 0.0,
+        appearance: Default::default(),
     };
     let mut engine = Engine::default();
     engine.add("screen", tapered);

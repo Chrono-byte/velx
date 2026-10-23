@@ -15,7 +15,7 @@ impl View {
                 .height
                 .min((extent.height - bar.size.height - px(16.)).max(px(1.))),
         );
-        let region = self.panel_region.clone();
+        let region = self.input_regions.clone();
         // Reserve the bar and its gap inside the anchored element. GPUI
         // flips the entire element above the bar when it cannot fit below.
         gpui::anchored()
@@ -34,13 +34,11 @@ impl View {
                             .child(
                                 canvas(
                                     move |bounds, window, _| {
-                                        let state = PanelRegion {
-                                            bounds,
-                                            scale: window.scale_factor(),
-                                        };
-                                        if region.get() != Some(state) {
+                                        if region
+                                            .borrow_mut()
+                                            .update(&[bounds], window.scale_factor())
+                                        {
                                             crate::platform::input_region(window, &[bounds]);
-                                            region.set(Some(state));
                                         }
                                     },
                                     |_, _, _, _| {},

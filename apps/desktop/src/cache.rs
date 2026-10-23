@@ -54,6 +54,7 @@ mod tests {
             width: 2.0,
             fade: Fade::Off,
             created: 0.0,
+            appearance: Default::default(),
         });
         let first = cache.get(&element, |_| Arc::new(1)).clone();
         assert!(Arc::ptr_eq(

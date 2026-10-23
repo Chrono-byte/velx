@@ -32,6 +32,69 @@ pub struct Engine {
     transaction: Option<(String, Board)>,
 }
 impl Engine {
+    pub fn committed_boards(&self) -> BTreeMap<String, Board> {
+        let mut boards = self.boards.clone();
+        if let Some((display, before)) = &self.transaction {
+            boards.insert(display.clone(), before.clone());
+        }
+        boards
+    }
+
+    pub fn element_bounds(element: &Element) -> (Point, Point) {
+        let geometry = HitGeometry::with_geometry(element, false);
+        (geometry.min, geometry.max)
+    }
+
+    /// Pick the topmost painted mark, reusing the eraser's precise geometry.
+    pub fn pick(&mut self, display: &str, at: Point, tolerance: f32) -> Option<Arc<Element>> {
+        let board = self.boards.get(display)?;
+        let frames = frame_bounds(board);
+        board.elements.iter().rev().find_map(|element| {
+            if element
+                .appearance
+                .frame
+                .and_then(|id| frames.get(&id))
+                .is_some_and(|bounds| clip_segment(at, at, *bounds, tolerance).is_none())
+            {
+                return None;
+            }
+            let geometry = self.geometry.get(element, HitGeometry::new);
+            if !geometry.overlaps(at, at, tolerance) {
+                return None;
+            }
+            let center = if element.appearance.angle == 0. {
+                Point::default()
+            } else {
+                element.center()
+            };
+            let local = at.rotate(center, -element.appearance.angle);
+            let interior = if let Content::Stroke { tool, points, .. } = &element.content {
+                (element.appearance.fill.is_some()
+                    && *tool != crate::model::Tool::Arrow
+                    && (*tool != crate::model::Tool::Line || crate::geometry::path_is_loop(points))
+                    || matches!(
+                        tool,
+                        crate::model::Tool::Rectangle
+                            | crate::model::Tool::Diamond
+                            | crate::model::Tool::Ellipse
+                    ))
+                    && geometry.interior.as_ref().map_or_else(
+                        || {
+                            paths(*tool, points, element.width)
+                                .first()
+                                .is_some_and(|path| crate::geometry::polygon_contains(path, local))
+                        },
+                        |path| crate::geometry::polygon_contains(path, local),
+                    )
+            } else {
+                false
+            };
+            (geometry.overlaps(at, at, tolerance)
+                && (interior || hit(element, geometry, at, at, tolerance)))
+            .then(|| element.clone())
+        })
+    }
+
     pub fn begin(&mut self, display: &str) {
         self.commit();
         let board = self.boards.entry(display.into()).or_default().clone();
@@ -58,6 +121,7 @@ impl Engine {
             self.boards.insert(display, before);
         }
     }
+    #[cfg(test)]
     pub fn add(&mut self, display: &str, element: Element) {
         if !element.valid() {
             return;
@@ -73,7 +137,17 @@ impl Engine {
     /// Whole-stroke erasure, swept between samples so quick motion cannot skip ink.
     pub fn erase(&mut self, display: &str, from: Point, to: Point, radius: f32) {
         if let Some(board) = self.boards.get_mut(display) {
+            let frames = frame_bounds(board);
             board.elements.retain(|element| {
+                let (from, to) =
+                    if let Some(bounds) = element.appearance.frame.and_then(|id| frames.get(&id)) {
+                        let Some(clipped) = clip_segment(from, to, *bounds, radius) else {
+                            return true;
+                        };
+                        clipped
+                    } else {
+                        (from, to)
+                    };
                 let geometry = self.geometry.get(element, HitGeometry::new);
                 !geometry.overlaps(from, to, radius) || !hit(element, geometry, from, to, radius)
             });
@@ -132,14 +206,69 @@ impl Engine {
     }
 }
 
+fn frame_bounds(board: &Board) -> std::collections::HashMap<u64, (Point, Point)> {
+    board
+        .elements
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.content,
+                Content::Stroke {
+                    tool: crate::model::Tool::Frame,
+                    ..
+                }
+            )
+        })
+        .map(|e| (e.appearance.id, Engine::element_bounds(e)))
+        .collect()
+}
+pub(crate) fn clip_segment(
+    from: Point,
+    to: Point,
+    (min, max): (Point, Point),
+    radius: f32,
+) -> Option<(Point, Point)> {
+    let delta = Point::new(to.x - from.x, to.y - from.y);
+    let mut low = 0_f32;
+    let mut high = 1_f32;
+    for (origin, delta, min, max) in [
+        (from.x, delta.x, min.x - radius, max.x + radius),
+        (from.y, delta.y, min.y - radius, max.y + radius),
+    ] {
+        if delta.abs() < f32::EPSILON {
+            if origin < min || origin > max {
+                return None;
+            }
+        } else {
+            let a = (min - origin) / delta;
+            let b = (max - origin) / delta;
+            low = low.max(a.min(b));
+            high = high.min(a.max(b));
+            if low > high {
+                return None;
+            }
+        }
+    }
+    Some((
+        Point::new(from.x + delta.x * low, from.y + delta.y * low),
+        Point::new(from.x + delta.x * high, from.y + delta.y * high),
+    ))
+}
+
 struct HitGeometry {
     min: Point,
     max: Point,
     pen: OnceLock<PenGeometry>,
     paths: Vec<Vec<Point>>,
+    fills: Vec<Vec<Point>>,
+    interior: Option<Vec<Point>>,
+    stroke_width: f32,
 }
 impl HitGeometry {
     fn new(element: &Element) -> Self {
+        Self::with_geometry(element, true)
+    }
+    fn with_geometry(element: &Element, rough: bool) -> Self {
         let mut min = Point::new(f32::INFINITY, f32::INFINITY);
         let mut max = Point::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
         let mut include = |p: Point, radius: f32| {
@@ -153,6 +282,9 @@ impl HitGeometry {
             max: Point::default(),
             pen: OnceLock::new(),
             paths: Vec::new(),
+            fills: Vec::new(),
+            interior: crate::geometry::rounded_outline(element),
+            stroke_width: element.width,
         };
         match &element.content {
             Content::Stroke {
@@ -170,16 +302,38 @@ impl HitGeometry {
                 }
             }
             Content::Stroke { tool, points, .. } => {
-                geometry.paths = paths(*tool, points, element.width);
-                for path in &geometry.paths {
+                if let Some(paths) = rough
+                    .then(|| crate::geometry::rough_paths(element))
+                    .flatten()
+                {
+                    geometry.paths = paths.strokes;
+                    geometry.fills = paths.fills;
+                    geometry.stroke_width = paths.stroke_width;
+                } else {
+                    geometry.paths = paths(*tool, points, element.width);
+                }
+                for path in geometry.paths.iter().chain(&geometry.fills) {
                     for point in path {
-                        include(*point, element.width / 2.0);
+                        include(*point, geometry.stroke_width / 2.0);
                     }
                 }
             }
-            Content::Text { at, bounds, .. } => {
+            Content::Text { at, bounds, .. } | Content::Image { at, bounds, .. } => {
                 include(*at, 0.0);
                 include(Point::new(at.x + bounds.x, at.y + bounds.y), 0.0);
+            }
+        }
+        if element.appearance.angle != 0. {
+            let center = element.center();
+            let corners = [min, Point::new(max.x, min.y), max, Point::new(min.x, max.y)];
+            min = Point::new(f32::INFINITY, f32::INFINITY);
+            max = Point::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
+            for point in corners {
+                let point = point.rotate(center, element.appearance.angle);
+                min.x = min.x.min(point.x);
+                min.y = min.y.min(point.y);
+                max.x = max.x.max(point.x);
+                max.y = max.y.max(point.y);
             }
         }
         geometry.min = min;
@@ -195,6 +349,39 @@ impl HitGeometry {
 }
 
 fn hit(element: &Element, geometry: &HitGeometry, from: Point, to: Point, radius: f32) -> bool {
+    let center = if element.appearance.angle == 0. {
+        Point::default()
+    } else {
+        element.center()
+    };
+    let from = from.rotate(center, -element.appearance.angle);
+    let to = to.rotate(center, -element.appearance.angle);
+    if element.appearance.fill.is_some()
+        && let Content::Stroke { tool, points, .. } = &element.content
+        && *tool != crate::model::Tool::Arrow
+        && (*tool != crate::model::Tool::Line || crate::geometry::path_is_loop(points))
+        && geometry.interior.as_ref().map_or_else(
+            || {
+                paths(*tool, points, element.width)
+                    .first()
+                    .is_some_and(|path| {
+                        crate::geometry::polygon_contains(path, from)
+                            || crate::geometry::polygon_contains(path, to)
+                    })
+            },
+            |path| {
+                crate::geometry::polygon_contains(path, from)
+                    || crate::geometry::polygon_contains(path, to)
+            },
+        )
+    {
+        return true;
+    }
+    if geometry.fills.iter().any(|path| {
+        crate::geometry::polygon_contains(path, from) || crate::geometry::polygon_contains(path, to)
+    }) {
+        return true;
+    }
     match &element.content {
         Content::Stroke {
             tool: tool @ (crate::model::Tool::Pen | crate::model::Tool::Highlighter),
@@ -213,13 +400,14 @@ fn hit(element: &Element, geometry: &HitGeometry, from: Point, to: Point, radius
             .intersects_sweep(from, to, radius),
         Content::Stroke { .. } => geometry.paths.iter().any(|path| {
             if path.len() == 1 {
-                segment_distance(from, to, path[0], path[0]) <= radius + element.width / 2.0
+                segment_distance(from, to, path[0], path[0]) <= radius + geometry.stroke_width / 2.0
             } else {
-                path.windows(2)
-                    .any(|p| segment_distance(from, to, p[0], p[1]) <= radius + element.width / 2.0)
+                path.windows(2).any(|p| {
+                    segment_distance(from, to, p[0], p[1]) <= radius + geometry.stroke_width / 2.0
+                })
             }
         }),
-        Content::Text { at, bounds, .. } => {
+        Content::Text { at, bounds, .. } | Content::Image { at, bounds, .. } => {
             let width = bounds.x;
             let height = bounds.y;
             let corners = [
@@ -263,6 +451,7 @@ mod memory_tests {
             width: 2.0,
             fade: Fade::Off,
             created: 0.0,
+            appearance: Default::default(),
         };
         engine.add("screen", element);
         let ink = engine.boards["screen"].elements[0].clone();
@@ -332,6 +521,7 @@ mod memory_tests {
                     width: 2.0,
                     fade: Fade::Off,
                     created: i as f64,
+                    appearance: Default::default(),
                 },
             );
         }

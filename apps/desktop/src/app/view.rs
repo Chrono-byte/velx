@@ -1,6 +1,8 @@
 pub(super) mod color_picker;
 pub(super) mod icons;
 mod ink;
+mod input_region;
+mod media;
 mod panel;
 mod text;
 pub(super) mod toolbar;
@@ -12,9 +14,9 @@ use crate::{
 use crate::{hotkeys::Action, render};
 use gpui::{
     AppContext, BorderStyle, Bounds, Context, Div, Entity, EntityId, FocusHandle, Focusable,
-    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels,
-    Render, ScrollWheelEvent, SharedString, Stateful, Subscription, TextRun, Window, canvas, div,
-    font, point, prelude::*, px, rgb, rgba, size,
+    KeyDownEvent, KeyUpEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad,
+    Pixels, Render, ScrollWheelEvent, SharedString, Stateful, Subscription, TextRun, Window,
+    canvas, div, font, point, prelude::*, px, rgb, rgba, size,
 };
 
 #[derive(Clone)]
@@ -22,11 +24,6 @@ pub enum Surface {
     Toolbar,
     Panel(String),
     Ink(String),
-}
-#[derive(Clone, Copy, PartialEq)]
-struct PanelRegion {
-    bounds: Bounds<Pixels>,
-    scale: f32,
 }
 pub struct View {
     app: Entity<App>,
@@ -37,8 +34,7 @@ pub struct View {
     _activation: Subscription,
     _bounds: Subscription,
     text_subscription: Option<(EntityId, Subscription)>,
-    input_region: Option<(Vec<Bounds<Pixels>>, f32)>,
-    panel_region: std::rc::Rc<std::cell::Cell<Option<PanelRegion>>>,
+    input_regions: std::rc::Rc<std::cell::RefCell<input_region::InputRegionCache>>,
     #[cfg(target_os = "windows")]
     visible: bool,
 }
@@ -61,6 +57,7 @@ impl View {
         let activation = cx.observe_window_activation(window, |view, window, cx| {
             if !window.is_window_active() && matches!(view.surface, Surface::Ink(_)) {
                 view.change(cx, |app| {
+                    app.editor.pan_modifier(false);
                     if app.editor.has_drafts() {
                         app.finish_input(true);
                     }
@@ -76,14 +73,17 @@ impl View {
             _activation: activation,
             _bounds: bounds,
             text_subscription: None,
-            input_region: None,
-            panel_region: Default::default(),
+            input_regions: Default::default(),
             #[cfg(target_os = "windows")]
             visible: true,
         }
     }
     fn dispatch(&self, cx: &mut Context<Self>, command: Command) {
-        self.change(cx, |app| app.dispatch(command));
+        if matches!(command, Command::Action(Action::Tool(Tool::Image))) {
+            self.import_image(cx);
+        } else {
+            self.change(cx, |app| app.dispatch(command));
+        }
     }
     fn change(&self, cx: &mut Context<Self>, f: impl FnOnce(&mut App)) {
         self.app.update(cx, |app, cx| {
@@ -122,9 +122,6 @@ impl Render for View {
         };
         let passthrough = transparent || matches!(self.surface, Surface::Ink(_)) && passthrough;
         if !matches!(self.surface, Surface::Panel(_)) || transparent {
-            if transparent {
-                self.panel_region.set(None);
-            }
             let regions = if passthrough {
                 Vec::new()
             } else {
@@ -135,10 +132,12 @@ impl Render for View {
                 };
                 vec![Bounds::new(point(px(0.), px(0.)), extent)]
             };
-            let state = (regions, window.scale_factor());
-            if self.input_region.as_ref() != Some(&state) {
-                crate::platform::input_region(window, &state.0);
-                self.input_region = Some(state);
+            if self
+                .input_regions
+                .borrow_mut()
+                .update(&regions, window.scale_factor())
+            {
+                crate::platform::input_region(window, &regions);
             }
         }
         // GPUI's Windows backend schedules a native show operation for every call.

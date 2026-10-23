@@ -1,5 +1,25 @@
 use super::*;
 
+const SHAPE_TOOLS: [Tool; 6] = [
+    Tool::Rectangle,
+    Tool::Diamond,
+    Tool::Ellipse,
+    Tool::Arrow,
+    Tool::Line,
+    Tool::AutoShape,
+];
+const TOOLBOX_TOOLS: [Tool; 9] = [
+    Tool::Select,
+    Tool::Lasso,
+    Tool::Hand,
+    Tool::Text,
+    Tool::Image,
+    Tool::Frame,
+    Tool::Laser,
+    Tool::StickyNote,
+    Tool::BucketFill,
+];
+
 const COLORS: [[u8; 3]; 24] = [
     [255, 0, 0],
     [255, 128, 0],
@@ -31,6 +51,10 @@ const COLORS: [[u8; 3]; 24] = [
 pub(in crate::app) enum Panel {
     Fade,
     Shape,
+    Toolbox,
+    Style,
+    StartArrow,
+    EndArrow,
     Size,
     Color,
     Board,
@@ -41,12 +65,15 @@ pub(in crate::app) enum Panel {
 impl Panel {
     pub(in crate::app) fn size(self) -> gpui::Size<Pixels> {
         let (width, height) = match self {
-            Self::Shape => (352., 64.),
+            Self::Shape => (352., 152.),
+            Self::Toolbox => (352., 208.),
+            Self::Style => (352., 360.),
+            Self::StartArrow | Self::EndArrow => (352., 400.),
             Self::Size | Self::Fade => (352., 88.),
             Self::Color => (272., 184.),
             Self::CustomColor => (272., 280.),
             Self::Board => (280., 176.),
-            Self::Menu => (214., 336.),
+            Self::Menu => (214., 304.),
             Self::Status => (310., 144.),
         };
         size(px(width), px(height))
@@ -70,7 +97,7 @@ impl Default for State {
 }
 impl State {
     pub(in crate::app) fn size(&self) -> gpui::Size<Pixels> {
-        size(px(if self.collapsed { 72. } else { 472. }), px(56.))
+        size(px(if self.collapsed { 72. } else { 508. }), px(56.))
     }
     /// Width of the transparent window frame hosting the bar. GPUI renders
     /// tooltips inside the window surface, so give them room on the right; the
@@ -83,7 +110,7 @@ impl State {
         self.panel = None;
     }
     pub fn selected_tool(&mut self, tool: Tool) {
-        if tool.is_shape() || tool == Tool::Text {
+        if SHAPE_TOOLS.contains(&tool) {
             self.shape = tool;
         }
         self.panel = None;
@@ -101,6 +128,11 @@ impl View {
         command: Command,
     ) -> Stateful<Div> {
         let label = label.into();
+        let icon = if let Command::Action(Action::Tool(tool)) = command {
+            Some(icons::tool_icon(tool))
+        } else {
+            None
+        };
         div()
             .id(label.clone())
             .role(gpui::Role::Button)
@@ -121,6 +153,15 @@ impl View {
             })
             .hover(|s| s.bg(rgb(0x35434b)))
             .text_color(rgb(0xf2f5f7))
+            .flex()
+            .items_center()
+            .gap_2()
+            .children(icon.map(|icon| {
+                div()
+                    .font_family("lucide")
+                    .text_size(px(16.))
+                    .child(icon.to_string())
+            }))
             .child(label)
             .on_click(cx.listener(move |view, _, _, cx| view.dispatch(cx, command)))
     }
@@ -159,7 +200,16 @@ impl View {
                     .text_size(px(18.))
                     .child(icons::icon(name).to_string()),
             )
-            .on_click(cx.listener(move |view, _, _, cx| view.dispatch(cx, command)))
+            .on_click(cx.listener(move |view, event: &gpui::ClickEvent, _, cx| {
+                let command = if event.modifiers().shift
+                    && matches!(command, Command::Action(Action::Tool(Tool::Eraser)))
+                {
+                    Command::MenuAction(Action::Clear)
+                } else {
+                    command
+                };
+                view.dispatch(cx, command);
+            }))
     }
     pub(in crate::app) fn toolbar(
         &self,
@@ -251,14 +301,21 @@ impl View {
                 ))
                 .child(self.icon_button(
                     "shapes",
-                    "Shapes and text",
-                    tool.is_shape() || tool == Tool::Text,
+                    "Shapes",
+                    SHAPE_TOOLS.contains(&tool),
                     cx,
                     Command::ShapePanel(shape),
                 ))
                 .child(self.icon_button(
+                    "wrench",
+                    "Toolbox",
+                    TOOLBOX_TOOLS.contains(&tool),
+                    cx,
+                    Command::TogglePanel(Panel::Toolbox),
+                ))
+                .child(self.icon_button(
                     "eraser",
-                    "Eraser",
+                    "Eraser · Shift-click clears marks",
                     tool == Tool::Eraser,
                     cx,
                     Command::Action(Action::Tool(Tool::Eraser)),
@@ -331,6 +388,17 @@ impl View {
         let size = app.editor.style().size(tool);
         let color = app.editor.style().color;
         let background = app.preferences.background;
+        let shape_style = app.editor.style().shape.clone();
+        let selected_linear_style = app.editor.selected_linear_style().cloned();
+        let has_arrows = tool == Tool::Arrow || app.editor.selection_has_arrows();
+        let start_head = selected_linear_style
+            .as_ref()
+            .map_or(shape_style.start_head, |s| s.start_head);
+        let end_head = selected_linear_style
+            .as_ref()
+            .map_or(shape_style.end_head, |s| s.end_head);
+        let selected_roundness = app.editor.selected_roundness();
+        let rounded = selected_roundness.unwrap_or(shape_style.rounded);
         let halo = app.preferences.cursor_halo;
         let status = if app.capture.selecting() {
             "Drag a region on a display. Escape cancels.".to_owned()
@@ -362,20 +430,168 @@ impl View {
             .text_sm()
             .text_color(rgb(0xf2f5f7));
         match panel {
-            Panel::Shape => {
+            Panel::Shape | Panel::Toolbox => {
                 let mut row = div().flex().flex_wrap().flex_shrink_0().gap_1();
-                for t in [
-                    Tool::Line,
-                    Tool::Arrow,
-                    Tool::Rectangle,
-                    Tool::Ellipse,
-                    Tool::Text,
-                ] {
+                let tools: &[Tool] = if panel == Panel::Shape {
+                    &SHAPE_TOOLS
+                } else {
+                    &TOOLBOX_TOOLS
+                };
+                for &t in tools {
                     row = row.child(self.button(
                         t.label(),
                         tool == t,
                         cx,
                         Command::Action(Action::Tool(t)),
+                    ));
+                }
+                root = root.child(row).child(self.button(
+                    "Style…",
+                    false,
+                    cx,
+                    Command::OpenPanel(Panel::Style),
+                ));
+            }
+            Panel::Style => {
+                let style = &shape_style;
+                root = root.child("Stroke");
+                let mut stroke_row = div().flex().gap_1();
+                for (value, label) in [
+                    (crate::model::StrokeStyle::Solid, "Solid"),
+                    (crate::model::StrokeStyle::Dashed, "Dashed"),
+                    (crate::model::StrokeStyle::Dotted, "Dotted"),
+                ] {
+                    stroke_row = stroke_row.child(self.button(
+                        label,
+                        style.stroke_style == value,
+                        cx,
+                        Command::Edit(Edit::StrokeStyle(value)),
+                    ));
+                }
+                root = root.child(stroke_row).child("Roughness");
+                let mut row = div().flex().gap_1();
+                for (value, label) in [(0., "Architect"), (1., "Artist"), (2., "Cartoonist")] {
+                    row = row.child(self.button(
+                        label,
+                        style.roughness == value,
+                        cx,
+                        Command::Edit(Edit::Roughness(value)),
+                    ));
+                }
+                root = root.child(row);
+                if matches!(
+                    tool,
+                    Tool::Line | Tool::Arrow | Tool::Rectangle | Tool::Diamond
+                ) || selected_roundness.is_some()
+                {
+                    root = root.child("Path").child(
+                        div()
+                            .flex()
+                            .gap_1()
+                            .child(self.button(
+                                "Sharp",
+                                !rounded,
+                                cx,
+                                Command::Edit(Edit::Rounded(false)),
+                            ))
+                            .child(self.button(
+                                "Round",
+                                rounded,
+                                cx,
+                                Command::Edit(Edit::Rounded(true)),
+                            )),
+                    );
+                    if has_arrows {
+                        root = root.child(
+                            div()
+                                .flex()
+                                .gap_1()
+                                .child(self.button(
+                                    "Start arrowhead…",
+                                    false,
+                                    cx,
+                                    Command::OpenPanel(Panel::StartArrow),
+                                ))
+                                .child(self.button(
+                                    "End arrowhead…",
+                                    false,
+                                    cx,
+                                    Command::OpenPanel(Panel::EndArrow),
+                                )),
+                        );
+                    }
+                }
+                root = root.child("Background");
+                root = root.child(
+                    div()
+                        .flex()
+                        .gap_1()
+                        .child(self.button(
+                            "Transparent",
+                            style.fill.is_none(),
+                            cx,
+                            Command::Edit(Edit::Fill(None)),
+                        ))
+                        .child(self.button(
+                            "Use ink color",
+                            style.fill.is_some(),
+                            cx,
+                            Command::Edit(Edit::Fill(Some(color))),
+                        )),
+                );
+                root = root.child("Fill");
+                let mut row = div().flex().flex_wrap().gap_1();
+                for (value, label) in [
+                    (crate::model::FillStyle::Solid, "Solid"),
+                    (crate::model::FillStyle::Hachure, "Hachure"),
+                    (crate::model::FillStyle::CrossHatch, "Cross-hatch"),
+                    (crate::model::FillStyle::Zigzag, "Zigzag"),
+                ] {
+                    row = row.child(self.button(
+                        label,
+                        style.fill_style == value,
+                        cx,
+                        Command::Edit(Edit::FillStyle(value)),
+                    ));
+                }
+                root = root.child(row).child("Opacity");
+                let mut row = div().flex().gap_1();
+                for (value, label) in [(1., "100%"), (0.75, "75%"), (0.5, "50%"), (0.25, "25%")] {
+                    row = row.child(self.button(
+                        label,
+                        style.opacity == value,
+                        cx,
+                        Command::Edit(Edit::Opacity(value)),
+                    ));
+                }
+                root = root.child(row).child(self.button(
+                    "Keep tool active",
+                    style.locked,
+                    cx,
+                    Command::Edit(Edit::LockTool(!style.locked)),
+                ));
+            }
+            Panel::StartArrow | Panel::EndArrow => {
+                let start = panel == Panel::StartArrow;
+                let selected = if start { start_head } else { end_head };
+                root = root.child(if start {
+                    "Start arrowhead"
+                } else {
+                    "End arrowhead"
+                });
+                let mut row = div().flex().flex_wrap().gap_1();
+                for head in
+                    std::iter::once(None).chain(crate::model::Arrowhead::ALL.into_iter().map(Some))
+                {
+                    row = row.child(self.button(
+                        head.map_or("None", |head| head.label()),
+                        selected == head,
+                        cx,
+                        Command::Edit(if start {
+                            Edit::StartHead(head)
+                        } else {
+                            Edit::EndHead(head)
+                        }),
                     ));
                 }
                 root = root.child(row);
@@ -461,7 +677,6 @@ impl View {
                     "Show / hide marks",
                     "Fade timing…",
                     "Background…",
-                    "Clear marks",
                     "Redo",
                     "Highlight cursor",
                     "Hide toolbar",
@@ -474,7 +689,6 @@ impl View {
                             "Show / hide marks" => Command::MenuAction(Action::Visibility),
                             "Fade timing…" => Command::OpenPanel(Panel::Fade),
                             "Background…" => Command::OpenPanel(Panel::Board),
-                            "Clear marks" => Command::MenuAction(Action::Clear),
                             "Redo" => Command::MenuRedo,
                             "Highlight cursor" => Command::ToggleHalo,
                             _ => Command::MenuAction(Action::Ghost),
@@ -518,5 +732,34 @@ impl Render for TooltipText {
             .text_color(rgb(0xf2f5f7))
             .text_sm()
             .child(self.0)
+    }
+}
+
+#[cfg(test)]
+mod tool_menu_tests {
+    use super::*;
+    #[test]
+    fn toolbox_choices_do_not_replace_the_last_shape_and_menus_partition_tools() {
+        let mut state = State::default();
+        state.selected_tool(Tool::Rectangle);
+        for tool in TOOLBOX_TOOLS {
+            state.selected_tool(tool);
+            assert_eq!(state.shape, Tool::Rectangle);
+        }
+        for tool in Tool::ALL {
+            let occurrences = SHAPE_TOOLS
+                .iter()
+                .chain(&TOOLBOX_TOOLS)
+                .filter(|t| **t == tool)
+                .count();
+            assert_eq!(
+                occurrences,
+                usize::from(!matches!(
+                    tool,
+                    Tool::Cursor | Tool::Pen | Tool::Highlighter | Tool::Eraser
+                )),
+                "{tool:?}"
+            );
+        }
     }
 }

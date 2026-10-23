@@ -75,6 +75,7 @@ fn pen_outlines_and_eraser_hits_match_excalidraw_reference_libraries() {
                     width: case.width,
                     fade: Fade::Off,
                     created: 0.0,
+                    appearance: Default::default(),
                 },
             );
             engine.erase("screen", at, at, 0.1);

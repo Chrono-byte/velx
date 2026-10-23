@@ -1,7 +1,28 @@
 use crate::model::{InkOptions, Point, Sample, Tool};
 
+mod arrowheads;
+mod bucket;
+mod dash;
+mod frame;
+mod lasso;
+pub use frame::{frame_contains, resized_frame_member};
+mod selection_curve;
+pub use lasso::lasso_contains;
 mod pressure;
+mod recognize;
+mod rough;
+mod rounded;
+pub use dash::stroke_ops;
+#[cfg(test)]
+pub use rough::rough_sets;
+pub use rough::{arrowhead_shapes, rough_drawable, rough_paths};
+pub use rounded::outline as rounded_outline;
+mod text;
+pub use bucket::bucket_polygon;
+pub use recognize::recognize;
+pub use text::wrap_text;
 mod uniform;
+pub use uniform::laser_outline;
 
 pub(crate) const EXCALIDRAW_PRESSURE_WIDTH_RATIO: f64 = 4.25 / 2.8;
 
@@ -206,25 +227,19 @@ fn cross(a: Point, b: Point, c: Point) -> f32 {
     (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 }
 
-pub fn arrow_head(start: Point, end: Point, width: f32) -> [Point; 2] {
+pub fn arrow_head(start: Point, end: Point, _width: f32) -> [Point; 2] {
     let distance = start.distance(end);
     if distance <= f32::EPSILON {
         return [end; 2];
     }
-    let length = 50.0_f32.min(distance / 3.0) * (width / 15.0).max(1.0);
-    let ux = (start.x - end.x) / distance;
-    let uy = (start.y - end.y) / distance;
-    let c = std::f32::consts::FRAC_1_SQRT_2;
-    [
-        Point::new(
-            end.x + length * (ux - uy) * c,
-            end.y + length * (ux + uy) * c,
-        ),
-        Point::new(
-            end.x + length * (ux + uy) * c,
-            end.y + length * (uy - ux) * c,
-        ),
-    ]
+    let length = 25_f32.min(distance * 0.5);
+    let shrinkage = ((25. - length) / 15.).clamp(0., 1.);
+    let angle = (20. + 10. * shrinkage).to_radians();
+    let backward = Point::new(
+        end.x + (start.x - end.x) / distance * length,
+        end.y + (start.y - end.y) / distance * length,
+    );
+    [backward.rotate(end, -angle), backward.rotate(end, angle)]
 }
 
 pub fn paths(tool: Tool, samples: &[Sample], width: f32) -> Vec<Vec<Point>> {
@@ -235,16 +250,35 @@ pub fn paths(tool: Tool, samples: &[Sample], width: f32) -> Vec<Vec<Point>> {
     let end = samples.last().map_or(start, |s| s.point);
     match tool {
         Tool::Arrow => {
-            let [a, b] = arrow_head(start, end, width);
-            vec![vec![start, end], vec![a, end, b]]
+            let tangent = samples
+                .get(samples.len().saturating_sub(2))
+                .map_or(start, |s| s.point);
+            let [a, b] = arrow_head(tangent, end, width);
+            vec![samples.iter().map(|s| s.point).collect(), vec![a, end, b]]
         }
-        Tool::Rectangle => vec![vec![
+        Tool::Rectangle | Tool::Frame => vec![vec![
             start,
             Point::new(end.x, start.y),
             end,
             Point::new(start.x, end.y),
             start,
         ]],
+        Tool::Diamond => {
+            // getDiamondPoints in Excalidraw adds one pixel after flooring.
+            let left = start.x.min(end.x);
+            let top = start.y.min(end.y);
+            let right = start.x.max(end.x);
+            let bottom = start.y.max(end.y);
+            let cx = left + ((right - left) / 2.).floor() + 1.;
+            let cy = top + ((bottom - top) / 2.).floor() + 1.;
+            vec![vec![
+                Point::new(cx, top),
+                Point::new(right, cy),
+                Point::new(cx, bottom),
+                Point::new(left, cy),
+                Point::new(cx, top),
+            ]]
+        }
         Tool::Ellipse => {
             let center = Point::new((start.x + end.x) / 2.0, (start.y + end.y) / 2.0);
             let rx = (end.x - start.x).abs() / 2.0;
@@ -258,9 +292,23 @@ pub fn paths(tool: Tool, samples: &[Sample], width: f32) -> Vec<Vec<Point>> {
                     .collect(),
             ]
         }
-        Tool::Line => vec![vec![start, end]],
+        Tool::Line => vec![samples.iter().map(|s| s.point).collect()],
         _ => vec![samples.iter().map(|s| s.point).collect()],
     }
+}
+
+pub fn polygon_contains(polygon: &[Point], point: Point) -> bool {
+    let mut inside = false;
+    for i in 0..polygon.len() {
+        let a = polygon[i];
+        let b = polygon[(i + 1) % polygon.len()];
+        if (a.y > point.y) != (b.y > point.y)
+            && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x
+        {
+            inside = !inside;
+        }
+    }
+    inside
 }
 
 pub fn point_segment_distance(point: Point, a: Point, b: Point) -> f32 {
@@ -298,6 +346,11 @@ pub fn capture_region(a: Point, b: Point, scale: f32, width: u32, height: u32) -
     } else {
         None
     }
+}
+
+/// Excalidraw isPathALoop uses eight scene pixels at the default zoom.
+pub fn path_is_loop(points: &[Sample]) -> bool {
+    points.len() >= 3 && points[0].point.distance(points[points.len() - 1].point) <= 8.
 }
 
 #[cfg(test)]

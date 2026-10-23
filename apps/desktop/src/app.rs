@@ -163,8 +163,9 @@ impl App {
             }
             Command::CollapseToolbar => self.toolbar_state.collapse(),
             Command::ShapePanel(tool) => {
+                let was_open = self.toolbar_state.panel == Some(toolbar::Panel::Shape);
                 self.choose_tool(tool);
-                self.toolbar_state.toggle(toolbar::Panel::Shape);
+                self.toolbar_state.panel = (!was_open).then_some(toolbar::Panel::Shape);
             }
             Command::TogglePanel(panel) => self.toolbar_state.toggle(panel),
             Command::OpenPanel(panel) => self.toolbar_state.panel = Some(panel),
@@ -337,6 +338,7 @@ impl App {
                 sizes: style.sizes,
                 fade: style.fade,
                 pen_pressure: style.pen_pressure,
+                shape: style.shape.clone(),
                 background: self.preferences.background,
                 cursor_halo: self.preferences.cursor_halo,
                 save_ink: self.preferences.save_ink,
@@ -429,6 +431,7 @@ pub fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
             }
         }
         icons::install(cx);
+        crate::fonts::install(cx);
         cx.bind_keys(
             gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(
                 gpui_elements::editable_text::actions::DEFAULT_INPUT_CONTEXT,

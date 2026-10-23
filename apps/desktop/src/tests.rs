@@ -3,5 +3,8 @@
 mod behavior;
 #[cfg(test)]
 mod excalidraw_ink;
+mod excalidraw_tools;
 #[cfg(test)]
 mod profile_drawing;
+
+mod excalidraw_arrowheads;

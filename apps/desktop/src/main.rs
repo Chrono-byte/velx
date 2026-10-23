@@ -2,6 +2,7 @@
 mod cache;
 mod editor;
 mod engine;
+mod fonts;
 mod geometry;
 mod model;
 

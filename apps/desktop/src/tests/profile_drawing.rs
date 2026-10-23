@@ -79,6 +79,7 @@ mod drawing {
             width: 40.,
             fade: Fade::Off,
             created: 0.,
+            appearance: Default::default(),
         })
     }
 }

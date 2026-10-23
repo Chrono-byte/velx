@@ -32,7 +32,7 @@ ILSpy recovered C# representations of the application's F# code. ILSpy 9 encount
 - `src/platform.rs`: replacement platform integration for monitor enumeration, physical positioning, cursor polling, toolbar stacking, and Windows DPI awareness.
 - `src/render.rs`: an egui renderer replacing WPF's ink renderer.
 
-The current source uses `penSizeToFloat2` (0.605 exponent coefficient) for ink and shapes. The older `penSizeToFloat` curve (0.805) is preserved. Text sizing follows `TextSurface.sizeToNum * 30`. Fade hold/duration pairs are 1/0.8, 2/1, 5/1.5, and 10/2 seconds.
+The original extraction used `penSizeToFloat2` (0.605 exponent coefficient) for ink and shapes and `TextSurface.sizeToNum * 30` for text. The Excalidraw tool path described below now uses separate stroke scales and a 20px default text size; saved marks retain their stored widths and font sizes. Fade hold/duration pairs remain 1/0.8, 2/1, 5/1.5, and 10/2 seconds.
 
 ## Verification evidence
 
@@ -86,3 +86,54 @@ dotnet tool install ilspycmd --tool-path .tools --version 11.1.0.9782
 dotnet run --project scripts/oracle/Oracle.csproj > reference/oracle.json
 
 ```
+
+
+## Excalidraw native tools
+
+The native drawing-tool reference is [Excalidraw revision b7de45e8](https://github.com/excalidraw/excalidraw/tree/b7de45e88111f5680ae4bb3c3f3541c7d3b279fe). The requested scope excludes live web embeds and AI wireframe-to-code. At the user’s request, automatic recognition extends upstream with closed triangle fitting and a stricter four-sided diamond check; triangles are native closed-line polygons with live previews. Pointer passthrough and highlighter remain Velx extensions.
+
+Automatic shapes show live non-line recognition previews at 70% opacity with seed 1; release re-recognizes raw samples. Preview geometry is transient and excluded from persistence and undo. At finalization, recognized lines with different binding targets become arrows (including one blank endpoint), while lines within one shape or touching no shape remain lines. This also runs when switching tools mid-gesture. Precise upstream orbit/inside endpoint placement remains part of the binding gap below. The trail uses upstream width scaling and 20% opacity, but its outline/color are still adapted.
+
+Native implementations exist for selection, lasso, rectangle, diamond, ellipse, arrow, line, free drawing, text, images, eraser, hand, frame, sticky note, laser pointer, automatic shapes, and bucket fill. Tool coverage alone does not establish full 1:1 interaction or visual parity.
+
+The shared implementation includes per-display scene viewports, zoom about a pointer, temporary Space panning, selection movement and corner resizing (including anchor-crossing flips for unrotated strokes), rotation, line/arrow vertex editing, undoable style changes, frame membership/clipping, shape-relative arrow bindings, and separate transient laser state. Old saved marks still deserialize; the nine legacy size slots are retained. New metadata stores shape identity, stable seeds, rotation, styles, frame ownership, and bindings. Saving during a transform uses the last committed board snapshot.
+
+Upstream-derived code and references:
+
+- `geometry/uniform.rs`: `laserTrails.ts` time/sample-count decay and `laser-pointer/src/state.ts` variable-width outlines, alongside the existing constant-width pen port.
+- `geometry/recognize.rs`: `element/src/convertToShape.ts` recognition and `math/src/pca.ts` moments/principal axes.
+- `geometry.rs`: `getDiamondPoints`, basic arrowhead size/angle rules, and native polygon/segment helpers.
+- `geometry/rounded.rs`: upstream adaptive rectangle and proportional diamond corner paths. 450 fixtures compare seeded operation streams across sizes, roughness, dash styles and fill patterns.
+- `geometry/rough.rs`: `element/src/shape.ts` drawing options, backed by native `rough-rs` generation. Excalidraw pins Rough.js 4.6.4; the tested subset is compared to that version, even though rough-rs targets 4.6.6.
+- `geometry/arrowheads.rs`: all 14 upstream arrowhead variants at either endpoint, including cardinality composites, short-segment clearance, curved tangents and hollow background masks.
+- `geometry/dash.rs`: shared dashed/dotted curve geometry for native painting and hit testing. Stroke widths, dash arrays, rounded caps and arrowhead overrides follow upstream.
+- `geometry/selection_curve.rs`: upstream `getCurveShape` and points-on-curve subdivision at tolerance 10, using the undashed Rough.js body and excluding arrowheads. 168 differential cases cover rotation, roughness, stroke styles, filled loops, near-closed paths and open lines with saved fill. Closed curves use upstream odd-pass extraction and five-pixel simplification; only line loops within the eight-pixel endpoint threshold receive fill.
+- `geometry/lasso.rs`: nonzero winding, inclusive boundary enclosure, segment interval containment and frame clipping. Its 507 upstream enclosure fixtures cover concave, repeated-winding and boundary cases.
+- `geometry/bucket.rs`: native planar arrangement, six-pixel gap bridges, bounded-face selection and island contours. This is an implementation of the upstream approach, not a line-for-line translation of its full visibility pipeline.
+- `scripts/excalidraw-tools-reference.mjs`: emits fixtures from the pinned source and its Rough.js version. It evaluates the upstream diamond function and transpiles the upstream recognition functions rather than recreating their classification in the generator.
+
+`src/tests/fixtures/excalidraw-tools.json` covers 60 laser cases, five diamond cases, 24 recognition cases and 32 seeded rough drawing cases. Rust tests compare outline coordinates, classifier outputs, operation-set ordering, operation counts, operation types and floating-point payloads. `src/tests/fixtures/excalidraw-arrowheads.json` adds 840 comparisons across all 14 arrowheads, both endpoints, ten path scenarios and three stroke styles, including resolved widths and dash arrays. Existing pen-library differential fixtures remain in place. Interaction tests cover multi-point paths, vertex editing, transforms, pan/zoom, image placement/serialization, note re-editing, cancellation, fills with islands, binding updates, frame clipping, and committed snapshots.
+
+To regenerate fixtures, check out the pinned Excalidraw revision separately, install `roughjs@4.6.4` with Bun into a separate reference directory, then run:
+
+```sh
+bun apps/desktop/scripts/excalidraw-tools-reference.mjs /path/to/excalidraw /path/to/reference-dependencies
+bun apps/desktop/scripts/excalidraw-rounded-reference.mjs /path/to/excalidraw /path/to/reference-dependencies
+bun apps/desktop/scripts/excalidraw-arrowheads-reference.mjs /path/to/excalidraw /path/to/reference-dependencies
+bun apps/desktop/scripts/excalidraw-lasso-reference.mjs /path/to/excalidraw
+bun apps/desktop/scripts/excalidraw-selection-curves-reference.mjs /path/to/excalidraw /path/to/reference-dependencies
+```
+
+### Remaining 1:1 differences
+
+These are compatibility gaps, not excluded tools:
+
+- Elbow routing, orbit/inside binding geometry, bound labels, object/grid snapping, and group editing are not ported.
+- Image cropping is not implemented. Clipboard paste imports native image data, SVG text, or the first copied image file at the pointer using the shared decoder. Text-to-canvas paste measures native text, places each nonempty line separately with paragraph spacing, normalizes tabs/newlines, and groups insertion into one undo step. Shift-paste keeps a single text element. Multiple-file paste and Excalidraw element clipboard interchange remain unfinished; text viewport edge adjustment and original/unwrapped text metadata also remain gaps. SVG import retains its vector source and a PNG fallback; native SVG image rendering is checked at multiple sizes and with flips. Horizontal/vertical image flips are supported through corner resizing, with saved orientation and normalized bounds. GIF import uses its first decoded frame.
+- New text and notes use bundled Excalifont for native measurement, editing and font-aware SVG rendering, with upstream line height/baseline metrics. Saved marks without font metadata retain native sans-serif, including re-editing. All 561 glyph advances/outlines match upstream subsets, and a raster test compares actual text to the bundled glyph outline. The remaining upstream font families, font picker and browser-equivalent fallback/shaping remain unfinished. Text edits happen directly on the canvas with click-away commit and Escape cancellation; native visual verification of editing remains outstanding. Sticky-note wrapping/layout does not reproduce every upstream font-fitting rule or creation-date footer.
+- Lasso still needs exact curve-boundary intersection tests beyond sampled outline containment, overlap mode, and group handling. Frame resize reconciles individual membership, retains intersecting existing children, captures newly enclosed elements, and preserves other-frame ownership. Group membership reconciliation and editable frame names remain incomplete.
+- Bucket fill does not yet reproduce the full upstream occlusion/clipping, curved-boundary, or restylable-region matching pipeline. It bounds arrangement input to 2,048 segments.
+- Text and rotated-element resize flips, upstream handle placement/visibility rules, automatic-shape trail geometry/color fidelity, all selection modifier combinations, and the complete property panel remain unfinished.
+- The native toolbar is adapted to the overlay, with separate Shapes and Toolbox drawers. Native desktop interaction and visual QA must still run on Linux and Windows; unit and differential tests do not replace that verification.
+
+The current result is a complete native tool catalog with a tested compatibility subset. It must not be presented as a verified 1:1 port while these gaps remain.

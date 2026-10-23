@@ -12,7 +12,7 @@ pub use input::move_panel;
 pub use input::{input_region, prepare_window};
 pub use policy::{Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace};
 #[cfg(target_os = "windows")]
-pub use windows::Desktop;
+pub use windows::{Desktop, place_overlay};
 #[cfg(target_os = "linux")]
 pub use x11::X11Desktop;
 

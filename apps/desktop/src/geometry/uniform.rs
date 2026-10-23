@@ -57,8 +57,51 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
             None => raw,
         });
     }
+    mapped_outline(
+        &points,
+        &vec![radius; points.len()],
+        &vec![radius; points.len()],
+        false,
+    )
+}
+
+/// Excalidraw laserTrails.ts: time and sample-count decay, eased to the fourth power.
+pub fn laser_outline(samples: &[(Point, f64)], now: f64, zoom: f32) -> Vec<Point> {
+    let mut points: Vec<V> = Vec::new();
+    let mut times: Vec<f64> = Vec::new();
+    let mut last_raw = None;
+    for &(raw, time) in samples {
+        if last_raw == Some(raw) {
+            continue;
+        }
+        last_raw = Some(raw);
+        let raw = V(raw.x as f64, raw.y as f64);
+        points.push(match points.last() {
+            Some(prev) => prev.add(raw.sub(*prev).mul(0.6)),
+            None => raw,
+        });
+        times.push(times.last().map_or(time, |prev| prev + (time - prev) * 0.6));
+    }
     let len = points.len();
-    let result = match points.as_slice() {
+    let ease = |t: f64| 1. - (1. - t).powi(4);
+    let radius_at = |time: f64, i: usize| {
+        let t = (1. - (now - time)).clamp(0., 1.);
+        let l = (50. - (len - i).min(50) as f64) / 50.;
+        2. / zoom as f64 * ease(t).min(ease(l))
+    };
+    let sizes: Vec<_> = times
+        .iter()
+        .enumerate()
+        .map(|(i, time)| radius_at(*time, if len == 2 { 0 } else { i }))
+        .collect();
+    let caps: Vec<_> = times.iter().map(|time| radius_at(*time, 0)).collect();
+    mapped_outline(&points, &sizes, &caps, true)
+}
+
+fn mapped_outline(points: &[V], radii: &[f64], caps: &[f64], laser: bool) -> Vec<Point> {
+    let len = points.len();
+    let radius = radii.first().copied().unwrap_or(0.);
+    let result = match points {
         [] => Vec::new(),
         [c] => {
             if radius < 0.5 {
@@ -72,9 +115,19 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
             if radius < 0.5 {
                 return Vec::new();
             }
+            let end_radius = radii[1];
+            if end_radius < 0.5 {
+                return Vec::new();
+            }
             let angle = n.sub(*c).angle() + FRAC_PI_2;
             let mut result = arc(*c, V(radius, 0.0), angle, PI + angle, PI / 16.0);
-            result.extend(arc(*n, V(radius, 0.0), PI + angle, TAU + angle, PI / 16.0));
+            result.extend(arc(
+                *n,
+                V(end_radius, 0.0),
+                PI + angle,
+                TAU + angle,
+                PI / 16.0,
+            ));
             result.push(result[0]);
             result
         }
@@ -82,7 +135,13 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
             let mut forward = Vec::new();
             let mut backward = Vec::new();
             let mut speed = 0.0;
-            for triplet in points.windows(3) {
+            let mut visible_start = 0;
+            for (index, triplet) in points.windows(3).enumerate() {
+                let radius = radii[index + 1];
+                if radius == 0. {
+                    visible_start = index + 2;
+                    continue;
+                }
                 let [p, c, n] = [triplet[0], triplet[1], triplet[2]];
                 speed += (p.sub(c).mag() - speed) * 0.2;
                 let pc = p.sub(c).norm();
@@ -130,13 +189,17 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
                     backward.push(a_nc);
                 }
             }
-            let first = points[0];
-            let second = points[1];
+            if visible_start >= len - 2 {
+                return Vec::new();
+            }
+            let first = points[visible_start];
+            let second = points[visible_start + 1];
             let penultimate = points[len - 2];
             let ultimate = points[len - 1];
             let start_dir = second.sub(first).norm().rot(-FRAC_PI_2);
             let end_dir = penultimate.sub(ultimate).norm().rot(FRAC_PI_2);
-            let mut start = if radius > 1.0 {
+            let radius = if laser { caps[visible_start] } else { radius };
+            let mut start = if radius > if laser { 0.1 } else { 1.0 } {
                 let mut cap = Vec::new();
                 let mut theta = 0.0;
                 while theta <= PI {
@@ -149,6 +212,7 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
             } else {
                 vec![first]
             };
+            let radius = radii[len - 2];
             let mut end = Vec::new();
             let mut theta = 0.0;
             while theta <= PI * 3.0 {
