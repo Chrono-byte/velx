@@ -22,7 +22,9 @@ pub fn stroke_geometry(
     };
     let outline = if !width.is_finite()
         || width <= 0.0
-        || samples.iter().any(|s| !s.point.finite() || !s.pressure.is_finite())
+        || samples
+            .iter()
+            .any(|s| !s.point.finite() || !s.pressure.is_finite())
     {
         Vec::new()
     } else if !ink.pressure {
@@ -42,11 +44,7 @@ pub fn stroke_geometry(
             size: Some(width as f64 * EXCALIDRAW_PRESSURE_WIDTH_RATIO),
             thinning: Some(0.6),
             smoothing: Some(0.5),
-            streamline: Some(if ink.precise {
-                0.2
-            } else {
-                0.5
-            }),
+            streamline: Some(if ink.precise { 0.2 } else { 0.5 }),
             easing: Some(|t| (t * std::f64::consts::FRAC_PI_2).sin()),
             simulate_pressure: Some(ink.simulate_pressure),
             last: Some(true),
@@ -87,18 +85,14 @@ pub fn pen_geometry(samples: &[Sample], width: f32) -> PenGeometry {
     clippy::cast_possible_truncation,
     reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
 )]
-pub fn ink_geometry(
-    samples: &[Sample],
-    width: f32,
-    highlighter: bool,
-) -> PenGeometry {
-    use perfect_freehand::{
-        InputPoint, StrokeOptions, TaperOptions, get_stroke,
-    };
+pub fn ink_geometry(samples: &[Sample], width: f32, highlighter: bool) -> PenGeometry {
+    use perfect_freehand::{InputPoint, StrokeOptions, TaperOptions, get_stroke};
 
     if !width.is_finite()
         || width <= 0.0
-        || samples.iter().any(|s| !s.point.finite() || !s.pressure.is_finite())
+        || samples
+            .iter()
+            .any(|s| !s.point.finite() || !s.pressure.is_finite())
     {
         return PenGeometry {
             outline: Vec::new(),
@@ -138,11 +132,7 @@ pub fn ink_geometry(
         &input,
         &StrokeOptions {
             size: Some(width as f64),
-            thinning: Some(if highlighter {
-                0.0
-            } else {
-                1.0
-            }),
+            thinning: Some(if highlighter { 0.0 } else { 1.0 }),
             smoothing: Some(0.5),
             streamline: Some(0.35),
             simulate_pressure: Some(false),
@@ -176,12 +166,7 @@ impl PenGeometry {
         })
     }
 
-    pub fn intersects_sweep(
-        &self,
-        from: Point,
-        to: Point,
-        radius: f32,
-    ) -> bool {
+    pub fn intersects_sweep(&self, from: Point, to: Point, radius: f32) -> bool {
         let boundary = self.boundary.get_or_init(|| {
             let mut boundary = Vec::new();
             for (from, control, to) in self.curves() {
@@ -211,18 +196,10 @@ fn midpoint(a: Point, b: Point) -> Point {
     Point::new((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
 }
 
-fn flatten_curve(
-    from: Point,
-    control: Point,
-    to: Point,
-    out: &mut Vec<Point>,
-    depth: u8,
-) {
+fn flatten_curve(from: Point, control: Point, to: Point, out: &mut Vec<Point>, depth: u8) {
     const MAX_DEPTH: u8 = 16;
     const TOLERANCE_LOGICAL_PX: f32 = 0.025;
-    if depth == MAX_DEPTH
-        || point_segment_distance(control, from, to) <= TOLERANCE_LOGICAL_PX
-    {
+    if depth == MAX_DEPTH || point_segment_distance(control, from, to) <= TOLERANCE_LOGICAL_PX {
         out.push(from);
     } else {
         let a = midpoint(from, control);
@@ -277,19 +254,14 @@ pub fn paths(tool: Tool, samples: &[Sample], width: f32) -> Vec<Vec<Point>> {
             start,
         ]],
         Tool::Ellipse => {
-            let center =
-                Point::new((start.x + end.x) / 2.0, (start.y + end.y) / 2.0);
+            let center = Point::new((start.x + end.x) / 2.0, (start.y + end.y) / 2.0);
             let rx = (end.x - start.x).abs() / 2.0;
             let ry = (end.y - start.y).abs() / 2.0;
             vec![
                 (0_u8..=128)
                     .map(|i| {
-                        let angle =
-                            f32::from(i) * std::f32::consts::TAU / 128.0;
-                        Point::new(
-                            center.x + rx * angle.cos(),
-                            center.y + ry * angle.sin(),
-                        )
+                        let angle = f32::from(i) * std::f32::consts::TAU / 128.0;
+                        Point::new(center.x + rx * angle.cos(), center.y + ry * angle.sin())
                     })
                     .collect(),
             ]
@@ -306,15 +278,12 @@ pub fn point_segment_distance(point: Point, a: Point, b: Point) -> f32 {
     if length <= f32::EPSILON {
         return point.distance(a);
     }
-    let t = (((point.x - a.x) * dx + (point.y - a.y) * dy) / length)
-        .clamp(0.0, 1.0);
+    let t = (((point.x - a.x) * dx + (point.y - a.y) * dy) / length).clamp(0.0, 1.0);
     point.distance(Point::new(a.x + t * dx, a.y + t * dy))
 }
 
 pub fn segment_distance(a: Point, b: Point, c: Point, d: Point) -> f32 {
-    if cross(a, b, c) * cross(a, b, d) < 0.0
-        && cross(c, d, a) * cross(c, d, b) < 0.0
-    {
+    if cross(a, b, c) * cross(a, b, d) < 0.0 && cross(c, d, a) * cross(c, d, b) < 0.0 {
         return 0.0;
     }
     point_segment_distance(a, c, d)
@@ -330,13 +299,7 @@ pub fn segment_distance(a: Point, b: Point, c: Point, d: Point) -> f32 {
     clippy::cast_sign_loss,
     reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Logical pixel coordinates and text layout use f32; subpixel rounding is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
 )]
-pub fn capture_region(
-    a: Point,
-    b: Point,
-    scale: f32,
-    width: u32,
-    height: u32,
-) -> Option<[u32; 4]> {
+pub fn capture_region(a: Point, b: Point, scale: f32, width: u32, height: u32) -> Option<[u32; 4]> {
     if !a.finite() || !b.finite() || !scale.is_finite() || scale <= 0.0 {
         return None;
     }
@@ -360,21 +323,17 @@ mod ink_tests {
         let samples: Vec<_> = (0..100)
             .map(|i| {
                 Sample::new(
-                    Point::new(
-                        i as f32 * 4.0,
-                        if i % 2 == 0 {
-                            1.0
-                        } else {
-                            -1.0
-                        },
-                    ),
+                    Point::new(i as f32 * 4.0, if i % 2 == 0 { 1.0 } else { -1.0 }),
                     None,
                 )
             })
             .collect();
         let ink = pen_geometry(&samples, 2.0);
-        let middle: Vec<_> =
-            ink.outline.iter().filter(|p| p.x > 50.0 && p.x < 350.0).collect();
+        let middle: Vec<_> = ink
+            .outline
+            .iter()
+            .filter(|p| p.x > 50.0 && p.x < 350.0)
+            .collect();
         assert!(!middle.is_empty());
         assert!(middle.iter().all(|p| p.y.abs() < 1.8));
         let curves: Vec<_> = ink.curves().collect();
@@ -409,10 +368,6 @@ mod ink_tests {
         let ink = pen_geometry(&vec![Sample::new(at, None); 3], 10.0);
         assert!(ink.outline.iter().all(|p| p.finite()));
         assert!(ink.intersects_sweep(at, at, 0.0));
-        assert!(!ink.intersects_sweep(
-            Point::new(100.0, 100.0),
-            Point::new(100.0, 100.0),
-            1.0
-        ));
+        assert!(!ink.intersects_sweep(Point::new(100.0, 100.0), Point::new(100.0, 100.0), 1.0));
     }
 }

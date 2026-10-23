@@ -1,8 +1,6 @@
 use crate::{
     engine::{Board, Engine},
-    model::{
-        Content, Element, Fade, InkOptions, Point, Sample, Settings, Size, Tool,
-    },
+    model::{Content, Element, Fade, InkOptions, Point, Sample, Settings, Size, Tool},
 };
 use std::{
     collections::{BTreeMap, HashMap},
@@ -184,15 +182,11 @@ impl Editor {
         let drafts: Vec<_> = self.drafts.drain().map(|(_, d)| d).collect();
         if commit {
             for mut d in drafts {
-                if let Content::Stroke {
-                    tool,
-                    ..
-                } = d.element.content
+                if let Content::Stroke { tool, .. } = d.element.content
                     && tool != Tool::Eraser
                 {
                     Arc::make_mut(&mut d.element).created = now;
-                    self.engine
-                        .add(&d.display, Arc::unwrap_or_clone(d.element));
+                    self.engine.add(&d.display, Arc::unwrap_or_clone(d.element));
                 }
             }
             self.engine.commit();
@@ -248,7 +242,10 @@ impl Editor {
         } = event;
         if self.tool == Tool::Cursor
             || !point.finite()
-            || self.text.as_ref().is_some_and(|edit| edit.display == display)
+            || self
+                .text
+                .as_ref()
+                .is_some_and(|edit| edit.display == display)
         {
             return;
         }
@@ -272,12 +269,8 @@ impl Editor {
                 }
                 if self.tool == Tool::Eraser {
                     self.engine.begin(display);
-                    self.engine.erase(
-                        display,
-                        point,
-                        point,
-                        self.style.width(self.tool) * 2.0,
-                    );
+                    self.engine
+                        .erase(display, point, point, self.style.width(self.tool) * 2.0);
                 }
                 self.next_draft_id += 1;
                 self.drafts.insert(
@@ -287,12 +280,8 @@ impl Editor {
                         display: display.to_owned(),
                         element: Arc::new(Element {
                             content: Content::Stroke {
-                                ink: (self.tool == Tool::Pen).then(|| {
-                                    InkOptions::new(
-                                        self.style.pen_pressure,
-                                        force,
-                                    )
-                                }),
+                                ink: (self.tool == Tool::Pen)
+                                    .then(|| InkOptions::new(self.style.pen_pressure, force)),
                                 tool: self.tool,
                                 points: vec![Sample::new(point, force)],
                             },
@@ -307,12 +296,7 @@ impl Editor {
             }
             Phase::Move | Phase::End => {
                 if let Some(draft) = self.drafts.get_mut(&key) {
-                    if let Content::Stroke {
-                        tool,
-                        points,
-                        ..
-                    } = &draft.element.content
-                    {
+                    if let Content::Stroke { tool, points, .. } = &draft.element.content {
                         if *tool == Tool::Eraser {
                             self.engine.erase(
                                 display,
@@ -331,17 +315,12 @@ impl Editor {
                             let mut sample = Sample::new(point, force);
                             // Excalidraw retains the release point, including a tiny
                             // offset for a tap or a stroke ending at its origin.
-                            if phase == Phase::End
-                                && *tool == Tool::Pen
-                                && point == points[0].point
+                            if phase == Phase::End && *tool == Tool::Pen && point == points[0].point
                             {
                                 sample.point.x += 0.0001;
                                 sample.point.y += 0.0001;
                             }
-                            if let Content::Stroke {
-                                points,
-                                ..
-                            } =
+                            if let Content::Stroke { points, .. } =
                                 &mut Arc::make_mut(&mut draft.element).content
                             {
                                 if shape && points.len() > 1 {

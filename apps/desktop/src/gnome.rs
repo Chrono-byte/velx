@@ -42,9 +42,7 @@ struct Status {
     windows: Vec<WindowGeometry>,
 }
 
-fn toolbar_bounds(
-    window: WindowGeometry,
-) -> Option<gpui::Bounds<gpui::Pixels>> {
+fn toolbar_bounds(window: WindowGeometry) -> Option<gpui::Bounds<gpui::Pixels>> {
     ([window.x, window.y, window.width, window.height]
         .iter()
         .all(|value| value.is_finite())
@@ -110,14 +108,9 @@ impl GnomeDesktop {
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         std::thread::spawn(move || {
             let result = futures_lite::future::block_on(async {
-                let proxy = zbus::Proxy::new(
-                    &worker_connection,
-                    DESTINATION,
-                    PATH,
-                    INTERFACE,
-                )
-                .await
-                .map_err(|e| e.to_string())?;
+                let proxy = zbus::Proxy::new(&worker_connection, DESTINATION, PATH, INTERFACE)
+                    .await
+                    .map_err(|e| e.to_string())?;
                 let mut signals = proxy
                     .receive_all_signals()
                     .await
@@ -149,104 +142,93 @@ impl GnomeDesktop {
                         ),
                     )
                     .await;
-                    let update =
-                        match event {
-                            Event::Signal(Some(message))
-                                if message.header().member().is_some_and(
-                                    |m| m.as_str() == "Changed",
-                                ) =>
-                            {
-                                let (json,): (String,) = message
-                                    .body()
-                                    .deserialize()
-                                    .map_err(|e| e.to_string())?;
-                                Update::Snapshot(json)
-                            }
-                            Event::Signal(Some(message))
-                                if message.header().member().is_some_and(
-                                    |m| m.as_str() == "Cursor",
-                                ) =>
-                            {
-                                let (x, y): (f64, f64) = message
-                                    .body()
-                                    .deserialize()
-                                    .map_err(|e| e.to_string())?;
-                                Update::Cursor(Point::new(x as f32, y as f32))
-                            }
-                            Event::Signal(Some(message))
-                                if message.header().member().is_some_and(
-                                    |m| m.as_str() == "Toolbar",
-                                ) =>
-                            {
-                                let (json,): (String,) = message
-                                    .body()
-                                    .deserialize()
-                                    .map_err(|e| e.to_string())?;
-                                let window: WindowGeometry =
-                                    serde_json::from_str(&json)
-                                        .map_err(|e| e.to_string())?;
-                                let token = window.token.clone();
-                                let bounds = toolbar_bounds(window);
-                                Update::Toolbar(token, bounds)
-                            }
-                            Event::Command(Ok(Command::Toolbar)) => {
-                                let json: String = proxy
-                                    .call("Status", &())
-                                    .await
-                                    .map_err(|e| e.to_string())?;
-                                let status: Status =
-                                    serde_json::from_str(&json)
-                                        .map_err(|e| e.to_string())?;
-                                if let Some(token) = toolbar_token.clone() {
-                                    Update::Toolbar(
-                                        token.clone(),
-                                        status
-                                            .windows
-                                            .into_iter()
-                                            .find(|w| w.token == token)
-                                            .and_then(toolbar_bounds),
-                                    )
-                                } else {
-                                    continue;
-                                }
-                            }
-                            Event::Command(Ok(Command::Configure(cursor))) => {
-                                proxy
-                                    .call::<_, _, ()>("Configure", &(cursor,))
-                                    .await
-                                    .map_err(|e| e.to_string())?;
+                    let update = match event {
+                        Event::Signal(Some(message))
+                            if message
+                                .header()
+                                .member()
+                                .is_some_and(|m| m.as_str() == "Changed") =>
+                        {
+                            let (json,): (String,) =
+                                message.body().deserialize().map_err(|e| e.to_string())?;
+                            Update::Snapshot(json)
+                        }
+                        Event::Signal(Some(message))
+                            if message
+                                .header()
+                                .member()
+                                .is_some_and(|m| m.as_str() == "Cursor") =>
+                        {
+                            let (x, y): (f64, f64) =
+                                message.body().deserialize().map_err(|e| e.to_string())?;
+                            Update::Cursor(Point::new(x as f32, y as f32))
+                        }
+                        Event::Signal(Some(message))
+                            if message
+                                .header()
+                                .member()
+                                .is_some_and(|m| m.as_str() == "Toolbar") =>
+                        {
+                            let (json,): (String,) =
+                                message.body().deserialize().map_err(|e| e.to_string())?;
+                            let window: WindowGeometry =
+                                serde_json::from_str(&json).map_err(|e| e.to_string())?;
+                            let token = window.token.clone();
+                            let bounds = toolbar_bounds(window);
+                            Update::Toolbar(token, bounds)
+                        }
+                        Event::Command(Ok(Command::Toolbar)) => {
+                            let json: String =
+                                proxy.call("Status", &()).await.map_err(|e| e.to_string())?;
+                            let status: Status =
+                                serde_json::from_str(&json).map_err(|e| e.to_string())?;
+                            if let Some(token) = toolbar_token.clone() {
+                                Update::Toolbar(
+                                    token.clone(),
+                                    status
+                                        .windows
+                                        .into_iter()
+                                        .find(|w| w.token == token)
+                                        .and_then(toolbar_bounds),
+                                )
+                            } else {
                                 continue;
                             }
-                            Event::Command(Ok(Command::Register(policy))) => {
-                                let json = serde_json::to_string(&policy)
-                                    .map_err(|e| e.to_string())?;
-                                proxy
-                                    .call::<_, _, ()>("Register", &(json,))
-                                    .await
-                                    .map_err(|e| e.to_string())?;
-                                if policy.role == WindowRole::Toolbar {
-                                    toolbar_token = Some(policy.token.clone());
-                                }
-                                continue;
+                        }
+                        Event::Command(Ok(Command::Configure(cursor))) => {
+                            proxy
+                                .call::<_, _, ()>("Configure", &(cursor,))
+                                .await
+                                .map_err(|e| e.to_string())?;
+                            continue;
+                        }
+                        Event::Command(Ok(Command::Register(policy))) => {
+                            let json = serde_json::to_string(&policy).map_err(|e| e.to_string())?;
+                            proxy
+                                .call::<_, _, ()>("Register", &(json,))
+                                .await
+                                .map_err(|e| e.to_string())?;
+                            if policy.role == WindowRole::Toolbar {
+                                toolbar_token = Some(policy.token.clone());
                             }
-                            Event::Command(Ok(Command::Close) | Err(_)) => {
-                                let _ =
-                                    proxy.call::<_, _, ()>("Close", &()).await;
-                                return Ok::<(), String>(());
-                            }
-                            Event::Signal(Some(message))
-                                if message.header().member().is_some_and(
-                                    |m| m.as_str() != "Closed",
-                                ) =>
-                            {
-                                continue;
-                            }
-                            _ => {
-                                return Err(
-                                    "The GNOME companion disconnected.".into(),
-                                );
-                            }
-                        };
+                            continue;
+                        }
+                        Event::Command(Ok(Command::Close) | Err(_)) => {
+                            let _ = proxy.call::<_, _, ()>("Close", &()).await;
+                            return Ok::<(), String>(());
+                        }
+                        Event::Signal(Some(message))
+                            if message
+                                .header()
+                                .member()
+                                .is_some_and(|m| m.as_str() != "Closed") =>
+                        {
+                            continue;
+                        }
+                        _ => {
+                            return Err("The GNOME companion disconnected.".into());
+                        }
+                    };
                     if events_tx.send(Ok(update)).is_err() {
                         return Ok(());
                     }
@@ -292,9 +274,7 @@ impl GnomeDesktop {
         let snapshot: Snapshot = serde_json::from_str(json)
             .map_err(|e| format!("Invalid GNOME bridge response: {e}"))?;
         if snapshot.version != PROTOCOL_VERSION {
-            return Err(
-                "The GNOME companion uses an incompatible protocol.".into()
-            );
+            return Err("The GNOME companion uses an incompatible protocol.".into());
         }
         let displays = convert_monitors(snapshot.monitors)?;
         self.displays = displays;
@@ -335,8 +315,10 @@ impl GnomeDesktop {
         hide: bool,
         passthrough: bool,
     ) {
-        *self.wake.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
-            Some(ctx.clone());
+        *self
+            .wake
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ctx.clone());
         let configuration = (halo, hide, passthrough);
         if self.configuration != Some(configuration) {
             ctx.request_repaint();
@@ -406,9 +388,7 @@ impl Drop for GnomeDesktop {
 )]
 fn convert_monitors(monitors: Vec<Monitor>) -> Result<Vec<Display>, String> {
     if monitors.is_empty() || monitors.len() > 64 {
-        return Err(
-            "The Wayland compositor reported no usable displays.".into()
-        );
+        return Err("The Wayland compositor reported no usable displays.".into());
     }
     monitors
         .into_iter()
@@ -420,10 +400,7 @@ fn convert_monitors(monitors: Vec<Monitor>) -> Result<Vec<Display>, String> {
                 || !m.scale.is_finite()
                 || !(0.5..=8.0).contains(&m.scale)
             {
-                return Err(
-                    "The Wayland compositor reported invalid display geometry."
-                        .into(),
-                );
+                return Err("The Wayland compositor reported invalid display geometry.".into());
             }
             Ok(Display {
                 id: m.id,
@@ -456,8 +433,7 @@ mod tests {
         }
     }
     #[test]
-    fn fractional_wayland_geometry_preserves_logical_origin_and_pixel_extents()
-    {
+    fn fractional_wayland_geometry_preserves_logical_origin_and_pixel_extents() {
         let d = convert_monitors(vec![monitor()]).unwrap().remove(0);
         assert_eq!((d.x, d.y, d.width, d.height), (-1280, 0, 1600, 1000));
     }
@@ -471,10 +447,8 @@ mod tests {
 
     #[test]
     fn window_policy_uses_generic_roles_and_snake_case_wire_values() {
-        let policy = WindowPolicy::monitor_overlay(
-            "epw-0123456789abcdef0123456789abcdef".into(),
-            2,
-        );
+        let policy =
+            WindowPolicy::monitor_overlay("epw-0123456789abcdef0123456789abcdef".into(), 2);
         let value = serde_json::to_value(&policy).unwrap();
         assert_eq!(value["role"], "monitor_overlay");
         assert_eq!(value["placement"], "monitor_bounds");

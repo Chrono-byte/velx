@@ -18,8 +18,7 @@ impl PortalHotkeys {
     pub fn new(ctx: Context) -> Result<Self, String> {
         Self::with_builder(
             ctx,
-            zbus::blocking::connection::Builder::session()
-                .map_err(|e| e.to_string())?,
+            zbus::blocking::connection::Builder::session().map_err(|e| e.to_string())?,
         )
     }
     fn with_builder(
@@ -67,9 +66,7 @@ impl PortalHotkeys {
                 ctx.request_repaint();
             };
             future::block_on(async {
-                let result =
-                    shortcut_session(worker_connection, &stop_rx, &notify)
-                        .await;
+                let result = shortcut_session(worker_connection, &stop_rx, &notify).await;
                 if let Err(error) = result {
                     notify(Event::Error(format!(
                         "Global shortcuts unavailable: {error}. Configure compositor bindings with --action; see README.md."
@@ -131,8 +128,10 @@ async fn shortcut_session(
     let proxy = GlobalShortcuts::with_connection(connection)
         .await
         .map_err(|e| e.to_string())?;
-    let mut owners =
-        proxy.receive_owner_changed().await.map_err(|e| e.to_string())?;
+    let mut owners = proxy
+        .receive_owner_changed()
+        .await
+        .map_err(|e| e.to_string())?;
     let session = proxy
         .create_session(Default::default())
         .await
@@ -143,10 +142,8 @@ async fn shortcut_session(
             .as_str()
             .ok_or("Invalid portal session path")?
             .to_owned();
-        let mut closed =
-            session.receive_closed().await.map_err(|e| e.to_string())?;
-        let mut activated =
-            proxy.receive_activated().await.map_err(|e| e.to_string())?;
+        let mut closed = session.receive_closed().await.map_err(|e| e.to_string())?;
+        let mut activated = proxy.receive_activated().await.map_err(|e| e.to_string())?;
         let mut changed = proxy
             .receive_shortcuts_changed()
             .await
@@ -154,13 +151,8 @@ async fn shortcut_session(
         let shortcuts: Vec<_> = hotkeys::bindings()
             .into_iter()
             .map(|binding| {
-                NewShortcut::new(
-                    binding.action.id(),
-                    binding.action.id().replace('-', " "),
-                )
-                .preferred_trigger(Some(
-                    portal_trigger(&binding.accelerator).as_str(),
-                ))
+                NewShortcut::new(binding.action.id(), binding.action.id().replace('-', " "))
+                    .preferred_trigger(Some(portal_trigger(&binding.accelerator).as_str()))
             })
             .collect();
         let bind = async {
@@ -200,8 +192,7 @@ async fn shortcut_session(
                                 .await
                                 .ok_or("Shortcut portal disconnected")?;
                             if signal.session_handle().as_str() == session_path
-                                && let Some(action) =
-                                    Action::from_id(signal.shortcut_id())
+                                && let Some(action) = Action::from_id(signal.shortcut_id())
                             {
                                 notify(Event::Action(action));
                             }
@@ -209,13 +200,9 @@ async fn shortcut_session(
                         },
                         future::race(
                             async {
-                                let signal = changed
-                                    .next()
-                                    .await
-                                    .ok_or("Shortcut portal disconnected")?;
-                                if signal.session_handle().as_str()
-                                    == session_path
-                                {
+                                let signal =
+                                    changed.next().await.ok_or("Shortcut portal disconnected")?;
+                                if signal.session_handle().as_str() == session_path {
                                     notify(Event::Bound(
                                         signal
                                             .shortcuts()
@@ -338,16 +325,12 @@ mod protocol_tests {
                 .as_str()
                 .trim_start_matches(':')
                 .replace('.', "_");
-            let token: &str =
-                options["session_handle_token"].downcast_ref().unwrap();
-            let path = format!(
-                "/org/freedesktop/portal/desktop/session/{sender}/{token}"
-            );
+            let token: &str = options["session_handle_token"].downcast_ref().unwrap();
+            let path = format!("/org/freedesktop/portal/desktop/session/{sender}/{token}");
             *self
                 .path
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                path.clone();
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = path.clone();
             connection
                 .object_server()
                 .at(
@@ -358,8 +341,7 @@ mod protocol_tests {
                 )
                 .await
                 .unwrap();
-            let results =
-                HashMap::from([("session_handle", Value::from(path.as_str()))]);
+            let results = HashMap::from([("session_handle", Value::from(path.as_str()))]);
             respond(connection, &header, &options, 0, results).await
         }
         async fn bind_shortcuts(
@@ -378,10 +360,7 @@ mod protocol_tests {
                         id,
                         HashMap::from([
                             ("description", Value::from("Test action")),
-                            (
-                                "trigger_description",
-                                Value::from("CTRL+SHIFT+1"),
-                            ),
+                            ("trigger_description", Value::from("CTRL+SHIFT+1")),
                         ]),
                     )
                 })
@@ -450,28 +429,26 @@ mod protocol_tests {
             .unwrap();
         let closed = Arc::new(AtomicBool::new(false));
         let path = Arc::new(Mutex::new(String::new()));
-        let server =
-            zbus::blocking::connection::Builder::address(address.trim())
-                .unwrap()
-                .name("org.freedesktop.portal.Desktop")
-                .unwrap()
-                .serve_at("/org/freedesktop/portal/desktop", Registry)
-                .unwrap()
-                .serve_at(
-                    "/org/freedesktop/portal/desktop",
-                    Portal {
-                        denied,
-                        closed: closed.clone(),
-                        path: path.clone(),
-                    },
-                )
-                .unwrap()
-                .build()
-                .unwrap();
+        let server = zbus::blocking::connection::Builder::address(address.trim())
+            .unwrap()
+            .name("org.freedesktop.portal.Desktop")
+            .unwrap()
+            .serve_at("/org/freedesktop/portal/desktop", Registry)
+            .unwrap()
+            .serve_at(
+                "/org/freedesktop/portal/desktop",
+                Portal {
+                    denied,
+                    closed: closed.clone(),
+                    path: path.clone(),
+                },
+            )
+            .unwrap()
+            .build()
+            .unwrap();
         let keys = PortalHotkeys::with_builder(
             Context::default(),
-            zbus::blocking::connection::Builder::address(address.trim())
-                .unwrap(),
+            zbus::blocking::connection::Builder::address(address.trim()).unwrap(),
         )
         .unwrap();
         (Bus(bus), server, keys, closed, path)
@@ -483,9 +460,7 @@ mod protocol_tests {
             keys.drain();
             keys.can_restore_toolbar()
         });
-        let control =
-            zbus::blocking::Proxy::new(&server, APP_ID, ACTION_PATH, APP_ID)
-                .unwrap();
+        let control = zbus::blocking::Proxy::new(&server, APP_ID, ACTION_PATH, APP_ID).unwrap();
         control.call::<_, _, ()>("Activate", &("pen",)).unwrap();
         let mut external = Vec::new();
         wait(|| {

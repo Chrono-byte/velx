@@ -79,17 +79,14 @@ impl App {
             self.ghost = false;
             self.toolbar_state.panel = None;
             self.capture.reset();
-            self.status = format!(
-                "Wayland companion disconnected. Enable it and restart the app. {error}"
-            );
+            self.status =
+                format!("Wayland companion disconnected. Enable it and restart the app. {error}");
         }
-        if let Some(displays) =
-            self.desktop.as_ref().and_then(Desktop::current_displays)
+        if let Some(displays) = self.desktop.as_ref().and_then(Desktop::current_displays)
             && !displays.is_empty()
             && displays != self.displays
         {
-            let selected_key =
-                self.displays.get(self.selected).map(|d| d.key.clone());
+            let selected_key = self.displays.get(self.selected).map(|d| d.key.clone());
             self.finish_input(true);
             self.displays = displays;
             self.selected = self
@@ -122,12 +119,7 @@ impl App {
         let hide = self.hidden();
         let passthrough = self.passthrough();
         if let Some(desktop) = &mut self.desktop {
-            desktop.configure(
-                &self.ctx,
-                self.preferences.cursor_halo,
-                hide,
-                passthrough,
-            );
+            desktop.configure(&self.ctx, self.preferences.cursor_halo, hide, passthrough);
         }
     }
 }
@@ -138,17 +130,14 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
             desktop.refresh_layer_displays(cx);
             displays = desktop.current_displays().unwrap_or_default();
             if displays.is_empty() {
-                eprintln!(
-                    "Velx: The Wayland compositor reported no usable displays."
-                );
+                eprintln!("Velx: The Wayland compositor reported no usable displays.");
                 cx.quit();
                 return;
             }
         }
         icons::install(cx);
         cx.bind_keys(
-            gpui_elements::editable_text::actions::default_bindings()
-                .as_keybindings(Some(
+            gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(
                 gpui_elements::editable_text::actions::DEFAULT_INPUT_CONTEXT,
             )),
         );
@@ -180,8 +169,7 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
                         .repaint_delay()
                         .unwrap_or(Duration::from_secs(30))
                         .min(Duration::from_secs(30));
-                    if app.desktop.as_ref().is_some_and(Desktop::is_layer_shell)
-                    {
+                    if app.desktop.as_ref().is_some_and(Desktop::is_layer_shell) {
                         delay.min(Duration::from_secs(2))
                     } else {
                         delay
@@ -204,18 +192,14 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
                         app.tick();
                         if saved_at.elapsed() >= Duration::from_secs(30) {
                             if let Err(error) = app.save() {
-                                eprintln!(
-                                    "Could not autosave Velx state: {error}"
-                                );
+                                eprintln!("Could not autosave Velx state: {error}");
                             }
                             saved_at = Instant::now();
                         }
                         if app.toolbar_state.panel.is_none()
-                            && (!app.status.is_empty()
-                                || app.capture.selecting())
+                            && (!app.status.is_empty() || app.capture.selecting())
                         {
-                            app.toolbar_state.panel =
-                                Some(toolbar::Panel::Status);
+                            app.toolbar_state.panel = Some(toolbar::Panel::Status);
                         }
                         cx.notify();
                     });

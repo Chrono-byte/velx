@@ -13,21 +13,14 @@ pub struct Desktop {
 impl Desktop {
     pub fn new() -> Result<Self, String> {
         Ok(Self {
-            displays: std::sync::Arc::new(std::sync::Mutex::new(
-                super::displays()?,
-            )),
+            displays: std::sync::Arc::new(std::sync::Mutex::new(super::displays()?)),
             watcher: None,
             toolbar_displays: Vec::new(),
         })
     }
     pub fn cursor(&self) -> Option<Point> {
-        use windows_sys::Win32::{
-            Foundation::POINT, UI::WindowsAndMessaging::GetCursorPos,
-        };
-        let mut p = POINT {
-            x: 0,
-            y: 0,
-        };
+        use windows_sys::Win32::{Foundation::POINT, UI::WindowsAndMessaging::GetCursorPos};
+        let mut p = POINT { x: 0, y: 0 };
         // SAFETY: GetCursorPos writes to an initialized, valid POINT pointer.
         if unsafe { GetCursorPos(&mut p) } != 0 {
             Some(Point::new(p.x as f32, p.y as f32))
@@ -45,8 +38,7 @@ impl Desktop {
         use windows_sys::Win32::{
             Foundation::RECT,
             UI::WindowsAndMessaging::{
-                GetWindowRect, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
-                SetWindowPos,
+                GetWindowRect, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
             },
         };
         if let Ok(handle) = HasWindowHandle::window_handle(frame)
@@ -61,9 +53,7 @@ impl Desktop {
                         (rect.left as i64 + rect.right as i64) / 2,
                         (rect.top as i64 + rect.bottom as i64) / 2,
                     );
-                    if !displays
-                        .iter()
-                        .any(|d| super::physical_contains(d, center))
+                    if !displays.iter().any(|d| super::physical_contains(d, center))
                         && let Some(d) = displays
                             .iter()
                             .find(|d| d.primary)
@@ -91,9 +81,7 @@ impl Desktop {
 pub fn place_overlay(window: &gpui::Window, display: &Display) {
     use windows_sys::Win32::{
         Foundation::RECT,
-        UI::WindowsAndMessaging::{
-            GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
-        },
+        UI::WindowsAndMessaging::{GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos},
     };
     if let Ok(handle) = HasWindowHandle::window_handle(window)
         && let RawWindowHandle::Win32(handle) = handle.as_raw()
@@ -171,7 +159,12 @@ impl Desktop {
         }
     }
     pub fn current_displays(&self) -> Option<Vec<Display>> {
-        Some(self.displays.lock().unwrap_or_else(|e| e.into_inner()).clone())
+        Some(
+            self.displays
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+        )
     }
     pub fn healthy(&self) -> bool {
         true

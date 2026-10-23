@@ -11,11 +11,7 @@ pub(in crate::app) struct Picker {
 impl Picker {
     pub(in crate::app) fn nudge(self, dx: f32, dy: f32, hue: bool) -> Self {
         self.color_at(
-            if hue {
-                self.hue
-            } else {
-                self.saturation
-            } + dx,
+            if hue { self.hue } else { self.saturation } + dx,
             1.0 - self.value + dy,
             hue,
         )
@@ -30,12 +26,8 @@ impl Picker {
         }
     }
     pub(in crate::app) fn rgb(self) -> [u8; 3] {
-        let rgb: Srgb<u8> = Srgb::from_color(Hsv::new(
-            self.hue * 360.0,
-            self.saturation,
-            self.value,
-        ))
-        .into_format();
+        let rgb: Srgb<u8> =
+            Srgb::from_color(Hsv::new(self.hue * 360.0, self.saturation, self.value)).into_format();
         [rgb.red, rgb.green, rgb.blue]
     }
     pub(in crate::app) fn color_at(self, x: f32, y: f32, hue: bool) -> Self {
@@ -61,21 +53,13 @@ impl View {
         clippy::too_many_lines,
         reason = "Keep the UI construction or protocol sequence together in execution order."
     )]
-    fn color_surface(
-        &self,
-        hue: bool,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
+    fn color_surface(&self, hue: bool, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let picker = self.app.read(cx).toolbar_state.picker;
         let bounds = Rc::new(Cell::new(None::<Bounds<Pixels>>));
         let click_bounds = bounds.clone();
         let move_bounds = bounds.clone();
         div()
-            .id(if hue {
-                "color-hue"
-            } else {
-                "color-shade"
-            })
+            .id(if hue { "color-hue" } else { "color-shade" })
             .aria_label(if hue {
                 "Hue, use left and right arrows"
             } else {
@@ -84,11 +68,7 @@ impl View {
             .tab_index(0)
             .focus(|s| s.border_color(rgb(0x46d9cb)))
             .w_full()
-            .h(px(if hue {
-                20.0
-            } else {
-                144.0
-            }))
+            .h(px(if hue { 20.0 } else { 144.0 }))
             .flex_shrink_0()
             .border_1()
             .border_color(rgb(0x59616c))
@@ -102,51 +82,32 @@ impl View {
                     cx.stop_propagation();
                 }),
             )
-            .on_mouse_move(cx.listener(
-                move |view, event: &MouseMoveEvent, _, cx| {
-                    if event.pressed_button == Some(MouseButton::Left)
-                        && let Some(bounds) = move_bounds.get()
-                    {
-                        view.pick_color(event.position, bounds, hue, cx);
-                    }
-                },
-            ))
-            .on_key_down(cx.listener(
-                move |view, event: &KeyDownEvent, _, cx| {
-                    let (dx, dy) = match event.keystroke.key.as_str() {
-                        "left" => (-0.01, 0.0),
-                        "right" => (0.01, 0.0),
-                        "up" if !hue => (0.0, -0.01),
-                        "down" if !hue => (0.0, 0.01),
-                        _ => return,
-                    };
-                    view.dispatch(
-                        cx,
-                        Command::NudgeColor {
-                            dx,
-                            dy,
-                            hue,
-                        },
-                    );
-                    cx.stop_propagation();
-                },
-            ))
+            .on_mouse_move(cx.listener(move |view, event: &MouseMoveEvent, _, cx| {
+                if event.pressed_button == Some(MouseButton::Left)
+                    && let Some(bounds) = move_bounds.get()
+                {
+                    view.pick_color(event.position, bounds, hue, cx);
+                }
+            }))
+            .on_key_down(cx.listener(move |view, event: &KeyDownEvent, _, cx| {
+                let (dx, dy) = match event.keystroke.key.as_str() {
+                    "left" => (-0.01, 0.0),
+                    "right" => (0.01, 0.0),
+                    "up" if !hue => (0.0, -0.01),
+                    "down" if !hue => (0.0, 0.01),
+                    _ => return,
+                };
+                view.dispatch(cx, Command::NudgeColor { dx, dy, hue });
+                cx.stop_propagation();
+            }))
             .child(
                 canvas(
                     move |area, _, _| {
                         bounds.set(Some(area));
                     },
                     move |area, _, window, _| {
-                        let rows: u16 = if hue {
-                            1
-                        } else {
-                            144
-                        };
-                        let columns: u16 = if hue {
-                            6
-                        } else {
-                            1
-                        };
+                        let rows: u16 = if hue { 1 } else { 144 };
+                        let columns: u16 = if hue { 6 } else { 1 };
                         for row in 0..rows {
                             for column in 0..columns {
                                 let (left, right, angle) = if hue {
@@ -156,23 +117,12 @@ impl View {
                                         ..picker
                                     };
                                     (
-                                        p.color_at(
-                                            f32::from(column) / 6.0,
-                                            0.0,
-                                            true,
-                                        )
-                                        .rgb(),
-                                        p.color_at(
-                                            f32::from(column + 1) / 6.0,
-                                            0.0,
-                                            true,
-                                        )
-                                        .rgb(),
+                                        p.color_at(f32::from(column) / 6.0, 0.0, true).rgb(),
+                                        p.color_at(f32::from(column + 1) / 6.0, 0.0, true).rgb(),
                                         90.0,
                                     )
                                 } else {
-                                    let y =
-                                        f32::from(row) / f32::from(rows - 1);
+                                    let y = f32::from(row) / f32::from(rows - 1);
                                     (
                                         picker.color_at(0.0, y, false).rgb(),
                                         picker.color_at(1.0, y, false).rgb(),
@@ -183,11 +133,8 @@ impl View {
                                     area.origin
                                         + point(
                                             area.size.width
-                                                * (f32::from(column)
-                                                    / f32::from(columns)),
-                                            area.size.height
-                                                * (f32::from(row)
-                                                    / f32::from(rows)),
+                                                * (f32::from(column) / f32::from(columns)),
+                                            area.size.height * (f32::from(row) / f32::from(rows)),
                                         ),
                                     size(
                                         area.size.width / f32::from(columns),
@@ -198,30 +145,16 @@ impl View {
                                     PaintQuad::new(quad).background(
                                         gpui::linear_gradient(
                                             angle,
-                                            gpui::linear_color_stop(
-                                                color(left),
-                                                0.0,
-                                            ),
-                                            gpui::linear_color_stop(
-                                                color(right),
-                                                1.0,
-                                            ),
+                                            gpui::linear_color_stop(color(left), 0.0),
+                                            gpui::linear_color_stop(color(right), 1.0),
                                         )
                                         .color_space(gpui::ColorSpace::Srgb),
                                     ),
                                 );
                             }
                         }
-                        let x = if hue {
-                            picker.hue
-                        } else {
-                            picker.saturation
-                        };
-                        let y = if hue {
-                            0.5
-                        } else {
-                            1.0 - picker.value
-                        };
+                        let x = if hue { picker.hue } else { picker.saturation };
+                        let y = if hue { 0.5 } else { 1.0 - picker.value };
                         let marker = Bounds::new(
                             area.origin
                                 + point(
@@ -246,18 +179,9 @@ impl View {
         hue: bool,
         cx: &mut Context<Self>,
     ) {
-        let x = f32::from(position.x - bounds.origin.x)
-            / f32::from(bounds.size.width);
-        let y = f32::from(position.y - bounds.origin.y)
-            / f32::from(bounds.size.height);
-        self.dispatch(
-            cx,
-            Command::PickColor {
-                x,
-                y,
-                hue,
-            },
-        );
+        let x = f32::from(position.x - bounds.origin.x) / f32::from(bounds.size.width);
+        let y = f32::from(position.y - bounds.origin.y) / f32::from(bounds.size.height);
+        self.dispatch(cx, Command::PickColor { x, y, hue });
     }
     pub(in crate::app) fn color_picker(
         &self,
@@ -276,9 +200,7 @@ impl View {
                     .flex()
                     .gap_2()
                     .items_center()
-                    .child(
-                        div().size(px(20.0)).rounded_md().bg(color([r, g, b])),
-                    )
+                    .child(div().size(px(20.0)).rounded_md().bg(color([r, g, b])))
                     .child(format!("#{r:02X}{g:02X}{b:02X}")),
             )
             .child(

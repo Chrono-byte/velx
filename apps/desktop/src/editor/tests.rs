@@ -1,17 +1,10 @@
 use super::*;
 fn editor() -> Editor {
-    let mut editor =
-        Editor::new(InkStyle::from(&Settings::default()), BTreeMap::new());
+    let mut editor = Editor::new(InkStyle::from(&Settings::default()), BTreeMap::new());
     editor.edit(Edit::Tool(Tool::Pen), 0.0);
     editor
 }
-fn pointer(
-    app: &mut Editor,
-    id: u64,
-    phase: Phase,
-    point: Point,
-    force: Option<f32>,
-) {
+fn pointer(app: &mut Editor, id: u64, phase: Phase, point: Point, force: Option<f32>) {
     app.pointer(
         "test-display",
         PointerEvent {
@@ -37,11 +30,7 @@ fn pen_keeps_fine_motion_and_release_but_discards_duplicate_moves() {
     let fine = Point::new(50.05, 50.0);
     pointer(&mut app, 0, Phase::Move, fine, None);
     pointer(&mut app, 0, Phase::End, fine, None);
-    let Content::Stroke {
-        points,
-        ink,
-        ..
-    } = &app.boards()["test-display"].elements[0].content
+    let Content::Stroke { points, ink, .. } = &app.boards()["test-display"].elements[0].content
     else {
         panic!("expected pen ink");
     };
@@ -59,11 +48,7 @@ fn pen_taps_leave_a_dot_and_pressure_mode_is_fixed_at_pointer_down() {
     pointer(&mut app, 0, Phase::Start, at, None);
     app.edit(Edit::Pressure(false), 0.0);
     pointer(&mut app, 0, Phase::End, at, None);
-    let Content::Stroke {
-        points,
-        ink,
-        ..
-    } = &app.boards()["test-display"].elements[0].content
+    let Content::Stroke { points, ink, .. } = &app.boards()["test-display"].elements[0].content
     else {
         panic!("expected pen ink");
     };
@@ -72,8 +57,7 @@ fn pen_taps_leave_a_dot_and_pressure_mode_is_fixed_at_pointer_down() {
     assert!(points[0].point.distance(points[1].point) < 0.001);
     assert_eq!(*ink, Some(InkOptions::new(true, None)));
     assert!(
-        crate::geometry::stroke_geometry(points, 5.0, false, *ink)
-            .intersects_sweep(at, at, 0.0)
+        crate::geometry::stroke_geometry(points, 5.0, false, *ink).intersects_sweep(at, at, 0.0)
     );
 }
 #[test]
@@ -100,11 +84,7 @@ fn simultaneous_touch_strokes_keep_separate_points_and_pressure() {
     let elements = &app.boards()["test-display"].elements;
     assert_eq!(elements.len(), 2);
     for element in elements {
-        if let Content::Stroke {
-            points,
-            ..
-        } = &element.content
-        {
+        if let Content::Stroke { points, .. } = &element.content {
             assert_eq!(points.len(), 2);
             assert_eq!(points[0].pressure, 0.2);
             assert_eq!(points[1].pressure, 0.8);

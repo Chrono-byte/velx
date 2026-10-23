@@ -22,8 +22,7 @@ struct Case {
 #[test]
 fn pen_outlines_and_eraser_hits_match_excalidraw_reference_libraries() {
     let reference: Reference =
-        serde_json::from_str(include_str!("fixtures/excalidraw-ink.json"))
-            .unwrap();
+        serde_json::from_str(include_str!("fixtures/excalidraw-ink.json")).unwrap();
     for case in reference.cases {
         let samples: Vec<_> = case
             .input
@@ -46,9 +45,7 @@ fn pen_outlines_and_eraser_hits_match_excalidraw_reference_libraries() {
             "{} outline length",
             case.name
         );
-        for (i, (actual, [x, y])) in
-            actual.outline.iter().zip(&case.outline).enumerate()
-        {
+        for (i, (actual, [x, y])) in actual.outline.iter().zip(&case.outline).enumerate() {
             assert!(
                 (actual.x - x).abs() < 0.001 && (actual.y - y).abs() < 0.001,
                 "{} point {i}: {actual:?} != [{x},{y}]",

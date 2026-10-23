@@ -15,11 +15,9 @@ pub fn activate(action: &str) -> Result<(), String> {
     if Action::from_id(action).is_none() {
         return Err(format!("Unknown action: {action}"));
     }
-    let connection =
-        zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
-    let proxy =
-        zbus::blocking::Proxy::new(&connection, APP_ID, ACTION_PATH, APP_ID)
-            .map_err(|e| e.to_string())?;
+    let connection = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
+    let proxy = zbus::blocking::Proxy::new(&connection, APP_ID, ACTION_PATH, APP_ID)
+        .map_err(|e| e.to_string())?;
     proxy
         .call("Activate", &(action,))
         .map_err(|e| format!("Could not send action to the running app: {e}"))
@@ -27,8 +25,9 @@ pub fn activate(action: &str) -> Result<(), String> {
 
 pub fn capture() -> Result<image::RgbaImage, String> {
     let response = future::block_on(async {
-        let connection =
-            zbus::Connection::session().await.map_err(|e| e.to_string())?;
+        let connection = zbus::Connection::session()
+            .await
+            .map_err(|e| e.to_string())?;
         register(&connection).await?;
         Screenshot::request()
             .connection(Some(connection))
@@ -41,7 +40,9 @@ pub fn capture() -> Result<image::RgbaImage, String> {
             .map_err(|e| e.to_string())
     })?;
     let path = screenshot_path(response.uri().as_str())?;
-    image::open(&path).map(|image| image.to_rgba8()).map_err(|e| e.to_string())
+    image::open(&path)
+        .map(|image| image.to_rgba8())
+        .map_err(|e| e.to_string())
 }
 fn screenshot_path(uri: &str) -> Result<PathBuf, String> {
     url::Url::parse(uri)
@@ -51,8 +52,7 @@ fn screenshot_path(uri: &str) -> Result<PathBuf, String> {
 }
 
 async fn register(connection: &zbus::Connection) -> Result<(), String> {
-    let options =
-        std::collections::HashMap::<&str, zbus::zvariant::Value<'_>>::new();
+    let options = std::collections::HashMap::<&str, zbus::zvariant::Value<'_>>::new();
     match connection
         .call_method(
             Some("org.freedesktop.portal.Desktop"),

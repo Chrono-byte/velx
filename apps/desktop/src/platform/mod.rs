@@ -54,11 +54,7 @@ impl Display {
         reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
     )]
     pub fn logical_bounds(&self, wayland: bool) -> gpui::Bounds<gpui::Pixels> {
-        let origin_scale = if wayland {
-            1.
-        } else {
-            self.scale
-        };
+        let origin_scale = if wayland { 1. } else { self.scale };
         gpui::Bounds::new(
             gpui::point(
                 gpui::px(self.x as f32 / origin_scale),
@@ -89,8 +85,9 @@ fn publish_displays(
     if next.is_empty() {
         return;
     }
-    let mut current =
-        current.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut current = current
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if *current != next {
         *current = next;
         wake.request_repaint();
@@ -123,25 +120,17 @@ pub fn windows_panel_placement(
         gpui::Bounds::new(
             gpui::point(
                 gpui::px(
-                    (f32::from(toolbar.origin.x) * toolbar_scale
-                        - display.x as f32)
+                    (f32::from(toolbar.origin.x) * toolbar_scale - display.x as f32)
                         / display.scale,
                 ),
                 gpui::px(
-                    (f32::from(toolbar.origin.y) * toolbar_scale
-                        - display.y as f32)
+                    (f32::from(toolbar.origin.y) * toolbar_scale - display.y as f32)
                         / display.scale,
                 ),
             ),
             gpui::size(
-                gpui::px(
-                    f32::from(toolbar.size.width) * toolbar_scale
-                        / display.scale,
-                ),
-                gpui::px(
-                    f32::from(toolbar.size.height) * toolbar_scale
-                        / display.scale,
-                ),
+                gpui::px(f32::from(toolbar.size.width) * toolbar_scale / display.scale),
+                gpui::px(f32::from(toolbar.size.height) * toolbar_scale / display.scale),
             ),
         ),
     ))
@@ -219,8 +208,7 @@ impl Desktop {
         let wayland = matches!(backend, Backend::Wayland | Backend::LayerShell)
             || (backend == Backend::Auto
                 && (std::env::var_os("WAYLAND_DISPLAY").is_some()
-                    || std::env::var("XDG_SESSION_TYPE")
-                        .is_ok_and(|s| s == "wayland")));
+                    || std::env::var("XDG_SESSION_TYPE").is_ok_and(|s| s == "wayland")));
         if wayland {
             let supported = crate::layer_shell::supported()?;
             if supported {
@@ -317,10 +305,7 @@ impl Desktop {
         clippy::cast_precision_loss,
         reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
     )]
-    pub fn toolbar_bounds(
-        &self,
-        window: &gpui::Window,
-    ) -> Option<gpui::Bounds<gpui::Pixels>> {
+    pub fn toolbar_bounds(&self, window: &gpui::Window) -> Option<gpui::Bounds<gpui::Pixels>> {
         #[cfg(target_os = "linux")]
         if let Self::LayerShell(displays) = self {
             let display = displays.iter().find(|d| d.primary)?;
@@ -343,12 +328,7 @@ impl Desktop {
             if let RawWindowHandle::Xcb(handle) = handle.as_raw() {
                 let origin = desktop
                     .connection
-                    .translate_coordinates(
-                        handle.window.get(),
-                        desktop.root,
-                        0,
-                        0,
-                    )
+                    .translate_coordinates(handle.window.get(), desktop.root, 0, 0)
                     .ok()?
                     .reply()
                     .ok()?;
@@ -381,10 +361,7 @@ pub enum CaptureSource {
     Portal,
 }
 impl CaptureSource {
-    pub fn capture(
-        self,
-        region: Option<[u32; 4]>,
-    ) -> Result<image::RgbaImage, String> {
+    pub fn capture(self, region: Option<[u32; 4]>) -> Result<image::RgbaImage, String> {
         let id = match self {
             Self::Monitor(id) => id,
             #[cfg(target_os = "linux")]
@@ -417,8 +394,7 @@ impl Desktop {
     pub fn uses_capture_portal(&self) -> bool {
         cfg!(target_os = "linux")
             && (std::env::var_os("WAYLAND_DISPLAY").is_some()
-                || std::env::var("XDG_SESSION_TYPE")
-                    .is_ok_and(|s| s == "wayland"))
+                || std::env::var("XDG_SESSION_TYPE").is_ok_and(|s| s == "wayland"))
     }
     pub fn capture_source(&self, display: &Display) -> CaptureSource {
         #[cfg(target_os = "linux")]

@@ -6,14 +6,7 @@ use super::input::prepare_popup;
 use super::*;
 use gpui::{Bounds, point, px, size};
 
-fn monitor(
-    x: i32,
-    y: i32,
-    width: u32,
-    height: u32,
-    scale: f32,
-    primary: bool,
-) -> Display {
+fn monitor(x: i32, y: i32, width: u32, height: u32, scale: f32, primary: bool) -> Display {
     Display {
         id: u32::from(!primary),
         primary,
@@ -51,8 +44,8 @@ fn popup_configuration_removes_native_frame_from_client_coordinates() {
         Foundation::{POINT, RECT},
         Graphics::Gdi::ClientToScreen,
         UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, GWL_STYLE, GetClientRect,
-            GetWindowLongPtrW, GetWindowRect, WS_OVERLAPPEDWINDOW, WS_POPUP,
+            CreateWindowExW, DestroyWindow, GWL_STYLE, GetClientRect, GetWindowLongPtrW,
+            GetWindowRect, WS_OVERLAPPEDWINDOW, WS_POPUP,
         },
     };
     // A hidden standard window exercises Win32 frame recalculation without
@@ -103,8 +96,7 @@ fn popup_configuration_removes_native_frame_from_client_coordinates() {
 
 #[test]
 fn windows_regions_include_client_offset_and_fractional_edge_pixels() {
-    let bounds =
-        Bounds::new(point(px(0.2), px(0.2)), size(px(100.4), px(50.4)));
+    let bounds = Bounds::new(point(px(0.2), px(0.2)), size(px(100.4), px(50.4)));
     assert_eq!(native_region_rect(bounds, 1.5, (8, 0)), [8, 0, 159, 76]);
     assert_eq!(
         native_region_rect(
@@ -131,14 +123,16 @@ fn windows_popout_uses_physical_monitor_before_converting_to_local_dips() {
         monitor(0, 0, 1920, 1080, 1., true),
         monitor(1920, 0, 3840, 2160, 2., false),
     ];
-    let toolbar =
-        Bounds::new(point(px(1000.), px(50.)), size(px(472.), px(56.)));
-    let (display, local) =
-        windows_panel_placement(&displays, toolbar, 2.).unwrap();
+    let toolbar = Bounds::new(point(px(1000.), px(50.)), size(px(472.), px(56.)));
+    let (display, local) = windows_panel_placement(&displays, toolbar, 2.).unwrap();
     assert_eq!(display.key, "1920");
     assert_eq!(local, Bounds::new(point(px(40.), px(50.)), toolbar.size));
     // The old per-monitor logical comparison selected the primary here.
-    assert!(displays[0].logical_bounds(false).contains(&toolbar.center()));
+    assert!(
+        displays[0]
+            .logical_bounds(false)
+            .contains(&toolbar.center())
+    );
 }
 
 #[test]
@@ -147,10 +141,8 @@ fn windows_popout_supports_negative_origins_and_fractional_scaling() {
         monitor(0, 0, 1920, 1080, 1., true),
         monitor(-2560, -600, 2560, 1440, 1.5, false),
     ];
-    let toolbar =
-        Bounds::new(point(px(-1600.), px(-320.)), size(px(472.), px(56.)));
-    let (display, local) =
-        windows_panel_placement(&displays, toolbar, 1.5).unwrap();
+    let toolbar = Bounds::new(point(px(-1600.), px(-320.)), size(px(472.), px(56.)));
+    let (display, local) = windows_panel_placement(&displays, toolbar, 1.5).unwrap();
     assert_eq!(display.key, "-2560");
     assert!((f32::from(local.origin.x) - 160. / 1.5).abs() < 0.001);
     assert_eq!(local.origin.y, px(80.));

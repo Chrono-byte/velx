@@ -64,16 +64,8 @@ enum Command {
     MenuAction(Action),
     MenuRedo,
     Redo,
-    PickColor {
-        x: f32,
-        y: f32,
-        hue: bool,
-    },
-    NudgeColor {
-        dx: f32,
-        dy: f32,
-        hue: bool,
-    },
+    PickColor { x: f32, y: f32, hue: bool },
+    NudgeColor { dx: f32, dy: f32, hue: bool },
 }
 
 pub struct App {
@@ -97,11 +89,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(
-        ctx: Wake,
-        displays: Vec<Display>,
-        mut desktop: Desktop,
-    ) -> Self {
+    pub fn new(ctx: Wake, displays: Vec<Display>, mut desktop: Desktop) -> Self {
         let saved = load_state();
         let preferences = Preferences::from(&saved.settings);
         let editor = Editor::new(
@@ -188,9 +176,7 @@ impl App {
             }
             Command::CustomColor => {
                 self.toolbar_state.picker =
-                    view::color_picker::Picker::from_rgb(
-                        self.editor.style().color,
-                    );
+                    view::color_picker::Picker::from_rgb(self.editor.style().color);
                 self.toolbar_state.panel = Some(toolbar::Panel::CustomColor);
             }
             Command::Background(background) => {
@@ -210,20 +196,11 @@ impl App {
                 self.editor.edit(Edit::Redo, self.now());
                 self.toolbar_state.panel = None;
             }
-            Command::PickColor {
-                x,
-                y,
-                hue,
-            } => {
-                self.toolbar_state.picker =
-                    self.toolbar_state.picker.color_at(x, y, hue);
+            Command::PickColor { x, y, hue } => {
+                self.toolbar_state.picker = self.toolbar_state.picker.color_at(x, y, hue);
                 self.choose_color(self.toolbar_state.picker.rgb());
             }
-            Command::NudgeColor {
-                dx,
-                dy,
-                hue,
-            } => {
+            Command::NudgeColor { dx, dy, hue } => {
                 let picker = self.toolbar_state.picker;
                 self.toolbar_state.picker = picker.nudge(dx, dy, hue);
                 self.choose_color(self.toolbar_state.picker.rgb());
@@ -263,20 +240,18 @@ impl App {
                     .edit(Edit::Fade(Fade::ALL[(i + 1) % 5]), self.now());
             }
             Action::Whiteboard => {
-                self.preferences.background =
-                    if self.preferences.background == Background::White {
-                        Background::Desktop
-                    } else {
-                        Background::White
-                    }
+                self.preferences.background = if self.preferences.background == Background::White {
+                    Background::Desktop
+                } else {
+                    Background::White
+                }
             }
             Action::Blackboard => {
-                self.preferences.background =
-                    if self.preferences.background == Background::Black {
-                        Background::Desktop
-                    } else {
-                        Background::Black
-                    }
+                self.preferences.background = if self.preferences.background == Background::Black {
+                    Background::Desktop
+                } else {
+                    Background::Black
+                }
             }
             Action::Ghost => {
                 if self.ghost
@@ -318,7 +293,8 @@ impl App {
         }
         if self.capture.selecting() {
             let index = self.displays.iter().position(|d| d.key == display.key);
-            self.capture.pointer(display, phase, point, index, Instant::now());
+            self.capture
+                .pointer(display, phase, point, index, Instant::now());
             return;
         }
         self.editor.pointer(

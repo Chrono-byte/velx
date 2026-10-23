@@ -26,16 +26,14 @@ impl Control {
             .status
             .lock()
             .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))?;
-        serde_json::to_string(&*status)
-            .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))
+        serde_json::to_string(&*status).map_err(|error| zbus::fdo::Error::Failed(error.to_string()))
     }
     fn activate(&self, action: &str) -> zbus::fdo::Result<()> {
-        let action = Action::from_id(action).ok_or_else(|| {
-            zbus::fdo::Error::InvalidArgs("Unknown action".into())
-        })?;
-        self.sender.send(Event::External(action)).map_err(|_| {
-            zbus::fdo::Error::Failed("Application is closing".into())
-        })?;
+        let action = Action::from_id(action)
+            .ok_or_else(|| zbus::fdo::Error::InvalidArgs("Unknown action".into()))?;
+        self.sender
+            .send(Event::External(action))
+            .map_err(|_| zbus::fdo::Error::Failed("Application is closing".into()))?;
         self.ctx.request_repaint();
         Ok(())
     }

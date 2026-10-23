@@ -70,14 +70,7 @@ impl Default for State {
 }
 impl State {
     pub(in crate::app) fn size(&self) -> gpui::Size<Pixels> {
-        size(
-            px(if self.collapsed {
-                72.
-            } else {
-                472.
-            }),
-            px(56.),
-        )
+        size(px(if self.collapsed { 72. } else { 472. }), px(56.))
     }
     /// Width of the transparent window frame hosting the bar. GPUI renders
     /// tooltips inside the window surface, so give them room on the right; the
@@ -147,9 +140,7 @@ impl View {
             .hover(|s| s.bg(rgb(0x35434b)))
             .text_color(rgb(0xf2f5f7))
             .child(label)
-            .on_click(
-                cx.listener(move |view, _, _, cx| view.dispatch(cx, command)),
-            )
+            .on_click(cx.listener(move |view, _, _, cx| view.dispatch(cx, command)))
     }
     fn icon_button(
         &self,
@@ -186,9 +177,7 @@ impl View {
                     .text_size(px(18.))
                     .child(icons::icon(name).to_string()),
             )
-            .on_click(
-                cx.listener(move |view, _, _, cx| view.dispatch(cx, command)),
-            )
+            .on_click(cx.listener(move |view, _, _, cx| view.dispatch(cx, command)))
     }
     pub(in crate::app) fn toolbar(
         &self,
@@ -282,9 +271,7 @@ impl View {
                     Command::TogglePanel(Panel::Size),
                 ),
             ] {
-                row = row.child(
-                    self.icon_button(icon, label, selected, cx, command),
-                );
+                row = row.child(self.icon_button(icon, label, selected, cx, command));
             }
             row = row
                 .child(
@@ -309,9 +296,7 @@ impl View {
                     div()
                         .on_mouse_down(
                             MouseButton::Right,
-                            cx.listener(|view, _, _, cx| {
-                                view.dispatch(cx, Command::Redo)
-                            }),
+                            cx.listener(|view, _, _, cx| view.dispatch(cx, Command::Redo)),
                         )
                         .child(self.icon_button(
                             "undo-2",
@@ -329,8 +314,7 @@ impl View {
                 ),
                 ("ellipsis", "More tools", Command::TogglePanel(Panel::Menu)),
             ] {
-                row = row
-                    .child(self.icon_button(icon, label, false, cx, command));
+                row = row.child(self.icon_button(icon, label, false, cx, command));
             }
         }
         row
@@ -406,8 +390,7 @@ impl View {
                 let mut row = div().flex().flex_wrap().flex_shrink_0().gap_1();
                 for value in Size::ALL {
                     row = row.child(self.button(
-                        ["Smallest", "Small", "Medium", "Large", "Largest"]
-                            [value.index()],
+                        ["Smallest", "Small", "Medium", "Large", "Largest"][value.index()],
                         size == value,
                         cx,
                         Command::Edit(Edit::Size(value)),
@@ -430,9 +413,7 @@ impl View {
                                 .tab_index(0)
                                 .size(px(26.))
                                 .rounded_full()
-                                .bg(rgb(((r as u32) << 16)
-                                    | ((g as u32) << 8)
-                                    | b as u32))
+                                .bg(rgb(((r as u32) << 16) | ((g as u32) << 8) | b as u32))
                                 .border_2()
                                 .border_color(if value == color {
                                     rgb(0x46d9cb)
@@ -440,21 +421,14 @@ impl View {
                                     rgb(0x59616c)
                                 })
                                 .cursor_pointer()
-                                .on_click(cx.listener(
-                                    move |view, _, _, cx| {
-                                        view.dispatch(cx, Command::Color(value))
-                                    },
-                                )),
+                                .on_click(cx.listener(move |view, _, _, cx| {
+                                    view.dispatch(cx, Command::Color(value))
+                                })),
                         );
                     }
                     root = root.child(row);
                 }
-                root = root.child(self.button(
-                    "Custom color…",
-                    false,
-                    cx,
-                    Command::CustomColor,
-                ));
+                root = root.child(self.button("Custom color…", false, cx, Command::CustomColor));
             }
             Panel::CustomColor => {
                 root = root.child(self.color_picker(window, cx));
@@ -488,8 +462,7 @@ impl View {
                     ("Highlight cursor", halo, Command::ToggleHalo),
                     ("Hide toolbar", false, Command::MenuAction(Action::Ghost)),
                 ] {
-                    root =
-                        root.child(self.button(label, selected, cx, command));
+                    root = root.child(self.button(label, selected, cx, command));
                 }
                 root = root.child(
                     div()
@@ -502,12 +475,9 @@ impl View {
                 );
             }
             Panel::Status => {
-                root = root.child(status).child(self.button(
-                    "Dismiss",
-                    false,
-                    cx,
-                    Command::Dismiss,
-                ));
+                root =
+                    root.child(status)
+                        .child(self.button("Dismiss", false, cx, Command::Dismiss));
             }
         }
         div()
@@ -523,11 +493,7 @@ impl View {
 }
 struct TooltipText(&'static str);
 impl Render for TooltipText {
-    fn render(
-        &mut self,
-        _: &mut Window,
-        _: &mut Context<Self>,
-    ) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .p_2()
             .rounded_md()

@@ -37,24 +37,16 @@ struct InputGuard<'a> {
 impl Drop for InputGuard<'_> {
     fn drop(&mut self) {
         for key in &self.keys {
-            let _ = self.connection.xtest_fake_input(
-                xproto::KEY_RELEASE_EVENT,
-                *key,
-                0,
-                NONE,
-                0,
-                0,
-                0,
-            );
+            let _ =
+                self.connection
+                    .xtest_fake_input(xproto::KEY_RELEASE_EVENT, *key, 0, NONE, 0, 0, 0);
         }
         let _ = self
             .connection
             .warp_pointer(NONE, self.root, 0, 0, 0, 0, self.x, self.y);
-        let _ = self.connection.set_input_focus(
-            InputFocus::PARENT,
-            self.focus,
-            CURRENT_TIME,
-        );
+        let _ = self
+            .connection
+            .set_input_focus(InputFocus::PARENT, self.focus, CURRENT_TIME);
         let _ = self.connection.flush();
     }
 }
@@ -85,10 +77,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     let focus = connection.get_input_focus().unwrap().reply().unwrap().focus;
     let setup = connection.setup();
     let keys = connection
-        .get_keyboard_mapping(
-            setup.min_keycode,
-            setup.max_keycode - setup.min_keycode + 1,
-        )
+        .get_keyboard_mapping(setup.min_keycode, setup.max_keycode - setup.min_keycode + 1)
         .unwrap()
         .reply()
         .unwrap();
@@ -148,7 +137,12 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     let names = || {
         let mut windows = list().unwrap_or_default();
         windows.extend(
-            connection.query_tree(root).unwrap().reply().unwrap().children,
+            connection
+                .query_tree(root)
+                .unwrap()
+                .reply()
+                .unwrap()
+                .children,
         );
         windows.sort_unstable();
         windows.dedup();
@@ -156,14 +150,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .into_iter()
             .filter_map(|window| {
                 let reply = connection
-                    .get_property(
-                        false,
-                        window,
-                        name_atom,
-                        AtomEnum::ANY,
-                        0,
-                        1024,
-                    )
+                    .get_property(false, window, name_atom, AtomEnum::ANY, 0, 1024)
                     .ok()?
                     .reply()
                     .ok()?;
@@ -233,8 +220,10 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     };
     click_toolbar(280, 28);
     wait_for("compact popout directly below toolbar", || {
-        let panel =
-            names().into_iter().find(|(_, n)| n.contains(" Controls "))?.0;
+        let panel = names()
+            .into_iter()
+            .find(|(_, n)| n.contains(" Controls "))?
+            .0;
         let rects = connection
             .shape_get_rectangles(panel, SK::INPUT)
             .ok()?
@@ -257,8 +246,12 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     wait_for("size selection closes popout", || {
         (!names().iter().any(|(_, n)| n.contains(" Controls "))).then_some(())
     });
-    let depth =
-        connection.get_geometry(overlay).unwrap().reply().unwrap().depth;
+    let depth = connection
+        .get_geometry(overlay)
+        .unwrap()
+        .reply()
+        .unwrap()
+        .depth;
     assert_eq!(depth, 32, "overlay requires an ARGB visual");
     wait_for("toolbar focused", || {
         connection
@@ -267,35 +260,18 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .check()
             .ok()?;
         connection.flush().ok()?;
-        (connection.get_input_focus().ok()?.reply().ok()?.focus == toolbar)
-            .then_some(())
+        (connection.get_input_focus().ok()?.reply().ok()?.focus == toolbar).then_some(())
     });
     thread::sleep(Duration::from_millis(100));
     let shortcut = |key| {
         for key in [control, shift, key] {
             connection
-                .xtest_fake_input(
-                    xproto::KEY_PRESS_EVENT,
-                    key,
-                    0,
-                    NONE,
-                    0,
-                    0,
-                    0,
-                )
+                .xtest_fake_input(xproto::KEY_PRESS_EVENT, key, 0, NONE, 0, 0, 0)
                 .unwrap();
         }
         for key in [key, shift, control] {
             connection
-                .xtest_fake_input(
-                    xproto::KEY_RELEASE_EVENT,
-                    key,
-                    0,
-                    NONE,
-                    0,
-                    0,
-                    0,
-                )
+                .xtest_fake_input(xproto::KEY_RELEASE_EVENT, key, 0, NONE, 0, 0, 0)
                 .unwrap();
         }
         connection.flush().unwrap();
@@ -313,8 +289,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
         .unwrap();
     connection.flush().unwrap();
     wait_for("overlay focused", || {
-        (connection.get_input_focus().ok()?.reply().ok()?.focus == overlay)
-            .then_some(())
+        (connection.get_input_focus().ok()?.reply().ok()?.focus == overlay).then_some(())
     });
     thread::sleep(Duration::from_millis(100));
     let start = (
@@ -322,15 +297,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
         origin.dst_y + geometry.height.min(500) as i16,
     );
     connection
-        .xtest_fake_input(
-            xproto::MOTION_NOTIFY_EVENT,
-            0,
-            0,
-            root,
-            start.0,
-            start.1,
-            0,
-        )
+        .xtest_fake_input(xproto::MOTION_NOTIFY_EVENT, 0, 0, root, start.0, start.1, 0)
         .unwrap();
     connection
         .xtest_fake_input(xproto::BUTTON_PRESS_EVENT, 1, 0, NONE, 0, 0, 0)
@@ -390,16 +357,14 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .reply()
             .unwrap();
         let stack: Vec<_> = reply.value32().unwrap().collect();
-        (stack.iter().position(|w| *w == toolbar)
-            > stack.iter().position(|w| *w == overlay))
-        .then_some(())
+        (stack.iter().position(|w| *w == toolbar) > stack.iter().position(|w| *w == overlay))
+            .then_some(())
     });
     println!(
         "Verified live ARGB overlay, click-through, tool hotkeys, drawing pixels, toolbar stacking, and return to cursor."
     );
     if let Some(folder) = std::env::var_os("EPIC_PEN_ARTIFACT_DIR") {
-        let geometry =
-            connection.get_geometry(toolbar).unwrap().reply().unwrap();
+        let geometry = connection.get_geometry(toolbar).unwrap().reply().unwrap();
         let data = connection
             .get_image(
                 xproto::ImageFormat::Z_PIXMAP,
@@ -414,12 +379,9 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .reply()
             .unwrap()
             .data;
-        let mut image = image::RgbaImage::from_raw(
-            geometry.width.into(),
-            geometry.height.into(),
-            data,
-        )
-        .unwrap();
+        let mut image =
+            image::RgbaImage::from_raw(geometry.width.into(), geometry.height.into(), data)
+                .unwrap();
         for pixel in image.pixels_mut() {
             pixel.0.swap(0, 2);
             pixel.0[3] = 255;

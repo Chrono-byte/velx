@@ -11,11 +11,10 @@ use crate::{
 };
 use crate::{hotkeys::Action, render};
 use gpui::{
-    AppContext, BorderStyle, Bounds, Context, Div, Entity, EntityId,
-    FocusHandle, Focusable, KeyDownEvent, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Render, ScrollWheelEvent,
-    SharedString, Stateful, Subscription, TextRun, Window, canvas, div, font,
-    point, prelude::*, px, rgb, rgba, size,
+    AppContext, BorderStyle, Bounds, Context, Div, Entity, EntityId, FocusHandle, Focusable,
+    KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels,
+    Render, ScrollWheelEvent, SharedString, Stateful, Subscription, TextRun, Window, canvas, div,
+    font, point, prelude::*, px, rgb, rgba, size,
 };
 
 #[derive(Clone)]
@@ -52,26 +51,22 @@ impl View {
     ) -> Self {
         let subscription = cx.observe(&app, |_, _, cx| cx.notify());
         let mut previous_bounds = (window.bounds(), window.scale_factor());
-        let bounds =
-            cx.observe_window_bounds(window, move |view, window, cx| {
-                let next = (window.bounds(), window.scale_factor());
-                if previous_bounds != next {
-                    previous_bounds = next;
-                    view.app.read(cx).ctx.request_repaint();
-                }
-            });
-        let activation =
-            cx.observe_window_activation(window, |view, window, cx| {
-                if !window.is_window_active()
-                    && matches!(view.surface, Surface::Ink(_))
-                {
-                    view.change(cx, |app| {
-                        if app.editor.has_drafts() {
-                            app.finish_input(true);
-                        }
-                    });
-                }
-            });
+        let bounds = cx.observe_window_bounds(window, move |view, window, cx| {
+            let next = (window.bounds(), window.scale_factor());
+            if previous_bounds != next {
+                previous_bounds = next;
+                view.app.read(cx).ctx.request_repaint();
+            }
+        });
+        let activation = cx.observe_window_activation(window, |view, window, cx| {
+            if !window.is_window_active() && matches!(view.surface, Surface::Ink(_)) {
+                view.change(cx, |app| {
+                    if app.editor.has_drafts() {
+                        app.finish_input(true);
+                    }
+                });
+            }
+        });
         Self {
             app,
             render_cache: Default::default(),
@@ -99,11 +94,7 @@ impl View {
     }
 }
 impl Render for View {
-    fn render(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (hide, passthrough, healthy, panel) = {
             let app = self.app.read(cx);
             (
@@ -128,12 +119,10 @@ impl Render for View {
                         .is_none_or(|(k, _)| k != key)
             }
             Surface::Ink(key) => {
-                !healthy
-                    || !self.app.read(cx).displays.iter().any(|d| &d.key == key)
+                !healthy || !self.app.read(cx).displays.iter().any(|d| &d.key == key)
             }
         };
-        let passthrough = transparent
-            || matches!(self.surface, Surface::Ink(_)) && passthrough;
+        let passthrough = transparent || matches!(self.surface, Surface::Ink(_)) && passthrough;
         if !matches!(self.surface, Surface::Panel(_)) || transparent {
             if transparent {
                 self.panel_region.set(None);
