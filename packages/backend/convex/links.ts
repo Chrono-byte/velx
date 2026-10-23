@@ -20,6 +20,20 @@ type UpsertLinkArgs = {
   expiresAt?: number;
 };
 
+function linkSummary(link: LinkDoc) {
+  return {
+    id: link._id,
+    folders: link.folders,
+    folderPath: link.folderPath,
+    slug: link.slug,
+    destinationUrl: link.destinationUrl,
+    enabled: link.enabled,
+    statusCode: link.statusCode,
+    expiresAt: link.expiresAt,
+    updatedAt: link.updatedAt,
+  };
+}
+
 function normalizeSegment(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -159,6 +173,28 @@ async function removePathClaimIfOwned(
   }
 }
 
+async function setLinkEnabled(
+  ctx: MutationCtx,
+  id: LinkDoc["_id"],
+  enabled: boolean,
+  ownerUserId?: string,
+) {
+  const existing = await ctx.db.get(id);
+  if (!existing) throw new Error("link not found");
+  if (ownerUserId && existing.ownerUserId !== ownerUserId) throw new Error("Forbidden");
+  await ctx.db.patch(id, { enabled, updatedAt: Date.now() });
+  return id;
+}
+
+async function removeLink(ctx: MutationCtx, id: LinkDoc["_id"], ownerUserId?: string) {
+  const existing = await ctx.db.get(id);
+  if (!existing) throw new Error("link not found");
+  if (ownerUserId && existing.ownerUserId !== ownerUserId) throw new Error("Forbidden");
+  await ctx.db.delete(id);
+  await removePathClaimIfOwned(ctx, existing.folderPath, existing.slug, existing._id);
+  return id;
+}
+
 async function upsertLink(
   ctx: MutationCtx,
   userId: string,
@@ -268,17 +304,7 @@ export const list = query({
     await requireAdminUserId(ctx);
     const links = await ctx.db.query("links").withIndex("by_updatedAt").order("desc").collect();
 
-    return links.map((link) => ({
-      id: link._id,
-      folders: link.folders,
-      folderPath: link.folderPath,
-      slug: link.slug,
-      destinationUrl: link.destinationUrl,
-      enabled: link.enabled,
-      statusCode: link.statusCode,
-      expiresAt: link.expiresAt,
-      updatedAt: link.updatedAt,
-    }));
+    return links.map(linkSummary);
   },
 });
 
@@ -293,17 +319,7 @@ export const listMine = query({
       .order("desc")
       .collect();
 
-    return links.map((link) => ({
-      id: link._id,
-      folders: link.folders,
-      folderPath: link.folderPath,
-      slug: link.slug,
-      destinationUrl: link.destinationUrl,
-      enabled: link.enabled,
-      statusCode: link.statusCode,
-      expiresAt: link.expiresAt,
-      updatedAt: link.updatedAt,
-    }));
+    return links.map(linkSummary);
   },
 });
 
@@ -329,15 +345,7 @@ export const setEnabled = mutation({
   },
   handler: async (ctx, args) => {
     await requireAdminUserId(ctx);
-    const existing = await ctx.db.get(args.id);
-    if (!existing) {
-      throw new Error("link not found");
-    }
-    await ctx.db.patch(args.id, {
-      enabled: args.enabled,
-      updatedAt: Date.now(),
-    });
-    return args.id;
+    return await setLinkEnabled(ctx, args.id, args.enabled);
   },
 });
 
@@ -374,13 +382,7 @@ export const remove = mutation({
   },
   handler: async (ctx, args) => {
     await requireAdminUserId(ctx);
-    const existing = await ctx.db.get(args.id);
-    if (!existing) {
-      throw new Error("link not found");
-    }
-    await ctx.db.delete(args.id);
-    await removePathClaimIfOwned(ctx, existing.folderPath, existing.slug, existing._id);
-    return args.id;
+    return await removeLink(ctx, args.id);
   },
 });
 
@@ -406,18 +408,7 @@ export const setEnabledMine = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    const existing = await ctx.db.get(args.id);
-    if (!existing) {
-      throw new Error("link not found");
-    }
-    if (existing.ownerUserId !== userId) {
-      throw new Error("Forbidden");
-    }
-    await ctx.db.patch(args.id, {
-      enabled: args.enabled,
-      updatedAt: Date.now(),
-    });
-    return args.id;
+    return await setLinkEnabled(ctx, args.id, args.enabled, userId);
   },
 });
 
@@ -427,16 +418,7 @@ export const removeMine = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    const existing = await ctx.db.get(args.id);
-    if (!existing) {
-      throw new Error("link not found");
-    }
-    if (existing.ownerUserId !== userId) {
-      throw new Error("Forbidden");
-    }
-    await ctx.db.delete(args.id);
-    await removePathClaimIfOwned(ctx, existing.folderPath, existing.slug, existing._id);
-    return args.id;
+    return await removeLink(ctx, args.id, userId);
   },
 });
 
