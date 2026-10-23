@@ -6,8 +6,8 @@ use gpui::LinuxWindowBackground;
 #[cfg(target_os = "windows")]
 use gpui::WindowsWindowBackground;
 use gpui::{
-    AppContext, Bounds, Entity, Pixels, WindowBounds, WindowHandle, WindowKind, WindowOptions,
-    point, px, size,
+    AppContext, Bounds, Entity, Pixels, WindowBounds, WindowHandle, WindowKind,
+    WindowOptions, point, px, size,
 };
 use std::{
     collections::HashMap,
@@ -28,28 +28,25 @@ impl Windows {
         let toolbar = open_toolbar(cx, app);
         let toolbar_token = toolbar.1.clone();
         let toolbar = toolbar.0;
-        let panel_window: Option<(Display, WindowHandle<View>)> = if app
-            .read(cx)
-            .desktop
-            .as_ref()
-            .is_some_and(Desktop::is_wayland)
-        {
-            let display = {
-                let displays = &app.read(cx).displays;
-                displays
-                    .iter()
-                    .find(|display| display.primary)
-                    .or_else(|| displays.first())
-                    .cloned()
+        let panel_window: Option<(Display, WindowHandle<View>)> =
+            if app.read(cx).desktop.as_ref().is_some_and(Desktop::is_wayland) {
+                let display = {
+                    let displays = &app.read(cx).displays;
+                    displays
+                        .iter()
+                        .find(|display| display.primary)
+                        .or_else(|| displays.first())
+                        .cloned()
+                };
+                display.map(|display| {
+                    let screen = display.logical_bounds(true);
+                    let handle =
+                        open_panel(cx, app, &display, &toolbar_token, screen);
+                    (display, handle)
+                })
+            } else {
+                None
             };
-            display.map(|display| {
-                let screen = display.logical_bounds(true);
-                let handle = open_panel(cx, app, &display, &toolbar_token, screen);
-                (display, handle)
-            })
-        } else {
-            None
-        };
         Self {
             toolbar,
             toolbar_token,
@@ -72,17 +69,18 @@ impl Windows {
                 let _ = panel.update(cx, |_, window, _| window.remove_window());
             }
         }
-        let disconnected_wayland = app
-            .read(cx)
-            .desktop
-            .as_ref()
-            .is_some_and(|desktop| desktop.is_wayland() && !desktop.healthy());
+        let disconnected_wayland =
+            app.read(cx).desktop.as_ref().is_some_and(|desktop| {
+                desktop.is_wayland() && !desktop.healthy()
+            });
         if disconnected_wayland {
             for (_, (_, handle)) in self.overlays.drain() {
-                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                let _ =
+                    handle.update(cx, |_, window, _| window.remove_window());
             }
             if let Some((_, handle)) = self.panel_window.take() {
-                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                let _ =
+                    handle.update(cx, |_, window, _| window.remove_window());
             }
         }
         for display in &displays {
@@ -99,7 +97,8 @@ impl Windows {
                 .is_some_and(|(old, _)| old != display)
                 && let Some((_, handle)) = self.overlays.remove(&display.key)
             {
-                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                let _ =
+                    handle.update(cx, |_, window, _| window.remove_window());
             }
             if !self.overlays.contains_key(&display.key) {
                 let bounds = display.logical_bounds(false);
@@ -118,15 +117,13 @@ impl Windows {
             if displays.iter().any(|d| &d.key == key) {
                 true
             } else {
-                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                let _ =
+                    handle.update(cx, |_, window, _| window.remove_window());
                 false
             }
         });
-        let show_panel = app
-            .read(cx)
-            .toolbar_state
-            .panel
-            .filter(|_| !app.read(cx).hidden());
+        let show_panel =
+            app.read(cx).toolbar_state.panel.filter(|_| !app.read(cx).hidden());
         if show_panel != self.requested_panel {
             self.requested_panel = show_panel;
             app.update(cx, |app, _| {
@@ -162,11 +159,12 @@ impl Windows {
                     ),
                 );
                 #[cfg(target_os = "windows")]
-                let (display, local_bar) = crate::platform::windows_panel_placement(
-                    &displays,
-                    bar_bounds,
-                    window.scale_factor(),
-                )?;
+                let (display, local_bar) =
+                    crate::platform::windows_panel_placement(
+                        &displays,
+                        bar_bounds,
+                        window.scale_factor(),
+                    )?;
                 #[cfg(not(target_os = "windows"))]
                 let display = displays
                     .iter()
@@ -179,7 +177,8 @@ impl Windows {
                         {
                             d.primary
                         } else {
-                            d.logical_bounds(wayland).contains(&bar_bounds.center())
+                            d.logical_bounds(wayland)
+                                .contains(&bar_bounds.center())
                         }
                     })
                     .or_else(|| displays.iter().find(|d| d.primary))
@@ -187,7 +186,10 @@ impl Windows {
                     .clone();
                 let screen = display.logical_bounds(wayland);
                 #[cfg(not(target_os = "windows"))]
-                let local_bar = Bounds::new(bar_bounds.origin - screen.origin, bar_bounds.size);
+                let local_bar = Bounds::new(
+                    bar_bounds.origin - screen.origin,
+                    bar_bounds.size,
+                );
                 Some((display, local_bar, screen))
             })
             .ok()
@@ -197,7 +199,7 @@ impl Windows {
                 .read(cx)
                 .desktop
                 .as_ref()
-                .is_some_and(|d| d.is_wayland());
+                .is_some_and(Desktop::is_wayland);
             app.update(cx, |app, _| {
                 app.popout = Some((display.key.clone(), bounds))
             });
@@ -207,10 +209,12 @@ impl Windows {
                 .is_some_and(|(old, _)| old != &display)
                 && let Some((_, handle)) = self.panel_window.take()
             {
-                let _ = handle.update(cx, |_, window, _| window.remove_window());
+                let _ =
+                    handle.update(cx, |_, window, _| window.remove_window());
             }
             if self.panel_window.is_none() {
-                let handle = open_panel(cx, app, &display, &self.toolbar_token, screen);
+                let handle =
+                    open_panel(cx, app, &display, &self.toolbar_token, screen);
                 self.panel_window = Some((display.clone(), handle));
             }
             if !wayland && let Some((_, handle)) = &self.panel_window {
@@ -258,11 +262,8 @@ fn open_surface(
     let _ = policy;
     let toolbar = matches!(surface, Surface::Toolbar);
     #[cfg(target_os = "linux")]
-    let layer_shell = app
-        .read(cx)
-        .desktop
-        .as_ref()
-        .is_some_and(Desktop::is_layer_shell);
+    let layer_shell =
+        app.read(cx).desktop.as_ref().is_some_and(Desktop::is_layer_shell);
     // Opposite anchors with zero requested dimensions let the compositor supply
     // the true logical extent, including fractional scaling and rotated outputs.
     #[cfg(target_os = "linux")]
@@ -283,19 +284,18 @@ fn open_surface(
         .flatten();
     #[cfg(target_os = "windows")]
     let overlay_display = match &surface {
-        Surface::Ink(key) | Surface::Panel(key) => app
-            .read(cx)
-            .displays
-            .iter()
-            .find(|d| &d.key == key)
-            .cloned(),
+        Surface::Ink(key) | Surface::Panel(key) => {
+            app.read(cx).displays.iter().find(|d| &d.key == key).cloned()
+        }
         _ => None,
     };
     #[cfg(target_os = "windows")]
     let display_id = overlay_display.as_ref().and_then(|display| {
         cx.displays()
             .into_iter()
-            .find(|candidate| candidate.bounds() == display.logical_bounds(false))
+            .find(|candidate| {
+                candidate.bounds() == display.logical_bounds(false)
+            })
             .map(|candidate| candidate.id())
     });
     let window_token = token.clone();
@@ -303,9 +303,12 @@ fn open_surface(
         .open_window(
             WindowOptions {
                 display_id,
-                window_min_size: matches!(surface, Surface::Ink(_) | Surface::Panel(_))
-                    .then_some(bounds.size)
-                    .filter(|size| size.width > px(0.) && size.height > px(0.)),
+                window_min_size: matches!(
+                    surface,
+                    Surface::Ink(_) | Surface::Panel(_)
+                )
+                .then_some(bounds.size)
+                .filter(|size| size.width > px(0.) && size.height > px(0.)),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
                 window_decorations: matches!(surface, Surface::Panel(_))
@@ -316,12 +319,9 @@ fn open_surface(
                 kind: if layer_shell {
                     layer_window_kind(&surface)
                 } else if matches!(surface, Surface::Panel(_)) {
-                    if app
-                        .read(cx)
-                        .desktop
-                        .as_ref()
-                        .is_some_and(|d| d.is_wayland())
-                    {
+                    if app.read(cx).desktop.as_ref().is_some_and(
+                        Desktop::is_wayland,
+                    ) {
                         WindowKind::Floating
                     } else {
                         WindowKind::PopUp
@@ -371,7 +371,10 @@ fn layer_toolbar_display(app: &App) -> Option<Display> {
     app.displays.iter().find(|d| d.primary).cloned()
 }
 
-fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, String) {
+fn open_toolbar(
+    cx: &mut gpui::App,
+    app: &Entity<App>,
+) -> (WindowHandle<View>, String) {
     open_surface(
         cx,
         app,
@@ -400,7 +403,9 @@ fn open_panel(
 
 #[cfg(target_os = "linux")]
 fn layer_window_kind(surface: &Surface) -> WindowKind {
-    use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
+    use gpui::layer_shell::{
+        Anchor, KeyboardInteractivity, Layer, LayerShellOptions,
+    };
     let toolbar = matches!(surface, Surface::Toolbar);
     WindowKind::LayerShell(LayerShellOptions {
         namespace: "org.epicpen.EpicPen".into(),

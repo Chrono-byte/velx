@@ -27,11 +27,25 @@ const SECTION_SAMPLES: usize = 256;
 const SECTION_OVERLAP: usize = 32;
 const SECTION_STEP: usize = SECTION_SAMPLES - SECTION_OVERLAP;
 
-fn freehand_path(points: &[Sample], element: &Element, scale: f32) -> Path<Pixels> {
-    let Content::Stroke { tool, ink, .. } = &element.content else {
+fn freehand_path(
+    points: &[Sample],
+    element: &Element,
+    scale: f32,
+) -> Path<Pixels> {
+    let Content::Stroke {
+        tool,
+        ink,
+        ..
+    } = &element.content
+    else {
         unreachable!()
     };
-    let outline = stroke_geometry(points, element.width, *tool == Tool::Highlighter, *ink);
+    let outline = stroke_geometry(
+        points,
+        element.width,
+        *tool == Tool::Highlighter,
+        *ink,
+    );
     let mut builder = PathBuilder::fill().with_style(PathStyle::Fill(
         FillOptions::default()
             .with_fill_rule(FillRule::NonZero)
@@ -51,7 +65,8 @@ fn freehand_path(points: &[Sample], element: &Element, scale: f32) -> Path<Pixel
             return Path::new(p(points[0].point));
         }
         let middle = points.len() / 2;
-        let mut result = Some(freehand_path(&points[..middle + 2], element, scale));
+        let mut result =
+            Some(freehand_path(&points[..middle + 2], element, scale));
         append_path(
             &mut result,
             freehand_path(&points[middle - 2..], element, scale),
@@ -85,17 +100,35 @@ pub(crate) struct StrokeSections {
 }
 impl StrokeSections {
     fn can_continue(&self, element: &Element) -> bool {
-        let Content::Stroke { tool, ink, points } = &element.content else {
+        let Content::Stroke {
+            tool,
+            ink,
+            points,
+        } = &element.content
+        else {
             return false;
         };
-        self.style == Some((*tool, *ink, element.width)) && points.starts_with(&self.samples)
+        self.style == Some((*tool, *ink, element.width))
+            && points.starts_with(&self.samples)
     }
-    pub(crate) fn paths(&mut self, element: &Element, scale: f32) -> &[Path<Pixels>] {
-        let Content::Stroke { points, tool, ink } = &element.content else {
+    pub(crate) fn paths(
+        &mut self,
+        element: &Element,
+        scale: f32,
+    ) -> &[Path<Pixels>] {
+        let Content::Stroke {
+            points,
+            tool,
+            ink,
+        } = &element.content
+        else {
             unreachable!()
         };
         let style = Some((*tool, *ink, element.width));
-        if self.scale != scale || points.len() < self.last_len || self.style != style {
+        if self.scale != scale
+            || points.len() < self.last_len
+            || self.style != style
+        {
             *self = Self::default();
             self.scale = scale;
             self.style = style;
@@ -126,14 +159,21 @@ impl StrokeSections {
         }
         self.merged = merged.into_iter().collect();
         self.last_len = points.len();
-        self.samples
-            .extend_from_slice(&points[self.samples.len()..]);
+        self.samples.extend_from_slice(&points[self.samples.len()..]);
         &self.merged
     }
 }
 
-pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
-    let Content::Stroke { tool, points, .. } = &element.content else {
+pub(crate) fn stroke_paths(
+    element: &Element,
+    scale_factor: f32,
+) -> Vec<Path<Pixels>> {
+    let Content::Stroke {
+        tool,
+        points,
+        ..
+    } = &element.content
+    else {
         return vec![];
     };
     if points.is_empty() {
@@ -194,9 +234,13 @@ pub fn surface(
     canvas(
         |_, _, _| {},
         move |bounds, _, window, cx| {
-            cache
-                .borrow_mut()
-                .element(window, cx, bounds.origin, &element, draft);
+            cache.borrow_mut().element(
+                window,
+                cx,
+                bounds.origin,
+                &element,
+                draft,
+            );
         },
     )
     .absolute()
@@ -247,8 +291,7 @@ impl RenderCache {
             self.paths = Default::default();
             self.scale_factor = scale;
         }
-        self.paths
-            .get(element, |element| stroke_paths(element, scale))
+        self.paths.get(element, |element| stroke_paths(element, scale))
     }
 
     pub fn prune<'a>(
@@ -267,9 +310,8 @@ impl RenderCache {
             .collect();
         for id in finished {
             let mut sections = self.drafts.remove(&id).unwrap();
-            if let Some(element) = completed
-                .iter()
-                .find(|element| sections.can_continue(element))
+            if let Some(element) =
+                completed.iter().find(|element| sections.can_continue(element))
             {
                 if self.scale_factor != sections.scale {
                     self.paths = Default::default();
@@ -282,9 +324,15 @@ impl RenderCache {
         }
     }
 }
-fn paint(window: &mut Window, origin: Point<Pixels>, element: &Element, paths: &[Path<Pixels>]) {
+fn paint(
+    window: &mut Window,
+    origin: Point<Pixels>,
+    element: &Element,
+    paths: &[Path<Pixels>],
+) {
     let [r, g, b] = element.color;
-    let color = rgba(((r as u32) << 24) | ((g as u32) << 16) | ((b as u32) << 8) | 255);
+    let color =
+        rgba(((r as u32) << 24) | ((g as u32) << 16) | ((b as u32) << 8) | 255);
     for path in paths {
         let mut path = path.clone();
         path.bounds.origin += origin;
@@ -294,7 +342,12 @@ fn paint(window: &mut Window, origin: Point<Pixels>, element: &Element, paths: &
         window.paint_path(path, color);
     }
 }
-pub fn element(window: &mut Window, cx: &mut App, origin: Point<Pixels>, element: &Element) {
+pub fn element(
+    window: &mut Window,
+    cx: &mut App,
+    origin: Point<Pixels>,
+    element: &Element,
+) {
     if let Content::Text {
         at,
         text,
@@ -303,7 +356,9 @@ pub fn element(window: &mut Window, cx: &mut App, origin: Point<Pixels>, element
     } = &element.content
     {
         let [r, g, b] = element.color;
-        let color = rgba(((r as u32) << 24) | ((g as u32) << 16) | ((b as u32) << 8) | 255);
+        let color = rgba(
+            ((r as u32) << 24) | ((g as u32) << 16) | ((b as u32) << 8) | 255,
+        );
         for (i, line) in text.split('\n').enumerate() {
             let run = TextRun {
                 len: line.len(),
@@ -311,10 +366,11 @@ pub fn element(window: &mut Window, cx: &mut App, origin: Point<Pixels>, element
                 color: color.into_color(),
                 ..Default::default()
             };
-            let shaped =
-                window
-                    .text_system()
-                    .shape_line(line.to_owned().into(), px(*font_size), &[run]);
+            let shaped = window.text_system().shape_line(
+                line.to_owned().into(),
+                px(*font_size),
+                &[run],
+            );
             let _ = shaped.paint(
                 origin + p(*at) + point(px(0.), px(i as f32 * font_size * 1.2)),
                 px(font_size * 1.2),
@@ -336,8 +392,13 @@ pub fn element(window: &mut Window, cx: &mut App, origin: Point<Pixels>, element
 
 #[cfg(test)]
 mod tests {
-    use super::{RenderCache, SECTION_SAMPLES, StrokeSections, curve_tolerance, stroke_paths};
-    use crate::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
+    use super::{
+        RenderCache, SECTION_SAMPLES, StrokeSections, curve_tolerance,
+        stroke_paths,
+    };
+    use crate::model::{
+        Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool,
+    };
     use std::sync::Arc;
 
     fn ink(tool: Tool) -> Arc<Element> {
@@ -364,7 +425,10 @@ mod tests {
                 .map(|i| {
                     let t = i as f32 * 0.035;
                     Sample::new(
-                        InkPoint::new(200. + 150. * t.sin(), 150. + 100. * (t * 1.3).sin()),
+                        InkPoint::new(
+                            200. + 150. * t.sin(),
+                            150. + 100. * (t * 1.3).sin(),
+                        ),
                         None,
                     )
                 })
@@ -383,7 +447,11 @@ mod tests {
             sections.paths(&element, 1.5);
             assert_eq!(sections.built_samples, built);
             for i in 0..512 {
-                let Content::Stroke { points, .. } = &mut element.content else {
+                let Content::Stroke {
+                    points,
+                    ..
+                } = &mut element.content
+                else {
                     unreachable!()
                 };
                 points.push(Sample::new(
@@ -424,13 +492,16 @@ mod tests {
 
     #[test]
     fn section_joins_preserve_stroke_coverage() {
-        for (tool, pressure) in [
-            (Tool::Pen, false),
-            (Tool::Pen, true),
-            (Tool::Highlighter, false),
-        ] {
+        for (tool, pressure) in
+            [(Tool::Pen, false), (Tool::Pen, true), (Tool::Highlighter, false)]
+        {
             let element = long_ink(tool, pressure, 1024);
-            let Content::Stroke { points, ink, .. } = &element.content else {
+            let Content::Stroke {
+                points,
+                ink,
+                ..
+            } = &element.content
+            else {
                 unreachable!()
             };
             let outline = crate::geometry::stroke_geometry(
@@ -455,7 +526,9 @@ mod tests {
                         (f32::from(v.xy_position.x), f32::from(v.xy_position.y))
                     };
                     let (a, mut b, mut c) = (p(a), p(b), p(c));
-                    if (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0) < 0. {
+                    if (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)
+                        < 0.
+                    {
                         std::mem::swap(&mut b, &mut c);
                     }
                     mesh.move_to(a.0, a.1);
@@ -506,7 +579,9 @@ mod tests {
             assert!(refined[0].vertices.len() >= vertices);
             assert!(curve_tolerance(scale) * scale <= 0.050_001);
         }
-        assert!(cache.paths_at_scale(&element, 3.0)[0].vertices.len() > vertices);
+        assert!(
+            cache.paths_at_scale(&element, 3.0)[0].vertices.len() > vertices
+        );
         assert_eq!(
             cache.paths_at_scale(&element, 1.0)[0].vertices.len(),
             vertices
@@ -527,7 +602,8 @@ mod tests {
         assert_eq!(paths.len(), 1);
         assert!(!paths[0].vertices.is_empty());
         assert!(paths[0].vertices.iter().all(|v| {
-            f32::from(v.xy_position.x).is_finite() && f32::from(v.xy_position.y).is_finite()
+            f32::from(v.xy_position.x).is_finite()
+                && f32::from(v.xy_position.y).is_finite()
         }));
     }
 }

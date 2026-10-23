@@ -13,7 +13,8 @@ fn display() -> Display {
     }
 }
 fn app(ctx: &Wake) -> App {
-    let mut editor = Editor::new(InkStyle::from(&Settings::default()), BTreeMap::new());
+    let mut editor =
+        Editor::new(InkStyle::from(&Settings::default()), BTreeMap::new());
     editor.edit(Edit::Tool(Tool::Pen), 0.0);
     App {
         ctx: ctx.clone(),
@@ -36,13 +37,7 @@ fn app(ctx: &Wake) -> App {
     }
 }
 fn stroke(app: &mut App, id: u64, x: f32) {
-    app.pointer(
-        &display(),
-        id,
-        Phase::Start,
-        Point::new(x, 10.0),
-        Some(0.25),
-    );
+    app.pointer(&display(), id, Phase::Start, Point::new(x, 10.0), Some(0.25));
     app.pointer(&display(), id, Phase::Move, Point::new(x, 60.0), Some(0.75));
     app.pointer(&display(), id, Phase::End, Point::new(x, 100.0), Some(0.5));
 }

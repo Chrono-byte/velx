@@ -8,7 +8,10 @@ pub struct Point {
 
 impl Point {
     pub const fn new(x: f32, y: f32) -> Self {
-        Self { x, y }
+        Self {
+            x,
+            y,
+        }
     }
     pub fn distance(self, other: Self) -> f32 {
         (self.x - other.x).hypot(self.y - other.y)
@@ -18,7 +21,9 @@ impl Point {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize,
+)]
 pub enum Tool {
     Cursor,
     #[default]
@@ -68,7 +73,9 @@ impl Tool {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize,
+)]
 pub enum Size {
     Smallest,
     Small,
@@ -78,13 +85,8 @@ pub enum Size {
     Largest,
 }
 impl Size {
-    pub const ALL: [Self; 5] = [
-        Self::Smallest,
-        Self::Small,
-        Self::Medium,
-        Self::Large,
-        Self::Largest,
-    ];
+    pub const ALL: [Self; 5] =
+        [Self::Smallest, Self::Small, Self::Medium, Self::Large, Self::Largest];
     pub fn index(self) -> usize {
         match self {
             Self::Smallest => 0,
@@ -102,7 +104,9 @@ impl Size {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize,
+)]
 pub enum Fade {
     #[default]
     Off,
@@ -112,13 +116,8 @@ pub enum Fade {
     Long,
 }
 impl Fade {
-    pub const ALL: [Self; 5] = [
-        Self::Off,
-        Self::Shortest,
-        Self::Short,
-        Self::Medium,
-        Self::Long,
-    ];
+    pub const ALL: [Self; 5] =
+        [Self::Off, Self::Shortest, Self::Short, Self::Medium, Self::Long];
     /// Hold time and fade duration, in seconds; InkWindow.Utils.
     pub fn timing(self) -> Option<(f64, f64)> {
         match self {
@@ -131,7 +130,8 @@ impl Fade {
     }
     pub fn opacity(self, elapsed: f64) -> f32 {
         self.timing().map_or(1.0, |(hold, duration)| {
-            (1.0 - ((elapsed - hold) / duration).max(0.0)).clamp(0.0, 1.0) as f32
+            (1.0 - ((elapsed - hold) / duration).max(0.0)).clamp(0.0, 1.0)
+                as f32
         })
     }
     pub fn label(self) -> &'static str {
@@ -145,7 +145,9 @@ impl Fade {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize,
+)]
 pub enum Background {
     #[default]
     Desktop,
@@ -224,7 +226,10 @@ impl Element {
             && self.width <= 500.0
             && self.created.is_finite()
             && match &self.content {
-                Content::Stroke { points, .. } => {
+                Content::Stroke {
+                    points,
+                    ..
+                } => {
                     !points.is_empty()
                         && points.len() <= 100_000
                         && points.iter().all(|s| {

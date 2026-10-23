@@ -35,14 +35,21 @@ impl Capture {
         matches!(self.state, State::Settling { .. } | State::Capturing(_))
     }
     pub fn selection(&self) -> Option<&(String, Point, Point)> {
-        if let State::Selecting { selection } = &self.state {
+        if let State::Selecting {
+            selection,
+        } = &self.state
+        {
             selection.as_ref()
         } else {
             None
         }
     }
     pub fn next_repaint(&self, now: Instant) -> Option<Duration> {
-        if let State::Settling { ready, .. } = self.state {
+        if let State::Settling {
+            ready,
+            ..
+        } = self.state
+        {
             Some(ready.saturating_duration_since(now))
         } else {
             None
@@ -59,7 +66,9 @@ impl Capture {
                 ready: now + Duration::from_millis(200),
             }
         } else {
-            State::Selecting { selection: None }
+            State::Selecting {
+                selection: None,
+            }
         };
         true
     }
@@ -84,11 +93,16 @@ impl Capture {
         index: Option<usize>,
         now: Instant,
     ) {
-        let State::Selecting { selection } = &mut self.state else {
+        let State::Selecting {
+            selection,
+        } = &mut self.state
+        else {
             return;
         };
         match phase {
-            Phase::Start => *selection = Some((display.key.clone(), point, point)),
+            Phase::Start => {
+                *selection = Some((display.key.clone(), point, point))
+            }
             Phase::Move => {
                 if let Some((key, _, end)) = selection
                     && key == &display.key
@@ -99,8 +113,13 @@ impl Capture {
             Phase::End => {
                 if let Some((key, start, _)) = selection.take()
                     && key == display.key
-                    && let Some(region) =
-                        capture_region(start, point, display.scale, display.width, display.height)
+                    && let Some(region) = capture_region(
+                        start,
+                        point,
+                        display.scale,
+                        display.width,
+                        display.height,
+                    )
                     && let Some(index) = index
                 {
                     self.state = State::Settling {
@@ -145,9 +164,10 @@ impl Capture {
             && now >= ready
         {
             let display = &displays[index];
-            let source = desktop.map_or(CaptureSource::Monitor(display.id), |desktop| {
-                desktop.capture_source(display)
-            });
+            let source = desktop
+                .map_or(CaptureSource::Monitor(display.id), |desktop| {
+                    desktop.capture_source(display)
+                });
             let folder = PathBuf::from(folder);
             let ctx = wake.clone();
             let (sender, receiver) = mpsc::channel();
@@ -155,7 +175,8 @@ impl Capture {
             std::thread::spawn(move || {
                 let result = (|| {
                     let image = source.capture(region)?;
-                    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                    std::fs::create_dir_all(&folder)
+                        .map_err(|e| e.to_string())?;
                     let stamp = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
                         .map_err(|e| e.to_string())?
@@ -200,7 +221,13 @@ mod tests {
             Some(0),
             now,
         );
-        capture.pointer(&display(), Phase::End, Point::new(50.0, 20.0), Some(0), now);
+        capture.pointer(
+            &display(),
+            Phase::End,
+            Point::new(50.0, 20.0),
+            Some(0),
+            now,
+        );
         assert!(matches!(
             capture.state,
             State::Settling {

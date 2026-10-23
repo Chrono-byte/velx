@@ -62,8 +62,16 @@ enum Command {
     MenuAction(Action),
     MenuRedo,
     Redo,
-    PickColor { x: f32, y: f32, hue: bool },
-    NudgeColor { dx: f32, dy: f32, hue: bool },
+    PickColor {
+        x: f32,
+        y: f32,
+        hue: bool,
+    },
+    NudgeColor {
+        dx: f32,
+        dy: f32,
+        hue: bool,
+    },
 }
 
 pub struct App {
@@ -87,7 +95,11 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(ctx: Wake, displays: Vec<Display>, mut desktop: Desktop) -> Self {
+    pub fn new(
+        ctx: Wake,
+        displays: Vec<Display>,
+        mut desktop: Desktop,
+    ) -> Self {
         let saved = load_state();
         let preferences = Preferences::from(&saved.settings);
         let editor = Editor::new(
@@ -174,7 +186,9 @@ impl App {
             }
             Command::CustomColor => {
                 self.toolbar_state.picker =
-                    view::color_picker::Picker::from_rgb(self.editor.style().color);
+                    view::color_picker::Picker::from_rgb(
+                        self.editor.style().color,
+                    );
                 self.toolbar_state.panel = Some(toolbar::Panel::CustomColor);
             }
             Command::Background(background) => {
@@ -194,11 +208,20 @@ impl App {
                 self.editor.edit(Edit::Redo, self.now());
                 self.toolbar_state.panel = None;
             }
-            Command::PickColor { x, y, hue } => {
-                self.toolbar_state.picker = self.toolbar_state.picker.color_at(x, y, hue);
+            Command::PickColor {
+                x,
+                y,
+                hue,
+            } => {
+                self.toolbar_state.picker =
+                    self.toolbar_state.picker.color_at(x, y, hue);
                 self.choose_color(self.toolbar_state.picker.rgb());
             }
-            Command::NudgeColor { dx, dy, hue } => {
+            Command::NudgeColor {
+                dx,
+                dy,
+                hue,
+            } => {
                 let picker = self.toolbar_state.picker;
                 self.toolbar_state.picker = picker.nudge(dx, dy, hue);
                 self.choose_color(self.toolbar_state.picker.rgb());
@@ -238,25 +261,26 @@ impl App {
                     .edit(Edit::Fade(Fade::ALL[(i + 1) % 5]), self.now());
             }
             Action::Whiteboard => {
-                self.preferences.background = if self.preferences.background == Background::White {
-                    Background::Desktop
-                } else {
-                    Background::White
-                }
+                self.preferences.background =
+                    if self.preferences.background == Background::White {
+                        Background::Desktop
+                    } else {
+                        Background::White
+                    }
             }
             Action::Blackboard => {
-                self.preferences.background = if self.preferences.background == Background::Black {
-                    Background::Desktop
-                } else {
-                    Background::Black
-                }
+                self.preferences.background =
+                    if self.preferences.background == Background::Black {
+                        Background::Desktop
+                    } else {
+                        Background::Black
+                    }
             }
             Action::Ghost => {
                 if self.ghost
-                    || self
-                        .hotkeys
-                        .as_ref()
-                        .is_some_and(|h| h.can_restore_toolbar())
+                    || self.hotkeys.as_ref().is_some_and(
+                        Hotkeys::can_restore_toolbar,
+                    )
                 {
                     self.ghost = !self.ghost;
                 } else {
@@ -291,8 +315,7 @@ impl App {
         }
         if self.capture.selecting() {
             let index = self.displays.iter().position(|d| d.key == display.key);
-            self.capture
-                .pointer(display, phase, point, index, Instant::now());
+            self.capture.pointer(display, phase, point, index, Instant::now());
             return;
         }
         self.editor.pointer(
@@ -310,7 +333,10 @@ impl App {
         let now = self.now();
         let fade = self.editor.repaint_delay(now);
         let halo = (self.preferences.cursor_halo
-            && !self.desktop.as_ref().is_some_and(|d| d.is_wayland()))
+            && !self
+                .desktop
+                .as_ref()
+                .is_some_and(Desktop::is_wayland))
         .then_some(Duration::from_millis(16));
         let capture = self.capture.next_repaint(Instant::now());
         [fade, halo, capture].into_iter().flatten().min()
@@ -357,7 +383,10 @@ impl App {
     }
     fn passthrough(&self) -> bool {
         self.capture.busy()
-            || !self.desktop.as_ref().is_none_or(|d| d.healthy())
+            || !self
+                .desktop
+                .as_ref()
+                .is_none_or(Desktop::healthy)
             || ((self.editor.tool() == Tool::Cursor || !self.ink_visible)
                 && !self.capture.selecting())
     }
@@ -372,14 +401,19 @@ impl App {
             self.ghost = false;
             self.toolbar_state.panel = None;
             self.capture.reset();
-            self.status =
-                format!("Wayland companion disconnected. Enable it and restart the app. {error}");
+            self.status = format!(
+                "Wayland companion disconnected. Enable it and restart the app. {error}"
+            );
         }
-        if let Some(displays) = self.desktop.as_ref().and_then(|d| d.current_displays())
+        if let Some(displays) = self
+            .desktop
+            .as_ref()
+            .and_then(Desktop::current_displays)
             && !displays.is_empty()
             && displays != self.displays
         {
-            let selected_key = self.displays.get(self.selected).map(|d| d.key.clone());
+            let selected_key =
+                self.displays.get(self.selected).map(|d| d.key.clone());
             self.finish_input(true);
             self.displays = displays;
             self.selected = self
@@ -407,12 +441,19 @@ impl App {
         self.cursor = self
             .preferences
             .cursor_halo
-            .then(|| self.desktop.as_ref().and_then(|d| d.cursor()))
+            .then(|| {
+                self.desktop.as_ref().and_then(Desktop::cursor)
+            })
             .flatten();
         let hide = self.hidden();
         let passthrough = self.passthrough();
         if let Some(desktop) = &mut self.desktop {
-            desktop.configure(&self.ctx, self.preferences.cursor_halo, hide, passthrough);
+            desktop.configure(
+                &self.ctx,
+                self.preferences.cursor_halo,
+                hide,
+                passthrough,
+            );
         }
     }
 }
@@ -423,14 +464,17 @@ pub fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
             desktop.refresh_layer_displays(cx);
             displays = desktop.current_displays().unwrap_or_default();
             if displays.is_empty() {
-                eprintln!("Velx: The Wayland compositor reported no usable displays.");
+                eprintln!(
+                    "Velx: The Wayland compositor reported no usable displays."
+                );
                 cx.quit();
                 return;
             }
         }
         icons::install(cx);
         cx.bind_keys(
-            gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(
+            gpui_elements::editable_text::actions::default_bindings()
+                .as_keybindings(Some(
                 gpui_elements::editable_text::actions::DEFAULT_INPUT_CONTEXT,
             )),
         );
@@ -462,7 +506,8 @@ pub fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
                         .repaint_delay()
                         .unwrap_or(Duration::from_secs(30))
                         .min(Duration::from_secs(30));
-                    if app.desktop.as_ref().is_some_and(Desktop::is_layer_shell) {
+                    if app.desktop.as_ref().is_some_and(Desktop::is_layer_shell)
+                    {
                         delay.min(Duration::from_secs(2))
                     } else {
                         delay
@@ -485,14 +530,18 @@ pub fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
                         app.tick();
                         if saved_at.elapsed() >= Duration::from_secs(30) {
                             if let Err(error) = app.save() {
-                                eprintln!("Could not autosave Velx state: {error}");
+                                eprintln!(
+                                    "Could not autosave Velx state: {error}"
+                                );
                             }
                             saved_at = Instant::now();
                         }
                         if app.toolbar_state.panel.is_none()
-                            && (!app.status.is_empty() || app.capture.selecting())
+                            && (!app.status.is_empty()
+                                || app.capture.selecting())
                         {
-                            app.toolbar_state.panel = Some(toolbar::Panel::Status);
+                            app.toolbar_state.panel =
+                                Some(toolbar::Panel::Status);
                         }
                         cx.notify();
                     });

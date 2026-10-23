@@ -43,7 +43,11 @@ fn arc(center: V, vector: V, start: f64, end: f64, step: f64) -> Vec<V> {
     result
 }
 
-pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Point> {
+pub(super) fn outline(
+    samples: &[Sample],
+    radius: f64,
+    precise: bool,
+) -> Vec<Point> {
     let mut points: Vec<V> = Vec::new();
     let mut last_raw = None;
     for sample in samples {
@@ -53,7 +57,11 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
         last_raw = Some(sample.point);
         let raw = V(sample.point.x as f64, sample.point.y as f64);
         points.push(match points.last() {
-            Some(prev) => prev.add(raw.sub(*prev).mul(if precise { 0.8 } else { 0.5 })),
+            Some(prev) => prev.add(raw.sub(*prev).mul(if precise {
+                0.8
+            } else {
+                0.5
+            })),
             None => raw,
         });
     }
@@ -73,8 +81,15 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
                 return Vec::new();
             }
             let angle = n.sub(*c).angle() + FRAC_PI_2;
-            let mut result = arc(*c, V(radius, 0.0), angle, PI + angle, PI / 16.0);
-            result.extend(arc(*n, V(radius, 0.0), PI + angle, TAU + angle, PI / 16.0));
+            let mut result =
+                arc(*c, V(radius, 0.0), angle, PI + angle, PI / 16.0);
+            result.extend(arc(
+                *n,
+                V(radius, 0.0),
+                PI + angle,
+                TAU + angle,
+                PI / 16.0,
+            ));
             result.push(result[0]);
             result
         }
@@ -93,10 +108,31 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
                 let p2nc = nc.rot(-FRAC_PI_2);
                 let ft = p1pc.add(p2nc);
                 let bt = p2pc.add(p1nc);
-                let a_pc = c.add((if ft.mag() == 0.0 { pc } else { ft.norm() }).mul(radius));
-                let a_nc = c.add((if bt.mag() == 0.0 { nc } else { bt.norm() }).mul(radius));
-                let angle = normalized_angle(n.sub(c).angle() - p.sub(c).angle());
-                let threshold = 75.0 / 180.0 * PI * if speed > 35.0 { 0.5 } else { 1.0 };
+                let a_pc = c.add(
+                    (if ft.mag() == 0.0 {
+                        pc
+                    } else {
+                        ft.norm()
+                    })
+                    .mul(radius),
+                );
+                let a_nc = c.add(
+                    (if bt.mag() == 0.0 {
+                        nc
+                    } else {
+                        bt.norm()
+                    })
+                    .mul(radius),
+                );
+                let angle =
+                    normalized_angle(n.sub(c).angle() - p.sub(c).angle());
+                let threshold = 75.0 / 180.0
+                    * PI
+                    * if speed > 35.0 {
+                        0.5
+                    } else {
+                        1.0
+                    };
                 if angle.abs() < threshold {
                     let turn = normalized_angle(PI - angle).abs();
                     if turn == 0.0 {
@@ -104,7 +140,13 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
                     }
                     if angle < 0.0 {
                         backward.extend([c.add(p2pc.mul(radius)), a_nc]);
-                        forward.extend(arc(c, p1pc.mul(radius), 0.0, turn, turn / 4.0));
+                        forward.extend(arc(
+                            c,
+                            p1pc.mul(radius),
+                            0.0,
+                            turn,
+                            turn / 4.0,
+                        ));
                         let mut theta = turn;
                         while theta >= 0.0 {
                             backward.push(c.add(p1pc.mul(radius).rot(theta)));
@@ -163,8 +205,5 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
             start
         }
     };
-    result
-        .into_iter()
-        .map(|v| Point::new(v.0 as f32, v.1 as f32))
-        .collect()
+    result.into_iter().map(|v| Point::new(v.0 as f32, v.1 as f32)).collect()
 }

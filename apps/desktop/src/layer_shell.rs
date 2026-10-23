@@ -1,6 +1,8 @@
 //! Native GPUI surfaces using the protocol also used by gtk-layer-shell.
 use crate::platform::Display;
-use wayland_client::{Connection, Dispatch, QueueHandle, protocol::wl_registry};
+use wayland_client::{
+    Connection, Dispatch, QueueHandle, protocol::wl_registry,
+};
 
 #[derive(Default)]
 struct Registry {
@@ -16,7 +18,10 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Registry {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_registry::Event::Global { interface, .. } = event
+        if let wl_registry::Event::Global {
+            interface,
+            ..
+        } = event
             && interface == "zwlr_layer_shell_v1"
         {
             state.supported = true;
@@ -39,9 +44,12 @@ pub fn supported() -> Result<bool, String> {
             .ok_or("Wayland requires an absolute XDG_RUNTIME_DIR.")?;
         runtime.join(name)
     };
-    let socket = std::os::unix::net::UnixStream::connect(path)
-        .map_err(|e| format!("Could not connect to the Wayland compositor: {e}"))?;
-    let connection = Connection::from_socket(socket).map_err(|e| e.to_string())?;
+    let socket =
+        std::os::unix::net::UnixStream::connect(path).map_err(|e| {
+            format!("Could not connect to the Wayland compositor: {e}")
+        })?;
+    let connection =
+        Connection::from_socket(socket).map_err(|e| e.to_string())?;
     supported_on(&connection)
 }
 
@@ -69,8 +77,7 @@ pub fn displays(cx: &gpui::App) -> Vec<Display> {
                     "layer-{}",
                     display
                         .uuid()
-                        .map(|id| id.to_string())
-                        .unwrap_or_else(|_| id.to_string())
+                        .map_or_else(|_| id.to_string(), |id| id.to_string())
                 ),
                 title: format!("Monitor {id}"),
                 x: f32::from(bounds.origin.x).round() as i32,
@@ -104,7 +111,9 @@ mod tests {
         time::{Duration, Instant},
     };
     use wayland_protocols_wlr::layer_shell::v1::server::zwlr_layer_shell_v1::ZwlrLayerShellV1;
-    use wayland_server::{Client, DataInit, DisplayHandle, GlobalDispatch, New};
+    use wayland_server::{
+        Client, DataInit, DisplayHandle, GlobalDispatch, New,
+    };
 
     struct Compositor;
     impl GlobalDispatch<ZwlrLayerShellV1, ()> for Compositor {
@@ -121,9 +130,11 @@ mod tests {
     }
 
     #[test]
-    fn detects_supported_and_unsupported_compositors_over_the_wayland_registry() {
+    fn detects_supported_and_unsupported_compositors_over_the_wayland_registry()
+    {
         for advertised in [false, true] {
-            let mut display = wayland_server::Display::<Compositor>::new().unwrap();
+            let mut display =
+                wayland_server::Display::<Compositor>::new().unwrap();
             let mut handle = display.handle();
             if advertised {
                 handle.create_global::<Compositor, ZwlrLayerShellV1, _>(1, ());
@@ -134,7 +145,9 @@ mod tests {
             let stopped = done.clone();
             let server = std::thread::spawn(move || {
                 let deadline = Instant::now() + Duration::from_secs(3);
-                while !stopped.load(Ordering::Relaxed) && Instant::now() < deadline {
+                while !stopped.load(Ordering::Relaxed)
+                    && Instant::now() < deadline
+                {
                     display.dispatch_clients(&mut Compositor).unwrap();
                     display.flush_clients().unwrap();
                     std::thread::sleep(Duration::from_millis(1));

@@ -16,7 +16,10 @@ pub(crate) fn native_region_rect(
     ]
 }
 
-pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>]) {
+pub fn input_region(
+    window: &gpui::Window,
+    regions: &[gpui::Bounds<gpui::Pixels>],
+) {
     window.set_input_region(Some(regions));
     let Ok(handle) = HasWindowHandle::window_handle(window) else {
         return;
@@ -59,8 +62,9 @@ pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>
     #[cfg(target_os = "windows")]
     if let RawWindowHandle::Win32(handle) = handle.as_raw() {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SetLayeredWindowAttributes,
-            SetWindowLongPtrW, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+            GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA,
+            SetLayeredWindowAttributes, SetWindowLongPtrW, WS_EX_LAYERED,
+            WS_EX_TRANSPARENT,
         };
         // SAFETY: GPUI owns a live HWND. Windows takes ownership of a successfully
         // applied region; failed region objects are released here.
@@ -86,7 +90,8 @@ pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>
             use windows_sys::Win32::{
                 Foundation::{POINT, RECT},
                 Graphics::Gdi::{
-                    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, RGN_OR, SetWindowRgn,
+                    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject,
+                    RGN_OR, SetWindowRgn,
                 },
                 UI::WindowsAndMessaging::GetWindowRect,
             };
@@ -97,7 +102,9 @@ pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>
                 // Regions use window coordinates; GPUI bounds use client coordinates.
                 // Translate even on borderless windows so DPI/native frame offsets
                 // cannot clip the right/bottom padding or rounded corners.
-                if ClientToScreen(hwnd, &mut client) == 0 || GetWindowRect(hwnd, &mut frame) == 0 {
+                if ClientToScreen(hwnd, &mut client) == 0
+                    || GetWindowRect(hwnd, &mut frame) == 0
+                {
                     return;
                 }
                 let offset = (client.x - frame.left, client.y - frame.top);
@@ -169,13 +176,14 @@ pub fn prepare_window(window: &gpui::Window) {
 #[cfg(target_os = "windows")]
 pub(crate) unsafe fn prepare_popup(hwnd: windows_sys::Win32::Foundation::HWND) {
     use windows_sys::Win32::Graphics::Dwm::{
-        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
-        DwmSetWindowAttribute,
+        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE,
+        DWMWCP_DONOTROUND, DwmSetWindowAttribute,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GWL_STYLE, GetWindowLongPtrW, SPI_SETNONCLIENTMETRICS, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-        SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SendMessageW, SetWindowLongPtrW, SetWindowPos,
-        WM_SETTINGCHANGE, WS_OVERLAPPEDWINDOW, WS_POPUP,
+        GWL_STYLE, GetWindowLongPtrW, SPI_SETNONCLIENTMETRICS,
+        SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+        SendMessageW, SetWindowLongPtrW, SetWindowPos, WM_SETTINGCHANGE,
+        WS_OVERLAPPEDWINDOW, WS_POPUP,
     };
     // GPUI's PopUp kind uses style 0, which Win32 interprets as an overlapped
     // window. Explicit WS_POPUP removes native frames from transparent surfaces.
@@ -194,12 +202,21 @@ pub(crate) unsafe fn prepare_popup(hwnd: windows_sys::Win32::Foundation::HWND) {
             0,
             0,
             0,
-            SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER,
+            SWP_FRAMECHANGED
+                | SWP_NOACTIVATE
+                | SWP_NOMOVE
+                | SWP_NOSIZE
+                | SWP_NOZORDER,
         );
         // GPUI caches the window/client size difference. Refresh its own
         // nonclient metrics after removing the native frame, otherwise resize
         // requests keep adding the old border and can trigger a repaint loop.
-        SendMessageW(hwnd, WM_SETTINGCHANGE, SPI_SETNONCLIENTMETRICS as usize, 0);
+        SendMessageW(
+            hwnd,
+            WM_SETTINGCHANGE,
+            SPI_SETNONCLIENTMETRICS as usize,
+            0,
+        );
         // The UI paints its own rounded borders. Native DWM outlines and
         // corner clipping must not decorate a transparent monitor surface.
         let border = DWMWA_COLOR_NONE;
@@ -223,14 +240,17 @@ pub(crate) unsafe fn prepare_popup(hwnd: windows_sys::Win32::Foundation::HWND) {
 fn prepare_x11_window(handle: raw_window_handle::XcbWindowHandle) {
     use x11rb::{
         connection::Connection,
-        protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, PropMode},
+        protocol::xproto::{
+            AtomEnum, ClientMessageEvent, ConnectionExt, EventMask, PropMode,
+        },
         wrapper::ConnectionExt as _,
     };
     if let Ok((connection, screen)) = x11rb::connect(None) {
         let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-            let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
-                Ok(connection.intern_atom(false, name)?.reply()?.atom)
-            };
+            let atom =
+                |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+                    Ok(connection.intern_atom(false, name)?.reply()?.atom)
+                };
             let id = handle.window.get();
             let window_type = atom(b"_NET_WM_WINDOW_TYPE")?;
             connection.change_property32(
@@ -246,7 +266,8 @@ fn prepare_x11_window(handle: raw_window_handle::XcbWindowHandle) {
             connection.send_event(
                 false,
                 root,
-                EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                EventMask::SUBSTRUCTURE_REDIRECT
+                    | EventMask::SUBSTRUCTURE_NOTIFY,
                 ClientMessageEvent::new(32, id, state, [1, above, 0, 1, 0]),
             )?;
             connection.flush()?;

@@ -11,9 +11,10 @@ pub(super) struct Persisted {
 }
 
 pub(super) fn state_path() -> PathBuf {
-    directories::ProjectDirs::from("", "", "org.epicpen.EpicPen")
-        .map(|d| d.data_dir().join("state.json"))
-        .unwrap_or_else(|| PathBuf::from("drawbeam-state.json"))
+    directories::ProjectDirs::from("", "", "org.epicpen.EpicPen").map_or_else(
+        || PathBuf::from("drawbeam-state.json"),
+        |d| d.data_dir().join("state.json"),
+    )
 }
 pub(super) fn load_state() -> Persisted {
     let path = state_path();
@@ -28,15 +29,20 @@ pub(super) fn load_state_from(path: &std::path::Path) -> Persisted {
     }
     Persisted::default()
 }
-pub(super) fn save_state(path: &std::path::Path, state: &Persisted) -> Result<(), String> {
+pub(super) fn save_state(
+    path: &std::path::Path,
+    state: &Persisted,
+) -> Result<(), String> {
     use std::io::Write;
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| std::path::Path::new("."));
     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-    serde_json::to_writer(file.as_file_mut(), state).map_err(|e| e.to_string())?;
+    let mut file =
+        tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    serde_json::to_writer(file.as_file_mut(), state)
+        .map_err(|e| e.to_string())?;
     file.flush().map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     file.persist(path).map_err(|e| e.to_string())?;
@@ -58,7 +64,8 @@ mod tests {
             save_ink: true,
             ..Default::default()
         };
-        let mut editor = Editor::new(InkStyle::from(&settings), BTreeMap::new());
+        let mut editor =
+            Editor::new(InkStyle::from(&settings), BTreeMap::new());
         editor.edit(Edit::Tool(Tool::Highlighter), 0.0);
         for (phase, y, pressure) in [
             (Phase::Start, 10.0, 0.2),
@@ -89,17 +96,17 @@ mod tests {
             loaded.boards["test-display"].elements,
             saved.boards["test-display"].elements
         );
-        let Content::Stroke { tool, points, .. } =
-            &loaded.boards["test-display"].elements[0].content
+        let Content::Stroke {
+            tool,
+            points,
+            ..
+        } = &loaded.boards["test-display"].elements[0].content
         else {
             panic!("expected the saved highlighter stroke");
         };
         assert_eq!(*tool, Tool::Highlighter);
         assert_eq!(
-            points
-                .iter()
-                .map(|sample| sample.pressure)
-                .collect::<Vec<_>>(),
+            points.iter().map(|sample| sample.pressure).collect::<Vec<_>>(),
             [0.2, 0.8, 0.5]
         );
         let mut changed = loaded;

@@ -170,7 +170,13 @@ fn screenshot_bounds_clip_to_monitor_and_reject_empty_or_invalid_selections() {
         None
     );
     assert_eq!(
-        capture_region(Point::default(), Point::new(1.0, 1.0), f32::NAN, 1920, 1080),
+        capture_region(
+            Point::default(),
+            Point::new(1.0, 1.0),
+            f32::NAN,
+            1920,
+            1080
+        ),
         None
     );
 }
@@ -179,7 +185,11 @@ fn screenshot_bounds_clip_to_monitor_and_reject_empty_or_invalid_selections() {
 fn eraser_hits_the_visible_edge_of_a_pressure_widened_stroke() {
     let mut thick = stroke(50.0);
     thick.width = 20.0;
-    if let Content::Stroke { points, .. } = &mut thick.content {
+    if let Content::Stroke {
+        points,
+        ..
+    } = &mut thick.content
+    {
         for point in points {
             point.pressure = 1.0;
         }
@@ -187,12 +197,7 @@ fn eraser_hits_the_visible_edge_of_a_pressure_widened_stroke() {
     let mut engine = Engine::default();
     engine.add("screen", thick);
     engine.begin("screen");
-    engine.erase(
-        "screen",
-        Point::new(69.0, 50.0),
-        Point::new(69.0, 50.0),
-        1.0,
-    );
+    engine.erase("screen", Point::new(69.0, 50.0), Point::new(69.0, 50.0), 1.0);
     engine.commit();
     assert!(engine.boards["screen"].elements.is_empty());
 }
@@ -242,54 +247,12 @@ fn eraser_follows_smoothed_pen_outline_and_caps() {
     let straight = vec![(0.0, 0.0), (100.0, 0.0)];
     let corner = vec![(0.0, 0.0), (20.0, 0.0), (20.0, 20.0)];
     for (name, points, from, to, radius, erased) in [
-        (
-            "interior",
-            straight.clone(),
-            (50.0, 1.0),
-            (50.0, 1.0),
-            0.0,
-            true,
-        ),
-        (
-            "end inside",
-            straight.clone(),
-            (50.0, 20.0),
-            (50.0, 1.0),
-            0.0,
-            true,
-        ),
-        (
-            "crossing",
-            straight.clone(),
-            (50.0, -20.0),
-            (50.0, 20.0),
-            0.0,
-            true,
-        ),
-        (
-            "edge tangent",
-            straight.clone(),
-            (50.0, 6.0),
-            (50.0, 6.0),
-            1.0,
-            true,
-        ),
-        (
-            "edge miss",
-            straight.clone(),
-            (50.0, 6.1),
-            (50.0, 6.1),
-            1.0,
-            false,
-        ),
-        (
-            "start cap",
-            straight.clone(),
-            (-4.9, 0.0),
-            (-4.9, 0.0),
-            0.0,
-            true,
-        ),
+        ("interior", straight.clone(), (50.0, 1.0), (50.0, 1.0), 0.0, true),
+        ("end inside", straight.clone(), (50.0, 20.0), (50.0, 1.0), 0.0, true),
+        ("crossing", straight.clone(), (50.0, -20.0), (50.0, 20.0), 0.0, true),
+        ("edge tangent", straight.clone(), (50.0, 6.0), (50.0, 6.0), 1.0, true),
+        ("edge miss", straight.clone(), (50.0, 6.1), (50.0, 6.1), 1.0, false),
+        ("start cap", straight.clone(), (-4.9, 0.0), (-4.9, 0.0), 0.0, true),
         ("end cap", straight, (104.9, 0.0), (104.9, 0.0), 0.0, true),
         (
             "corner interior",
@@ -299,14 +262,7 @@ fn eraser_follows_smoothed_pen_outline_and_caps() {
             0.0,
             true,
         ),
-        (
-            "corner miss",
-            corner,
-            (24.0, -4.0),
-            (24.0, -4.0),
-            0.1,
-            false,
-        ),
+        ("corner miss", corner, (24.0, -4.0), (24.0, -4.0), 0.1, false),
         (
             "singleton",
             vec![(10.0, 10.0)],
@@ -385,17 +341,17 @@ fn eraser_follows_smoothed_pen_outline_and_caps() {
 #[test]
 fn shared_boards_keep_the_existing_saved_drawing_format() {
     let legacy = serde_json::json!({"elements": [stroke(10.0)]});
-    let board: crate::engine::Board = serde_json::from_value(legacy.clone()).unwrap();
+    let board: crate::engine::Board =
+        serde_json::from_value(legacy.clone()).unwrap();
     assert_eq!(serde_json::to_value(board).unwrap(), legacy);
 }
 
 #[test]
 fn eraser_follows_smoothed_ink_instead_of_raw_pointer_corners() {
     for tool in [Tool::Pen, Tool::Highlighter] {
-        for (at, erased) in [
-            (Point::new(10.0, 2.0), true),
-            (Point::new(18.0, 1.0), false),
-        ] {
+        for (at, erased) in
+            [(Point::new(10.0, 2.0), true), (Point::new(18.0, 1.0), false)]
+        {
             let mut element = stroke(0.0);
             element.width = 10.0;
             element.content = Content::Stroke {

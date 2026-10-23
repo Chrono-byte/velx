@@ -31,16 +31,15 @@ impl View {
             && edit.display == display_key
         {
             let at = edit.at;
-            let font_size = self
-                .app
-                .read(cx)
-                .editor
-                .style()
-                .size(Tool::Text)
-                .font_size();
+            let font_size =
+                self.app.read(cx).editor.style().size(Tool::Text).font_size();
             let id: SharedString = format!("ink-text-{}", edit.id).into();
             let state =
-                gpui_elements::editable_text::EditableTextState::use_keyed(id.clone(), window, cx);
+                gpui_elements::editable_text::EditableTextState::use_keyed(
+                    id.clone(),
+                    window,
+                    cx,
+                );
             if self
                 .text_subscription
                 .as_ref()
@@ -51,26 +50,40 @@ impl View {
                 let subscription = cx.subscribe_in(
                     &state,
                     window,
-                    move |_, state, _: &gpui_elements::editable_text::TextChanged, window, cx| {
+                    move |_,
+                          state,
+                          _: &gpui_elements::editable_text::TextChanged,
+                          window,
+                          cx| {
                         let text = state.read(cx).as_str().to_owned();
-                        let font_size = app.read(cx).editor.style().size(Tool::Text).font_size();
+                        let font_size = app
+                            .read(cx)
+                            .editor
+                            .style()
+                            .size(Tool::Text)
+                            .font_size();
                         let bounds = text_bounds(&text, font_size, window);
                         app.update(cx, |app, _| {
                             app.editor.update_text(text, bounds);
                         });
                     },
                 );
-                self.text_subscription = Some((state.entity_id(), subscription));
+                self.text_subscription =
+                    Some((state.entity_id(), subscription));
             }
             root = root.child(
                 div()
                     .absolute()
-                    .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
-                        if event.keystroke.modifiers.control && event.keystroke.key == "enter" {
-                            view.dispatch(cx, Command::Finish(true));
-                            cx.stop_propagation();
-                        }
-                    }))
+                    .on_key_down(cx.listener(
+                        |view, event: &KeyDownEvent, _, cx| {
+                            if event.keystroke.modifiers.control
+                                && event.keystroke.key == "enter"
+                            {
+                                view.dispatch(cx, Command::Finish(true));
+                                cx.stop_propagation();
+                            }
+                        },
+                    ))
                     .left(px(at.x))
                     .top(px(at.y))
                     .w(px(300.))
@@ -84,8 +97,18 @@ impl View {
                             .min_h(px(60.))
                             .w_full(),
                     )
-                    .child(self.button("Save", false, cx, Command::Finish(true)))
-                    .child(self.button("Cancel", false, cx, Command::Finish(false))),
+                    .child(self.button(
+                        "Save",
+                        false,
+                        cx,
+                        Command::Finish(true),
+                    ))
+                    .child(self.button(
+                        "Cancel",
+                        false,
+                        cx,
+                        Command::Finish(false),
+                    )),
             );
         }
         root

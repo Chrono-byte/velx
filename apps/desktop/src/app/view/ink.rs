@@ -6,13 +6,8 @@ impl View {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let Some(mut display) = self
-            .app
-            .read(cx)
-            .displays
-            .iter()
-            .find(|d| d.key == key)
-            .cloned()
+        let Some(mut display) =
+            self.app.read(cx).displays.iter().find(|d| d.key == key).cloned()
         else {
             return div().into_any_element();
         };
@@ -35,30 +30,38 @@ impl View {
                             &down,
                             0,
                             Phase::Start,
-                            Point::new(event.position.x.into(), event.position.y.into()),
+                            Point::new(
+                                event.position.x.into(),
+                                event.position.y.into(),
+                            ),
                             None,
                         )
                     });
                 }),
             )
-            .on_mouse_move(cx.listener(move |view, event: &MouseMoveEvent, _, cx| {
-                if !event.dragging() {
-                    return;
-                }
-                // Pointer motion changes this monitor's draft only. Notify this
-                // view once; waking the app also reconciles and redraws every
-                // other monitor and the toolbar for the same sample.
-                view.app.update(cx, |app, _| {
-                    app.pointer(
-                        &moved,
-                        0,
-                        Phase::Move,
-                        Point::new(event.position.x.into(), event.position.y.into()),
-                        None,
-                    )
-                });
-                cx.notify();
-            }))
+            .on_mouse_move(cx.listener(
+                move |view, event: &MouseMoveEvent, _, cx| {
+                    if !event.dragging() {
+                        return;
+                    }
+                    // Pointer motion changes this monitor's draft only. Notify this
+                    // view once; waking the app also reconciles and redraws every
+                    // other monitor and the toolbar for the same sample.
+                    view.app.update(cx, |app, _| {
+                        app.pointer(
+                            &moved,
+                            0,
+                            Phase::Move,
+                            Point::new(
+                                event.position.x.into(),
+                                event.position.y.into(),
+                            ),
+                            None,
+                        )
+                    });
+                    cx.notify();
+                },
+            ))
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(move |view, event: &MouseUpEvent, _, cx| {
@@ -67,7 +70,10 @@ impl View {
                             &up,
                             0,
                             Phase::End,
-                            Point::new(event.position.x.into(), event.position.y.into()),
+                            Point::new(
+                                event.position.x.into(),
+                                event.position.y.into(),
+                            ),
                             None,
                         )
                     })
@@ -75,19 +81,33 @@ impl View {
             )
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|view, _, _, cx| view.change(cx, |app| app.choose_tool(Tool::Cursor))),
+                cx.listener(|view, _, _, cx| {
+                    view.change(cx, |app| app.choose_tool(Tool::Cursor))
+                }),
             )
-            .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, _, cx| {
-                let delta = event.delta.pixel_delta(px(16.)).y;
-                view.change(cx, |app| {
-                    app.size_delta(if delta > px(0.) { 1 } else { -1 })
-                });
-            }))
+            .on_scroll_wheel(cx.listener(
+                |view, event: &ScrollWheelEvent, _, cx| {
+                    let delta = event.delta.pixel_delta(px(16.)).y;
+                    view.change(cx, |app| {
+                        app.size_delta(if delta > px(0.) {
+                            1
+                        } else {
+                            -1
+                        })
+                    });
+                },
+            ))
             .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
                     view.change(cx, |app| {
                         for display in app.displays.clone() {
-                            app.pointer(&display, 0, Phase::Cancel, Point::new(0., 0.), None);
+                            app.pointer(
+                                &display,
+                                0,
+                                Phase::Cancel,
+                                Point::new(0., 0.),
+                                None,
+                            );
                         }
                         app.finish_input(false);
                         app.choose_tool(Tool::Cursor);
@@ -111,12 +131,12 @@ impl View {
                     |_, _, _| {},
                     move |bounds, _, window, _| match background {
                         Background::Desktop => {}
-                        Background::White => {
-                            window.paint_quad(PaintQuad::new(bounds).background(rgb(0xffffff)))
-                        }
-                        Background::Black => {
-                            window.paint_quad(PaintQuad::new(bounds).background(rgb(0)))
-                        }
+                        Background::White => window.paint_quad(
+                            PaintQuad::new(bounds).background(rgb(0xffffff)),
+                        ),
+                        Background::Black => window.paint_quad(
+                            PaintQuad::new(bounds).background(rgb(0)),
+                        ),
                     },
                 )
                 .absolute()
@@ -153,11 +173,14 @@ impl View {
                     if app.preferences.cursor_halo
                         && let Some(cursor) = app.cursor
                     {
-                        let scale = if app.desktop.as_ref().is_some_and(|d| d.is_wayland()) {
-                            1.
-                        } else {
-                            display.scale
-                        };
+                        let scale =
+                            if app.desktop.as_ref().is_some_and(
+                                crate::platform::Desktop::is_wayland,
+                            ) {
+                                1.
+                            } else {
+                                display.scale
+                            };
                         let at = point(
                             px((cursor.x - display.x as f32) / scale),
                             px((cursor.y - display.y as f32) / scale),
@@ -175,8 +198,14 @@ impl View {
                         && d == &key
                     {
                         let rect = Bounds::new(
-                            point(px(start.x.min(end.x)), px(start.y.min(end.y))),
-                            size(px((end.x - start.x).abs()), px((end.y - start.y).abs())),
+                            point(
+                                px(start.x.min(end.x)),
+                                px(start.y.min(end.y)),
+                            ),
+                            size(
+                                px((end.x - start.x).abs()),
+                                px((end.y - start.y).abs()),
+                            ),
                         );
                         window.paint_quad(
                             PaintQuad::new(rect)
@@ -190,7 +219,6 @@ impl View {
             .absolute()
             .size_full(),
         );
-        self.text_editor(root, &display_key, window, cx)
-            .into_any_element()
+        self.text_editor(root, &display_key, window, cx).into_any_element()
     }
 }

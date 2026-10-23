@@ -1,0 +1,20 @@
+# rustfmt configuration (aligned with tsblitz/torque-rs style)
+
+tab_spaces = 4
+hard_tabs = false
+
+# Line length: 80 characters (kernel style preference)
+max_width = 80
+
+# Unix newlines, no trailing whitespace
+newline_style = "Unix"
+
+# Use spaces for indentation; reduce heuristic reformatting
+use_small_heuristics = "Off"
+
+# Array formatting
+array_width = 80
+attr_fn_like_width = 80
+
+# Force multi-line for if/else by default
+single_line_if_else_max_width = 0

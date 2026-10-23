@@ -37,7 +37,8 @@ impl Hotkeys {
                 Vec::new(),
             ));
         }
-        NativeHotkeys::new(ctx).map(|(keys, errors)| (Self::Native(keys), errors))
+        NativeHotkeys::new(ctx)
+            .map(|(keys, errors)| (Self::Native(keys), errors))
     }
     pub fn drain(&mut self) -> Vec<Action> {
         match self {
@@ -134,7 +135,8 @@ impl NativeHotkeys {
         let mut result = Vec::new();
         while let Ok(event) = self.receiver.try_recv() {
             if event.state == HotKeyState::Pressed
-                && let Some((_, action)) = self.actions.iter().find(|(id, _)| *id == event.id)
+                && let Some((_, action)) =
+                    self.actions.iter().find(|(id, _)| *id == event.id)
             {
                 result.push(*action);
             }
@@ -144,12 +146,10 @@ impl NativeHotkeys {
     pub fn can_restore_toolbar(&self) -> bool {
         let wayland = cfg!(target_os = "linux")
             && (std::env::var_os("WAYLAND_DISPLAY").is_some()
-                || std::env::var("XDG_SESSION_TYPE").is_ok_and(|s| s == "wayland"));
+                || std::env::var("XDG_SESSION_TYPE")
+                    .is_ok_and(|s| s == "wayland"));
         !wayland
-            && self
-                .actions
-                .iter()
-                .any(|(_, action)| *action == Action::Ghost)
+            && self.actions.iter().any(|(_, action)| *action == Action::Ghost)
     }
 }
 
@@ -186,7 +186,10 @@ pub fn bindings() -> Vec<Binding> {
     let mut result: Vec<_> = bindings
         .into_iter()
         .map(|(code, key, action)| Binding {
-            hotkey: HotKey::new((action != Action::Screenshot).then_some(mods), code),
+            hotkey: HotKey::new(
+                (action != Action::Screenshot).then_some(mods),
+                code,
+            ),
             action,
             accelerator: if action == Action::Screenshot {
                 key.into()

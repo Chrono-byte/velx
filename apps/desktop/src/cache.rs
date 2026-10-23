@@ -15,12 +15,14 @@ impl<T> Default for ElementCache<T> {
     }
 }
 impl<T> ElementCache<T> {
-    pub fn get(&mut self, element: &Arc<Element>, create: impl FnOnce(&Element) -> T) -> &T {
+    pub fn get(
+        &mut self,
+        element: &Arc<Element>,
+        create: impl FnOnce(&Element) -> T,
+    ) -> &T {
         let key = Arc::as_ptr(element) as usize;
         if self.entries.get(&key).is_some_and(|(owner, _)| {
-            !owner
-                .upgrade()
-                .is_some_and(|owner| Arc::ptr_eq(&owner, element))
+            !owner.upgrade().is_some_and(|owner| Arc::ptr_eq(&owner, element))
         }) {
             self.entries.remove(&key);
         }
@@ -31,8 +33,7 @@ impl<T> ElementCache<T> {
         &entry.1
     }
     pub fn prune(&mut self) {
-        self.entries
-            .retain(|_, (owner, _)| owner.strong_count() > 0);
+        self.entries.retain(|_, (owner, _)| owner.strong_count() > 0);
     }
 }
 

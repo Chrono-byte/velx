@@ -39,7 +39,10 @@ impl View {
                                             scale: window.scale_factor(),
                                         };
                                         if region.get() != Some(state) {
-                                            crate::platform::input_region(window, &[bounds]);
+                                            crate::platform::input_region(
+                                                window,
+                                                &[bounds],
+                                            );
                                             region.set(Some(state));
                                         }
                                     },

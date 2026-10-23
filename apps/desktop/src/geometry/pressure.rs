@@ -1,11 +1,16 @@
 //! Adapted from perfect_freehand 0.1.1 (MIT); see THIRD_PARTY_NOTICES.md.
 use perfect_freehand::get_stroke_radius;
 use perfect_freehand::types::{StrokeOptions, StrokePoint, TaperType};
-use perfect_freehand::vec::{add, dist2, dpr, lrp, mul, neg, per, prj, rot_around, sub, uni};
+use perfect_freehand::vec::{
+    add, dist2, dpr, lrp, mul, neg, per, prj, rot_around, sub, uni,
+};
 use std::f64::consts::PI;
 const RATE_OF_PRESSURE_CHANGE: f64 = 0.275;
 const FIXED_PI: f64 = PI + 0.0001;
-pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f64; 2]> {
+pub(super) fn outline(
+    points: &[StrokePoint],
+    options: &StrokeOptions,
+) -> Vec<[f64; 2]> {
     let size = options.size.unwrap_or(16.0);
     let smoothing = options.smoothing.unwrap_or(0.5);
     let thinning = options.thinning.unwrap_or(0.5);
@@ -40,15 +45,16 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
     let min_distance = (size * smoothing).powi(2);
     let mut left_pts: Vec<[f64; 2]> = Vec::new();
     let mut right_pts: Vec<[f64; 2]> = Vec::new();
-    let mut prev_pressure = points
-        .iter()
-        .take(10)
-        .fold(points[0].pressure, |acc, curr| {
+    let mut prev_pressure =
+        points.iter().take(10).fold(points[0].pressure, |acc, curr| {
             let mut pressure = curr.pressure;
             if simulate_pressure {
                 let sp = f64::min(1.0, curr.distance / size);
                 let rp = f64::min(1.0, 1.0 - sp);
-                pressure = f64::min(1.0, acc + (rp - acc) * (sp * RATE_OF_PRESSURE_CHANGE));
+                pressure = f64::min(
+                    1.0,
+                    acc + (rp - acc) * (sp * RATE_OF_PRESSURE_CHANGE),
+                );
             }
             (acc + pressure) / 2.0
         });
@@ -80,10 +86,12 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
                 let rp = f64::min(1.0, 1.0 - sp);
                 pressure = f64::min(
                     1.0,
-                    prev_pressure + (rp - prev_pressure) * (sp * RATE_OF_PRESSURE_CHANGE),
+                    prev_pressure
+                        + (rp - prev_pressure) * (sp * RATE_OF_PRESSURE_CHANGE),
                 );
             }
-            radius = get_stroke_radius(size, thinning, pressure, Some(easing_fn));
+            radius =
+                get_stroke_radius(size, thinning, pressure, Some(easing_fn));
         } else {
             radius = size / 2.0;
         }
@@ -112,7 +120,8 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
             1.0
         };
         let prev_dpr = dpr(vector, prev_vector);
-        let is_point_sharp_corner = prev_dpr < 0.0 && !is_prev_point_sharp_corner;
+        let is_point_sharp_corner =
+            prev_dpr < 0.0 && !is_prev_point_sharp_corner;
         let is_next_point_sharp_corner = next_dpr < 0.0;
         if is_point_sharp_corner || is_next_point_sharp_corner {
             let offset = mul(per(prev_vector), radius);
@@ -169,7 +178,11 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
             let mut dot_pts: Vec<[f64; 2]> = Vec::new();
             for i in 1..=13 {
                 let t = i as f64 / 13.0;
-                dot_pts.push(rot_around(start, first_point, FIXED_PI * 2.0 * t));
+                dot_pts.push(rot_around(
+                    start,
+                    first_point,
+                    FIXED_PI * 2.0 * t,
+                ));
             }
             return dot_pts;
         }

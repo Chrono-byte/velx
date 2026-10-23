@@ -16,7 +16,8 @@ pub struct X11Desktop {
 impl X11Desktop {
     pub fn new() -> Result<Self, String> {
         use x11rb::{connection::Connection, protocol::xproto::ConnectionExt};
-        let (connection, screen) = x11rb::connect(None).map_err(|e| e.to_string())?;
+        let (connection, screen) =
+            x11rb::connect(None).map_err(|e| e.to_string())?;
         let root = connection.setup().roots[screen].root;
         let name_atom = connection
             .intern_atom(false, b"_NET_WM_NAME")
@@ -47,20 +48,15 @@ impl X11Desktop {
     }
     pub fn cursor(&self) -> Option<Point> {
         use x11rb::protocol::xproto::ConnectionExt;
-        let p = self
-            .connection
-            .query_pointer(self.root)
-            .ok()?
-            .reply()
-            .ok()?;
+        let p = self.connection.query_pointer(self.root).ok()?.reply().ok()?;
         Some(Point::new(p.root_x as f32, p.root_y as f32))
     }
     pub fn maintain(&mut self, frame: &gpui::Window, displays: &[Display]) {
         use x11rb::{
             connection::Connection,
             protocol::xproto::{
-                AtomEnum, ClientMessageEvent, ConfigureWindowAux, ConnectionExt, EventMask,
-                StackMode,
+                AtomEnum, ClientMessageEvent, ConfigureWindowAux,
+                ConnectionExt, EventMask, StackMode,
             },
         };
         // X11 positions and extents are physical pixels, including negative monitor origins.
@@ -97,7 +93,8 @@ impl X11Desktop {
                         .y(d.y)
                         .width(d.width)
                         .height(d.height);
-                    if let Ok(cookie) = self.connection.configure_window(window, &values)
+                    if let Ok(cookie) =
+                        self.connection.configure_window(window, &values)
                         && cookie.check().is_ok()
                     {
                         self.positioned.insert(window);
@@ -123,12 +120,14 @@ impl X11Desktop {
                 let _ = self.connection.send_event(
                     false,
                     self.root,
-                    EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                    EventMask::SUBSTRUCTURE_REDIRECT
+                        | EventMask::SUBSTRUCTURE_NOTIFY,
                     request,
                 );
-                let _ = self
-                    .connection
-                    .configure_window(id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE));
+                let _ = self.connection.configure_window(
+                    id,
+                    &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+                );
             }
         }
         let _ = self.connection.flush();

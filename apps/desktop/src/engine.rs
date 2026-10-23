@@ -1,7 +1,8 @@
 use crate::{
     cache::ElementCache,
     geometry::{
-        EXCALIDRAW_PRESSURE_WIDTH_RATIO, PenGeometry, paths, segment_distance, stroke_geometry,
+        EXCALIDRAW_PRESSURE_WIDTH_RATIO, PenGeometry, paths, segment_distance,
+        stroke_geometry,
     },
     model::{Content, Element, Point},
 };
@@ -71,11 +72,18 @@ impl Engine {
         self.commit();
     }
     /// Whole-stroke erasure, swept between samples so quick motion cannot skip ink.
-    pub fn erase(&mut self, display: &str, from: Point, to: Point, radius: f32) {
+    pub fn erase(
+        &mut self,
+        display: &str,
+        from: Point,
+        to: Point,
+        radius: f32,
+    ) {
         if let Some(board) = self.boards.get_mut(display) {
             board.elements.retain(|element| {
                 let geometry = self.geometry.get(element, HitGeometry::new);
-                !geometry.overlaps(from, to, radius) || !hit(element, geometry, from, to, radius)
+                !geometry.overlaps(from, to, radius)
+                    || !hit(element, geometry, from, to, radius)
             });
         }
     }
@@ -104,8 +112,7 @@ impl Engine {
         self.commit();
         if let Some(edits) = self.undo.pop_back() {
             for edit in &edits {
-                self.boards
-                    .insert(edit.display.clone(), edit.before.clone());
+                self.boards.insert(edit.display.clone(), edit.before.clone());
             }
             self.redo.push(edits);
         }
@@ -169,7 +176,11 @@ impl HitGeometry {
                     include(sample.point, radius);
                 }
             }
-            Content::Stroke { tool, points, .. } => {
+            Content::Stroke {
+                tool,
+                points,
+                ..
+            } => {
                 geometry.paths = paths(*tool, points, element.width);
                 for path in &geometry.paths {
                     for point in path {
@@ -177,7 +188,11 @@ impl HitGeometry {
                     }
                 }
             }
-            Content::Text { at, bounds, .. } => {
+            Content::Text {
+                at,
+                bounds,
+                ..
+            } => {
                 include(*at, 0.0);
                 include(Point::new(at.x + bounds.x, at.y + bounds.y), 0.0);
             }
@@ -194,10 +209,17 @@ impl HitGeometry {
     }
 }
 
-fn hit(element: &Element, geometry: &HitGeometry, from: Point, to: Point, radius: f32) -> bool {
+fn hit(
+    element: &Element,
+    geometry: &HitGeometry,
+    from: Point,
+    to: Point,
+    radius: f32,
+) -> bool {
     match &element.content {
         Content::Stroke {
-            tool: tool @ (crate::model::Tool::Pen | crate::model::Tool::Highlighter),
+            tool:
+                tool @ (crate::model::Tool::Pen | crate::model::Tool::Highlighter),
             points,
             ink,
         } => geometry
@@ -211,15 +233,24 @@ fn hit(element: &Element, geometry: &HitGeometry, from: Point, to: Point, radius
                 )
             })
             .intersects_sweep(from, to, radius),
-        Content::Stroke { .. } => geometry.paths.iter().any(|path| {
+        Content::Stroke {
+            ..
+        } => geometry.paths.iter().any(|path| {
             if path.len() == 1 {
-                segment_distance(from, to, path[0], path[0]) <= radius + element.width / 2.0
+                segment_distance(from, to, path[0], path[0])
+                    <= radius + element.width / 2.0
             } else {
-                path.windows(2)
-                    .any(|p| segment_distance(from, to, p[0], p[1]) <= radius + element.width / 2.0)
+                path.windows(2).any(|p| {
+                    segment_distance(from, to, p[0], p[1])
+                        <= radius + element.width / 2.0
+                })
             }
         }),
-        Content::Text { at, bounds, .. } => {
+        Content::Text {
+            at,
+            bounds,
+            ..
+        } => {
             let width = bounds.x;
             let height = bounds.y;
             let corners = [
@@ -230,7 +261,10 @@ fn hit(element: &Element, geometry: &HitGeometry, from: Point, to: Point, radius
                 *at,
             ];
             let inside = |p: Point| {
-                p.x >= at.x && p.x <= at.x + width && p.y >= at.y && p.y <= at.y + height
+                p.x >= at.x
+                    && p.x <= at.x + width
+                    && p.y >= at.y
+                    && p.y <= at.y + height
             };
             inside(from)
                 || inside(to)
@@ -273,12 +307,7 @@ mod memory_tests {
             3.0,
         );
         assert!(
-            engine
-                .geometry
-                .get(&ink, HitGeometry::new)
-                .pen
-                .get()
-                .is_none()
+            engine.geometry.get(&ink, HitGeometry::new).pen.get().is_none()
         );
         engine.erase(
             "screen",
@@ -325,7 +354,12 @@ mod memory_tests {
                         ink: None,
                         tool: Tool::Pen,
                         points: (0..512)
-                            .map(|p| Sample::new(Point::new(p as f32, i as f32), None))
+                            .map(|p| {
+                                Sample::new(
+                                    Point::new(p as f32, i as f32),
+                                    None,
+                                )
+                            })
                             .collect(),
                     },
                     color: [255, 0, 0],
@@ -338,7 +372,11 @@ mod memory_tests {
         let mut allocations = HashMap::new();
         let mut inspect = |board: &Board| {
             for element in &board.elements {
-                if let Content::Stroke { points, .. } = &element.content {
+                if let Content::Stroke {
+                    points,
+                    ..
+                } = &element.content
+                {
                     allocations.insert(
                         points.as_ptr() as usize,
                         points.capacity() * std::mem::size_of::<Sample>(),
@@ -357,7 +395,9 @@ mod memory_tests {
         }
         let retained: usize = allocations.values().sum();
         let document_bytes = 64 * 512 * std::mem::size_of::<Sample>();
-        println!("Retained {retained} sample bytes for {document_bytes} bytes of ink");
+        println!(
+            "Retained {retained} sample bytes for {document_bytes} bytes of ink"
+        );
         assert!(
             retained <= document_bytes * 2,
             "Undo retained {retained} bytes of point buffers for a {document_bytes}-byte drawing"
