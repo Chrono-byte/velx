@@ -164,7 +164,7 @@ cargo run --release --locked --example profile_drawing
 
 ### Wayland integration tests
 
-Install GNOME Shell 50, Python GObject/GTK4/Pycairo/Pillow, and D-Bus tools. Run the Cargo tests above first to produce the executable. These tests use a private headless GNOME session with XWayland disabled and leave your desktop alone:
+Install GNOME Shell 50, Bun, GObject introspection for GTK4, Pycairo/Pillow, and D-Bus tools. Run the Cargo tests above first to produce the executable. These tests use a private headless GNOME session with XWayland disabled and leave your desktop alone:
 
 ```sh
 python3 scripts/test-native-wayland.py
@@ -178,7 +178,7 @@ Tests cover drawing, window placement, click-through, shortcuts, screenshots, an
 Run the native integration test on a private X server with Xvfb, Openbox, and xcompmgr installed. The second command exercises your current X11/XWayland desktop and restores pointer position and focus afterward.
 
 ```sh
-python3 scripts/test-headless-x11.py
+bun scripts/test-headless-x11.ts
 # Requires Xvfb, Openbox, and xcompmgr.
 # To exercise an existing X11 session instead:
 cargo test --test native_x11 -- --ignored --nocapture

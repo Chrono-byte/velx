@@ -13,7 +13,7 @@ https://distribution.epicpen.com/win/x64/stable/standalone?client=webInstaller&c
 
 ```
 
-The standalone installer is Inno Setup 7.0.0.3. It was extracted without execution using the `inno` Rust crate, including the crate's decompression/checksum verification. The resulting executable is a .NET single-file bundle v6 containing 488 files. `scripts/unbundle.py` recovers these using Microsoft's bundle format:
+The standalone installer is Inno Setup 7.0.0.3. It was extracted without execution using the `inno` Rust crate, including the crate's decompression/checksum verification. The resulting executable is a .NET single-file bundle v6 containing 488 files. `scripts/unbundle.ts` recovers these using Microsoft's bundle format:
 
 - [https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs)
 - [https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/FileEntry.cs](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/FileEntry.cs)
@@ -74,7 +74,7 @@ The live official download URL can change. Verify the hashes in the manifest bef
 
 ```sh
 cargo run --manifest-path scripts/extract/Cargo.toml -- reference/EpicPenStandalone.exe reference/extracted
-python3 scripts/unbundle.py 'reference/extracted/{app}/EpicPen.exe' reference/assemblies
+bun scripts/unbundle.ts 'reference/extracted/{app}/EpicPen.exe' reference/assemblies
 
 dotnet tool install ilspycmd --tool-path .tools --version 11.1.0.9782
 .tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-app reference/assemblies/epicpen.dll
