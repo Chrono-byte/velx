@@ -1,6 +1,8 @@
 use super::{App, Surface, View, toolbar};
 use crate::model::Tool;
-use crate::platform::{Desktop, Display, WindowPolicy};
+use crate::platform::{
+    Desktop, Display, Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace,
+};
 #[cfg(target_os = "linux")]
 use gpui::LinuxWindowBackground;
 #[cfg(target_os = "windows")]
@@ -108,7 +110,15 @@ impl Windows {
                     app,
                     Surface::Ink(display.key.clone()),
                     bounds,
-                    WindowPolicy::monitor_overlay(window_token(), display.id),
+                    window_token(),
+                    bounds,
+                    WindowPolicySpec {
+                        role: WindowRole::MonitorOverlay,
+                        placement: Placement::MonitorBounds,
+                        monitor: Some(display.id),
+                        anchor: None,
+                        offset_y: None,
+                    },
                 );
                 self.overlays
                     .insert(display.key.clone(), (display.clone(), handle));
@@ -242,11 +252,23 @@ fn open_surface(
     cx: &mut gpui::App,
     app: &Entity<App>,
     surface: Surface,
+    token: String,
     bounds: Bounds<Pixels>,
-    policy: WindowPolicy,
+    spec: WindowPolicySpec,
 ) -> (WindowHandle<View>, String) {
     let app = app.clone();
-    let token = policy.token.clone();
+    let monitor = spec.monitor;
+    let policy = WindowPolicy {
+        token: token.clone(),
+        role: spec.role,
+        placement: spec.placement,
+        monitor: spec.monitor,
+        anchor: spec.anchor,
+        offset_y: spec.offset_y,
+        stacking: Stacking::Above,
+        workspace: Workspace::All,
+        tasklist: Tasklist::Hidden,
+    };
     #[cfg(target_os = "linux")]
     app.update(cx, |app, _| {
         if let Some(desktop) = &mut app.desktop {
@@ -274,8 +296,7 @@ fn open_surface(
     let display_id = layer_shell
         .then(|| {
             let state = app.read(cx);
-            let display = policy
-                .monitor
+            let display = monitor
                 .and_then(|id| state.displays.iter().find(|d| d.id == id))
                 .or_else(|| state.displays.iter().find(|d| d.primary));
             display.map(|d| gpui::DisplayId::new(d.id as u64))
@@ -376,8 +397,15 @@ fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, S
         cx,
         app,
         Surface::Toolbar,
+        window_token(),
         Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
-        WindowPolicy::toolbar(window_token()),
+        WindowPolicySpec {
+            role: WindowRole::Toolbar,
+            placement: Placement::PrimaryToolbar,
+            monitor: None,
+            anchor: None,
+            offset_y: None,
+        },
     )
 }
 
@@ -392,10 +420,25 @@ fn open_panel(
         cx,
         app,
         Surface::Panel(display.key.clone()),
+        window_token(),
         bounds,
-        WindowPolicy::panel(window_token(), display.id, toolbar.to_owned()),
+        WindowPolicySpec {
+            role: WindowRole::Panel,
+            placement: Placement::ToolbarAdjacent,
+            monitor: Some(display.id),
+            anchor: Some(toolbar.to_owned()),
+            offset_y: Some(display.id as i32),
+        },
     )
     .0
+}
+
+struct WindowPolicySpec {
+    role: WindowRole,
+    placement: Placement,
+    monitor: Option<u32>,
+    anchor: Option<String>,
+    offset_y: Option<i32>,
 }
 
 #[cfg(target_os = "linux")]
