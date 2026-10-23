@@ -1,8 +1,6 @@
 use super::{App, Surface, View, toolbar};
 use crate::model::Tool;
-use crate::platform::{
-    Desktop, Display, Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace,
-};
+use crate::platform::{Desktop, Display, WindowPolicy};
 #[cfg(target_os = "linux")]
 use gpui::LinuxWindowBackground;
 #[cfg(target_os = "windows")]
@@ -46,20 +44,7 @@ impl Windows {
             };
             display.map(|display| {
                 let screen = display.logical_bounds(true);
-                let (handle, _) = open_surface(
-                    cx,
-                    app,
-                    Surface::Panel(display.key.clone()),
-                    window_token(),
-                    screen,
-                    WindowPolicySpec {
-                        role: WindowRole::Panel,
-                        placement: Placement::ToolbarAdjacent,
-                        monitor: Some(display.id),
-                        anchor: Some(toolbar_token.clone()),
-                        offset_y: Some(display.id as i32),
-                    },
-                );
+                let handle = open_panel(cx, app, &display, &toolbar_token, screen);
                 (display, handle)
             })
         } else {
@@ -117,29 +102,13 @@ impl Windows {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
             }
             if !self.overlays.contains_key(&display.key) {
-                let bounds = Bounds::new(
-                    point(
-                        px(display.x as f32 / display.scale),
-                        px(display.y as f32 / display.scale),
-                    ),
-                    size(
-                        px(display.width as f32 / display.scale),
-                        px(display.height as f32 / display.scale),
-                    ),
-                );
+                let bounds = display.logical_bounds(false);
                 let (handle, _) = open_surface(
                     cx,
                     app,
                     Surface::Ink(display.key.clone()),
-                    window_token(),
                     bounds,
-                    WindowPolicySpec {
-                        role: WindowRole::MonitorOverlay,
-                        placement: Placement::MonitorBounds,
-                        monitor: Some(display.id),
-                        anchor: None,
-                        offset_y: None,
-                    },
+                    WindowPolicy::monitor_overlay(window_token(), display.id),
                 );
                 self.overlays
                     .insert(display.key.clone(), (display.clone(), handle));
@@ -241,20 +210,7 @@ impl Windows {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
             }
             if self.panel_window.is_none() {
-                let (handle, _) = open_surface(
-                    cx,
-                    app,
-                    Surface::Panel(display.key.clone()),
-                    window_token(),
-                    screen,
-                    WindowPolicySpec {
-                        role: WindowRole::Panel,
-                        placement: Placement::ToolbarAdjacent,
-                        monitor: Some(display.id),
-                        anchor: Some(self.toolbar_token.clone()),
-                        offset_y: Some(display.id as i32),
-                    },
-                );
+                let handle = open_panel(cx, app, &display, &self.toolbar_token, screen);
                 self.panel_window = Some((display.clone(), handle));
             }
             if !wayland && let Some((_, handle)) = &self.panel_window {
@@ -286,22 +242,11 @@ fn open_surface(
     cx: &mut gpui::App,
     app: &Entity<App>,
     surface: Surface,
-    token: String,
     bounds: Bounds<Pixels>,
-    spec: WindowPolicySpec,
+    policy: WindowPolicy,
 ) -> (WindowHandle<View>, String) {
     let app = app.clone();
-    let policy = WindowPolicy {
-        token: token.clone(),
-        role: spec.role,
-        placement: spec.placement,
-        monitor: spec.monitor,
-        anchor: spec.anchor,
-        offset_y: spec.offset_y,
-        stacking: Stacking::Above,
-        workspace: Workspace::All,
-        tasklist: Tasklist::Hidden,
-    };
+    let token = policy.token.clone();
     #[cfg(target_os = "linux")]
     app.update(cx, |app, _| {
         if let Some(desktop) = &mut app.desktop {
@@ -329,7 +274,7 @@ fn open_surface(
     let display_id = layer_shell
         .then(|| {
             let state = app.read(cx);
-            let display = spec
+            let display = policy
                 .monitor
                 .and_then(|id| state.displays.iter().find(|d| d.id == id))
                 .or_else(|| state.displays.iter().find(|d| d.primary));
@@ -431,16 +376,26 @@ fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, S
         cx,
         app,
         Surface::Toolbar,
-        window_token(),
         Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
-        WindowPolicySpec {
-            role: WindowRole::Toolbar,
-            placement: Placement::PrimaryToolbar,
-            monitor: None,
-            anchor: None,
-            offset_y: None,
-        },
+        WindowPolicy::toolbar(window_token()),
     )
+}
+
+fn open_panel(
+    cx: &mut gpui::App,
+    app: &Entity<App>,
+    display: &Display,
+    toolbar: &str,
+    bounds: Bounds<Pixels>,
+) -> WindowHandle<View> {
+    open_surface(
+        cx,
+        app,
+        Surface::Panel(display.key.clone()),
+        bounds,
+        WindowPolicy::panel(window_token(), display.id, toolbar.to_owned()),
+    )
+    .0
 }
 
 #[cfg(target_os = "linux")]
@@ -465,14 +420,6 @@ fn layer_window_kind(surface: &Surface) -> WindowKind {
         keyboard_interactivity: KeyboardInteractivity::OnDemand,
         ..Default::default()
     })
-}
-
-struct WindowPolicySpec {
-    role: WindowRole,
-    placement: Placement,
-    monitor: Option<u32>,
-    anchor: Option<String>,
-    offset_y: Option<i32>,
 }
 
 fn window_token() -> String {

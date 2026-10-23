@@ -419,17 +419,10 @@ mod tests {
 
     #[test]
     fn window_policy_uses_generic_roles_and_snake_case_wire_values() {
-        let policy = WindowPolicy {
-            token: "epw-0123456789abcdef0123456789abcdef".into(),
-            role: WindowRole::MonitorOverlay,
-            placement: crate::platform::Placement::MonitorBounds,
-            monitor: Some(2),
-            anchor: None,
-            offset_y: None,
-            stacking: crate::platform::Stacking::Above,
-            workspace: crate::platform::Workspace::All,
-            tasklist: crate::platform::Tasklist::Hidden,
-        };
+        let policy = WindowPolicy::monitor_overlay(
+            "epw-0123456789abcdef0123456789abcdef".into(),
+            2,
+        );
         let value = serde_json::to_value(&policy).unwrap();
         assert_eq!(value["role"], "monitor_overlay");
         assert_eq!(value["placement"], "monitor_bounds");

@@ -10,7 +10,7 @@ mod x11;
 #[cfg(target_os = "linux")]
 pub use input::move_panel;
 pub use input::{input_region, prepare_window};
-pub use policy::{Placement, Stacking, Tasklist, WindowPolicy, WindowRole, Workspace};
+pub use policy::{WindowPolicy, WindowRole};
 #[cfg(target_os = "windows")]
 pub use windows::Desktop;
 #[cfg(target_os = "linux")]

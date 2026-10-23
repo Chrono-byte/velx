@@ -11,6 +11,14 @@ const RESERVED_FOLDERS = new Set(["api", "admin", "user", "dashboard", "favicon.
 type LinkDoc = Doc<"links">;
 type LinkClaimDoc = Doc<"linkPathClaims">;
 type DbCtx = QueryCtx | MutationCtx;
+type UpsertLinkArgs = {
+  folders: string[];
+  slug: string;
+  destinationUrl: string;
+  enabled?: boolean;
+  statusCode?: 307 | 308;
+  expiresAt?: number;
+};
 
 function normalizeSegment(value: string): string {
   return value.trim().toLowerCase();
@@ -151,6 +159,75 @@ async function removePathClaimIfOwned(
   }
 }
 
+async function upsertLink(
+  ctx: MutationCtx,
+  userId: string,
+  args: UpsertLinkArgs,
+  allowAnyOwner: boolean,
+) {
+  const now = Date.now();
+  const folders = normalizeFolders(args.folders);
+  const slug = normalizeSegment(args.slug);
+  const folderPath = folders.join("/");
+  const firstFolder = folders[0];
+
+  if (!folderPath || !firstFolder) {
+    throw new Error("folders must contain at least one segment");
+  }
+  for (const folder of folders) assertValidSegment("folder", folder);
+  assertValidSegment("slug", slug);
+  if (RESERVED_FOLDERS.has(firstFolder)) throw new Error("folder is reserved");
+
+  const destinationUrl = assertHttpUrl(args.destinationUrl);
+  const statusCode = args.statusCode ?? 307;
+  const enabled = args.enabled ?? true;
+  const expiresAt = assertValidExpiresAt(args.expiresAt, now);
+  const { canonical: existing, all: allExisting } = await findCanonicalLinkByPath(
+    ctx,
+    folderPath,
+    slug,
+  );
+
+  if (existing && !allowAnyOwner && existing.ownerUserId !== userId) {
+    throw new Error("link path already claimed");
+  }
+
+  const patchData = {
+    folders,
+    folderPath,
+    destinationUrl,
+    enabled,
+    statusCode,
+    expiresAt,
+    updatedAt: now,
+  };
+  const ownerUserId = existing ? existing.ownerUserId : userId;
+
+  if (existing) {
+    await cleanupDuplicateLinks(ctx, existing, allExisting);
+    await ctx.db.patch(existing._id, {
+      ...patchData,
+      ...(!allowAnyOwner ? { ownerUserId } : {}),
+    });
+    await reconcilePathClaim(ctx, {
+      folderPath,
+      slug,
+      ownerUserId,
+      linkId: existing._id,
+    });
+    return existing._id;
+  }
+
+  const createdId = await ctx.db.insert("links", {
+    ...patchData,
+    ownerUserId: userId,
+    slug,
+    createdAt: now,
+  });
+  await reconcilePathClaim(ctx, { folderPath, slug, ownerUserId: userId, linkId: createdId });
+  return createdId;
+}
+
 export const resolve = query({
   args: {
     folders: v.array(v.string()),
@@ -241,72 +318,7 @@ export const upsert = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireAdminUserId(ctx);
-    const now = Date.now();
-    const folders = normalizeFolders(args.folders);
-    const slug = normalizeSegment(args.slug);
-    const folderPath = folders.join("/");
-    const firstFolder = folders[0];
-
-    if (!folderPath) {
-      throw new Error("folders must contain at least one segment");
-    }
-    if (!firstFolder) {
-      throw new Error("folders must contain at least one segment");
-    }
-    for (const folder of folders) {
-      assertValidSegment("folder", folder);
-    }
-    assertValidSegment("slug", slug);
-    if (RESERVED_FOLDERS.has(firstFolder)) {
-      throw new Error("folder is reserved");
-    }
-
-    const destinationUrl = assertHttpUrl(args.destinationUrl);
-    const statusCode = args.statusCode ?? 307;
-    const enabled = args.enabled ?? true;
-
-    const expiresAt = assertValidExpiresAt(args.expiresAt, now);
-    const { canonical: existing, all: allExisting } = await findCanonicalLinkByPath(
-      ctx,
-      folderPath,
-      slug,
-    );
-
-    const patchData = {
-      folders,
-      folderPath,
-      destinationUrl,
-      enabled,
-      statusCode,
-      expiresAt,
-      updatedAt: now,
-    };
-
-    if (existing) {
-      await cleanupDuplicateLinks(ctx, existing, allExisting);
-      await ctx.db.patch(existing._id, patchData);
-      await reconcilePathClaim(ctx, {
-        folderPath,
-        slug,
-        ownerUserId: existing.ownerUserId,
-        linkId: existing._id,
-      });
-      return existing._id;
-    }
-
-    const createdId = await ctx.db.insert("links", {
-      ...patchData,
-      ownerUserId: userId,
-      slug,
-      createdAt: now,
-    });
-    await reconcilePathClaim(ctx, {
-      folderPath,
-      slug,
-      ownerUserId: userId,
-      linkId: createdId,
-    });
-    return createdId;
+    return await upsertLink(ctx, userId, args, true);
   },
 });
 
@@ -383,77 +395,7 @@ export const upsertMine = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-
-    const now = Date.now();
-    const folders = normalizeFolders(args.folders);
-    const slug = normalizeSegment(args.slug);
-    const folderPath = folders.join("/");
-    const firstFolder = folders[0];
-
-    if (!folderPath) {
-      throw new Error("folders must contain at least one segment");
-    }
-    if (!firstFolder) {
-      throw new Error("folders must contain at least one segment");
-    }
-    for (const folder of folders) {
-      assertValidSegment("folder", folder);
-    }
-    assertValidSegment("slug", slug);
-    if (RESERVED_FOLDERS.has(firstFolder)) {
-      throw new Error("folder is reserved");
-    }
-
-    const destinationUrl = assertHttpUrl(args.destinationUrl);
-    const statusCode = args.statusCode ?? 307;
-    const enabled = args.enabled ?? true;
-
-    const expiresAt = assertValidExpiresAt(args.expiresAt, now);
-    const { canonical: existing, all: allExisting } = await findCanonicalLinkByPath(
-      ctx,
-      folderPath,
-      slug,
-    );
-
-    if (existing && existing.ownerUserId !== userId) {
-      throw new Error("link path already claimed");
-    }
-
-    const patchData = {
-      ownerUserId: userId,
-      folders,
-      folderPath,
-      destinationUrl,
-      enabled,
-      statusCode,
-      expiresAt,
-      updatedAt: now,
-    };
-
-    if (existing) {
-      await cleanupDuplicateLinks(ctx, existing, allExisting);
-      await ctx.db.patch(existing._id, patchData);
-      await reconcilePathClaim(ctx, {
-        folderPath,
-        slug,
-        ownerUserId: userId,
-        linkId: existing._id,
-      });
-      return existing._id;
-    }
-
-    const createdId = await ctx.db.insert("links", {
-      ...patchData,
-      slug,
-      createdAt: now,
-    });
-    await reconcilePathClaim(ctx, {
-      folderPath,
-      slug,
-      ownerUserId: userId,
-      linkId: createdId,
-    });
-    return createdId;
+    return await upsertLink(ctx, userId, args, false);
   },
 });
 

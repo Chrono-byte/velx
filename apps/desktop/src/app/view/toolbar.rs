@@ -93,6 +93,24 @@ impl State {
     }
 }
 impl View {
+    fn focus_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if event.keystroke.key == "escape" {
+            self.dispatch(cx, Command::Dismiss);
+            cx.stop_propagation();
+        } else if event.keystroke.key == "tab" {
+            if event.keystroke.modifiers.shift {
+                window.focus_prev(cx);
+            } else {
+                window.focus_next(cx);
+            }
+            cx.stop_propagation();
+        }
+    }
     pub(in crate::app) fn button(
         &self,
         label: impl Into<SharedString>,
@@ -176,19 +194,7 @@ impl View {
         let mut row = div()
             .id("toolbar")
             .tab_group()
-            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
-                if event.keystroke.key == "escape" {
-                    view.dispatch(cx, Command::Dismiss);
-                    cx.stop_propagation();
-                } else if event.keystroke.key == "tab" {
-                    if event.keystroke.modifiers.shift {
-                        window.focus_prev(cx);
-                    } else {
-                        window.focus_next(cx);
-                    }
-                    cx.stop_propagation();
-                }
-            }))
+            .on_key_down(cx.listener(Self::focus_key_down))
             .flex()
             .items_center()
             .w(bar_width)
@@ -227,49 +233,47 @@ impl View {
                 Command::CollapseToolbar,
             ));
         if !collapsed {
-            row = row
-                .child(self.icon_button(
+            for (icon, label, selected, command) in [
+                (
                     "mouse-pointer-2",
                     "Pointer",
                     tool == Tool::Cursor,
-                    cx,
                     Command::Action(Action::Tool(Tool::Cursor)),
-                ))
-                .child(self.icon_button(
+                ),
+                (
                     "pencil",
                     "Pen",
                     tool == Tool::Pen,
-                    cx,
                     Command::Action(Action::Tool(Tool::Pen)),
-                ))
-                .child(self.icon_button(
+                ),
+                (
                     "highlighter",
                     "Highlighter",
                     tool == Tool::Highlighter,
-                    cx,
                     Command::Action(Action::Tool(Tool::Highlighter)),
-                ))
-                .child(self.icon_button(
+                ),
+                (
                     "shapes",
                     "Shapes and text",
                     tool.is_shape() || tool == Tool::Text,
-                    cx,
                     Command::ShapePanel(shape),
-                ))
-                .child(self.icon_button(
+                ),
+                (
                     "eraser",
                     "Eraser",
                     tool == Tool::Eraser,
-                    cx,
                     Command::Action(Action::Tool(Tool::Eraser)),
-                ))
-                .child(self.icon_button(
+                ),
+                (
                     "circle-dot",
                     "Stroke size",
                     false,
-                    cx,
                     Command::TogglePanel(Panel::Size),
-                ))
+                ),
+            ] {
+                row = row.child(self.icon_button(icon, label, selected, cx, command));
+            }
+            row = row
                 .child(
                     self.icon_button(
                         "palette",
@@ -301,21 +305,17 @@ impl View {
                             cx,
                             Command::Action(Action::Undo),
                         )),
-                )
-                .child(self.icon_button(
+                );
+            for (icon, label, command) in [
+                (
                     "camera",
                     "Capture region",
-                    false,
-                    cx,
                     Command::Action(Action::Screenshot),
-                ))
-                .child(self.icon_button(
-                    "ellipsis",
-                    "More tools",
-                    false,
-                    cx,
-                    Command::TogglePanel(Panel::Menu),
-                ));
+                ),
+                ("ellipsis", "More tools", Command::TogglePanel(Panel::Menu)),
+            ] {
+                row = row.child(self.icon_button(icon, label, false, cx, command));
+            }
         }
         row
     }
@@ -340,19 +340,7 @@ impl View {
         let mut root = div()
             .id("panel")
             .tab_group()
-            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
-                if event.keystroke.key == "escape" {
-                    view.dispatch(cx, Command::Dismiss);
-                    cx.stop_propagation();
-                } else if event.keystroke.key == "tab" {
-                    if event.keystroke.modifiers.shift {
-                        window.focus_prev(cx);
-                    } else {
-                        window.focus_next(cx);
-                    }
-                    cx.stop_propagation();
-                }
-            }))
+            .on_key_down(cx.listener(Self::focus_key_down))
             .w_full()
             .min_h_full()
             .p_3()
@@ -457,29 +445,20 @@ impl View {
                 }
             }
             Panel::Menu => {
-                for label in [
-                    "Show / hide marks",
-                    "Fade timing…",
-                    "Background…",
-                    "Clear marks",
-                    "Redo",
-                    "Highlight cursor",
-                    "Hide toolbar",
+                for (label, selected, command) in [
+                    (
+                        "Show / hide marks",
+                        false,
+                        Command::MenuAction(Action::Visibility),
+                    ),
+                    ("Fade timing…", false, Command::OpenPanel(Panel::Fade)),
+                    ("Background…", false, Command::OpenPanel(Panel::Board)),
+                    ("Clear marks", false, Command::MenuAction(Action::Clear)),
+                    ("Redo", false, Command::MenuRedo),
+                    ("Highlight cursor", halo, Command::ToggleHalo),
+                    ("Hide toolbar", false, Command::MenuAction(Action::Ghost)),
                 ] {
-                    root = root.child(self.button(
-                        label,
-                        label == "Highlight cursor" && halo,
-                        cx,
-                        match label {
-                            "Show / hide marks" => Command::MenuAction(Action::Visibility),
-                            "Fade timing…" => Command::OpenPanel(Panel::Fade),
-                            "Background…" => Command::OpenPanel(Panel::Board),
-                            "Clear marks" => Command::MenuAction(Action::Clear),
-                            "Redo" => Command::MenuRedo,
-                            "Highlight cursor" => Command::ToggleHalo,
-                            _ => Command::MenuAction(Action::Ghost),
-                        },
-                    ));
+                    root = root.child(self.button(label, selected, cx, command));
                 }
                 root = root.child(
                     div()

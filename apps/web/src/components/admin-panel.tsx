@@ -1,4 +1,10 @@
 import { Panel } from "@/components/layout/surface";
+import {
+  initialLinkForm,
+  LinkEditorFields,
+  normalizeFoldersInput,
+  type LinkFormState,
+} from "@/components/link-editor-fields";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
@@ -6,10 +12,6 @@ import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 
 type LinkRow = {
   id: Id<"links">;
@@ -30,29 +32,6 @@ type UploadRow = {
   createdAt: number;
 };
 
-type FormState = {
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  statusCode: 307 | 308;
-  enabled: boolean;
-};
-
-const initialForm: FormState = {
-  folderPath: "go",
-  slug: "",
-  destinationUrl: "",
-  statusCode: 307,
-  enabled: true,
-};
-
-function normalizeFoldersInput(value: string): string[] {
-  return value
-    .split("/")
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-}
-
 export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "images" }) {
   const links = useQuery(api.links.list);
   const upsert = useMutation(api.links.upsert);
@@ -63,7 +42,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const recentUploads = useQuery(api.imageUploads.listAllRecent, { limit: 30 });
   const deleteAnyUpload = useMutation(api.imageUploads.deleteAny);
 
-  const [form, setForm] = useState<FormState>(initialForm);
+  const [form, setForm] = useState<LinkFormState>(initialLinkForm);
   const [saving, setSaving] = useState(false);
   const [actionId, setActionId] = useState<string>("");
   const [message, setMessage] = useState<string>("");
@@ -127,7 +106,7 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   }
 
   function onCancelEdit() {
-    setForm(initialForm);
+    setForm(initialLinkForm);
     setEditingId("");
     setMessage("");
     setError("");
@@ -270,71 +249,13 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
           </div>
 
           <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Folders</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.folderPath}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, folderPath: event.target.value }))
-                }
-                placeholder="go/team"
-                required
-              />
-            </Label>
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Slug</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.slug}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, slug: event.target.value }))
-                }
-                placeholder="bap"
-                required
-              />
-            </Label>
-            <Label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.destinationUrl}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, destinationUrl: event.target.value }))
-                }
-                placeholder="https://example.com"
-                required
-              />
-            </Label>
-
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Status</span>
-              <Select
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={String(form.statusCode)}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    statusCode: event.target.value === "308" ? 308 : 307,
-                  }))
-                }
-              >
-                <option value="307">307 Temporary</option>
-                <option value="308">308 Permanent</option>
-              </Select>
-            </Label>
-
-            <Label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Checkbox
-                className="h-4 w-4 rounded border-(--app-soft-border) bg-background text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
-                checked={form.enabled}
-                onCheckedChange={(checked) =>
-                  setForm((current) => ({ ...current, enabled: checked }))
-                }
-              />
-              <span className="text-xs font-semibold">Enabled</span>
-            </Label>
-
+            <LinkEditorFields
+              form={form}
+              onChange={setForm}
+              includeStatusCode
+              inputClassName="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              checkboxClassName="h-4 w-4 rounded border-(--app-soft-border) bg-background text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+            />
             <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
               <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : editingId ? "Update link" : "Save link"}

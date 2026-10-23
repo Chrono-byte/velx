@@ -1,4 +1,10 @@
 import { Panel } from "@/components/layout/surface";
+import {
+  initialLinkForm,
+  LinkEditorFields,
+  normalizeFoldersInput,
+  type LinkFormState,
+} from "@/components/link-editor-fields";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
@@ -6,16 +12,6 @@ import type { FormEvent } from "react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-type FormState = {
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-};
 
 type LinkRow = {
   id: Id<"links">;
@@ -26,27 +22,13 @@ type LinkRow = {
   updatedAt: number;
 };
 
-const initialForm: FormState = {
-  folderPath: "go",
-  slug: "",
-  destinationUrl: "",
-  enabled: true,
-};
-
-function normalizeFoldersInput(value: string): string[] {
-  return value
-    .split("/")
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-}
-
 export function UserLinksPanel() {
   const myLinks = useQuery(api.links.listMine);
   const upsertMine = useMutation(api.links.upsertMine);
   const setEnabledMine = useMutation(api.links.setEnabledMine);
   const removeMine = useMutation(api.links.removeMine);
 
-  const [form, setForm] = useState<FormState>(initialForm);
+  const [form, setForm] = useState<LinkFormState>(initialLinkForm);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string>("");
   const [actionId, setActionId] = useState<string>("");
@@ -83,6 +65,7 @@ export function UserLinksPanel() {
       folderPath: link.folderPath,
       slug: link.slug,
       destinationUrl: link.destinationUrl,
+      statusCode: 307,
       enabled: link.enabled,
     });
     setEditingId(link.id);
@@ -91,7 +74,7 @@ export function UserLinksPanel() {
   }
 
   function onCancelEdit() {
-    setForm(initialForm);
+    setForm(initialLinkForm);
     setEditingId("");
     setMessage("");
     setError("");
@@ -135,49 +118,7 @@ export function UserLinksPanel() {
       <Panel className="p-4">
         <p className="text-xs font-semibold text-muted-foreground">Create or update link</p>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-          <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold text-muted-foreground">Folders</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.folderPath}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, folderPath: event.target.value }))
-              }
-              placeholder="go/team"
-              required
-            />
-          </Label>
-          <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold text-muted-foreground">Slug</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.slug}
-              onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
-              placeholder="my-link"
-              required
-            />
-          </Label>
-          <Label className="grid gap-1 text-sm sm:col-span-2">
-            <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.destinationUrl}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, destinationUrl: event.target.value }))
-              }
-              placeholder="https://example.com"
-              required
-            />
-          </Label>
-          <Label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Checkbox
-              checked={form.enabled}
-              onCheckedChange={(checked) =>
-                setForm((current) => ({ ...current, enabled: checked }))
-              }
-            />
-            <span className="text-xs font-semibold">Enabled</span>
-          </Label>
+          <LinkEditorFields form={form} onChange={setForm} />
           <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
             <Button type="submit" disabled={saving}>
               {saving ? "Saving..." : editingId ? "Update link" : "Create link"}
