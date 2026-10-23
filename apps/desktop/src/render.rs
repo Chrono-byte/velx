@@ -8,8 +8,8 @@ fn p(p: InkPoint) -> Point<Pixels> {
     point(px(p.x), px(p.y))
 }
 fn disk(builder: &mut PathBuilder, center: InkPoint, radius: f32) {
-    for i in 0..32 {
-        let angle = -(i as f32) * std::f32::consts::TAU / 32.0;
+    for i in 0_u8..32 {
+        let angle = -f32::from(i) * std::f32::consts::TAU / 32.0;
         let at = p(InkPoint::new(
             center.x + radius * angle.cos(),
             center.y + radius * angle.sin(),
@@ -28,7 +28,7 @@ const SECTION_STEP: usize = SECTION_SAMPLES - SECTION_OVERLAP;
 
 fn freehand_path(points: &[Sample], element: &Element, scale: f32) -> Path<Pixels> {
     let Content::Stroke { tool, ink, .. } = &element.content else {
-        unreachable!()
+        return Path::new(point(px(0.), px(0.)));
     };
     let outline = stroke_geometry(points, element.width, *tool == Tool::Highlighter, *ink);
     let mut builder = PathBuilder::fill().with_style(PathStyle::Fill(
@@ -50,12 +50,11 @@ fn freehand_path(points: &[Sample], element: &Element, scale: f32) -> Path<Pixel
             return Path::new(p(points[0].point));
         }
         let middle = points.len() / 2;
-        let mut result = Some(freehand_path(&points[..middle + 2], element, scale));
-        append_path(
-            &mut result,
-            freehand_path(&points[middle - 2..], element, scale),
-        );
-        result.unwrap()
+        let mut result = freehand_path(&points[..middle + 2], element, scale);
+        let tail = freehand_path(&points[middle - 2..], element, scale);
+        result.bounds = result.bounds.union(&tail.bounds);
+        result.vertices.extend(tail.vertices);
+        result
     })
 }
 
@@ -89,9 +88,14 @@ impl StrokeSections {
         };
         self.style == Some((*tool, *ink, element.width)) && points.starts_with(&self.samples)
     }
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub(crate) fn paths(&mut self, element: &Element, scale: f32) -> &[Path<Pixels>] {
         let Content::Stroke { points, tool, ink } = &element.content else {
-            unreachable!()
+            *self = Self::default();
+            return &self.merged;
         };
         let style = Some((*tool, *ink, element.width));
         if self.scale != scale || points.len() < self.last_len || self.style != style {
@@ -131,6 +135,10 @@ impl StrokeSections {
     }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
     let Content::Stroke { tool, points, .. } = &element.content else {
         return vec![];
@@ -189,6 +197,10 @@ struct HeadMesh {
     path: Path<Pixels>,
     background: bool,
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 fn arrowhead_meshes(element: &Element, scale: f32) -> Vec<HeadMesh> {
     let Some((offset, shapes)) = crate::geometry::arrowhead_shapes(element) else {
         return Vec::new();
@@ -283,6 +295,10 @@ fn curve_tolerance(scale_factor: f32) -> f32 {
     0.05 / scale_factor.max(1.0)
 }
 impl RenderCache {
+    #[allow(
+        clippy::float_cmp,
+        reason = "Style values and cache identities require exact comparisons."
+    )]
     pub fn element(
         &mut self,
         window: &mut Window,
@@ -364,6 +380,10 @@ impl RenderCache {
             }
         }
     }
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub(crate) fn paths_at_scale(
         &mut self,
         element: &std::sync::Arc<Element>,
@@ -377,6 +397,10 @@ impl RenderCache {
             .get(element, |element| stroke_paths(element, scale))
     }
 
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub fn prune<'a>(
         &mut self,
         active: impl Iterator<Item = u64>,
@@ -394,7 +418,9 @@ impl RenderCache {
             .copied()
             .collect();
         for id in finished {
-            let mut sections = self.drafts.remove(&id).unwrap();
+            let Some(mut sections) = self.drafts.remove(&id) else {
+                continue;
+            };
             if let Some(element) = completed
                 .iter()
                 .find(|element| sections.can_continue(element))
@@ -504,6 +530,10 @@ fn paint_mesh(
     path.bounds = Bounds::new(origin + p(min), size(px(max.x - min.x), px(max.y - min.y)));
     window.paint_path(path, color);
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 fn rough_mesh(
     set: &rough_rs::OpSet,
     offset: InkPoint,
@@ -546,6 +576,10 @@ fn rough_mesh(
     builder.build().ok()
 }
 
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 fn raster(
     element: &Element,
     scale: f32,
@@ -1049,6 +1083,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::cast_sign_loss,
+        reason = "Raster dimensions are validated positive before conversion."
+    )]
     fn svg_image_renders_vector_source_instead_of_png_fallback_at_multiple_sizes() {
         let renderer = gpui::SvgRenderer::new(Arc::new(gpui::AssetRegistry::default()));
         let fallback = image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 0, 255, 255]));
@@ -1099,6 +1137,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::cast_sign_loss,
+        reason = "Raster dimensions are validated positive before conversion."
+    )]
     fn image_flip_raster_preserves_all_four_pixel_quadrants() {
         let mut pixels = image::RgbaImage::new(20, 20);
         let colors = [

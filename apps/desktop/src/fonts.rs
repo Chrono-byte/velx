@@ -3,14 +3,20 @@
 pub const EXCALIFONT: &[u8] = include_bytes!("../assets/fonts/Excalifont-Regular.ttf");
 pub const EXCALIFONT_FAMILY: &str = "Excalifont";
 
-pub fn install(cx: &gpui::App) {
+pub fn install(cx: &gpui::App) -> Result<(), String> {
     cx.text_system()
         .add_fonts(vec![std::borrow::Cow::Borrowed(EXCALIFONT)])
-        .unwrap_or_else(|error| panic!("load bundled {EXCALIFONT_FAMILY}: {error}"));
+        .map_err(|error| error.to_string())
 }
 
 /// Render Excalifont text with a font database that includes the bundled face.
 /// GPUI's stock SVG bridge only loads two fixed bundled font paths.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API. Drawing coordinates and text layout use floating point pixel precision. Raster dimensions are validated positive before conversion."
+)]
 pub fn render_text_svg(bytes: &[u8], scale: f32) -> Option<std::sync::Arc<gpui::RenderImage>> {
     use resvg::{tiny_skia, usvg};
     use std::sync::{Arc, LazyLock};

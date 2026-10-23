@@ -1,27 +1,12 @@
 import { Panel } from "@/components/layout/surface";
+import { LinkEditorFields } from "@/components/link-editor-fields";
+import { useLinkManager } from "@/components/use-link-manager";
 import { api } from "@velx-us/backend/convex/_generated/api";
 import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-
-type LinkRow = {
-  id: Id<"links">;
-  folders: string[];
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-  statusCode: 307 | 308;
-  expiresAt?: number;
-  updatedAt: number;
-};
 
 type UploadRow = {
   id: Id<"imageUploads">;
@@ -29,29 +14,6 @@ type UploadRow = {
   storageId: Id<"_storage">;
   createdAt: number;
 };
-
-type FormState = {
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  statusCode: 307 | 308;
-  enabled: boolean;
-};
-
-const initialForm: FormState = {
-  folderPath: "go",
-  slug: "",
-  destinationUrl: "",
-  statusCode: 307,
-  enabled: true,
-};
-
-function normalizeFoldersInput(value: string): string[] {
-  return value
-    .split("/")
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-}
 
 export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "images" }) {
   const links = useQuery(api.links.list);
@@ -63,12 +25,27 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
   const recentUploads = useQuery(api.imageUploads.listAllRecent, { limit: 30 });
   const deleteAnyUpload = useMutation(api.imageUploads.deleteAny);
 
-  const [form, setForm] = useState<FormState>(initialForm);
-  const [saving, setSaving] = useState(false);
-  const [actionId, setActionId] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
-  const [error, setError] = useState<string>("");
-  const [editingId, setEditingId] = useState<string>("");
+  const {
+    form,
+    setForm,
+    saving,
+    actionId,
+    message,
+    setMessage,
+    error,
+    setError,
+    editingId,
+    onSubmit,
+    onEdit,
+    onCancelEdit,
+    onToggleEnabled,
+    onDelete,
+  } = useLinkManager({
+    save: upsert,
+    setEnabled,
+    remove,
+    savedMessage: (form) => `Saved ${form.folderPath}/${form.slug}`,
+  });
   const [latestSignupCode, setLatestSignupCode] = useState<string>("");
   const [generatingCode, setGeneratingCode] = useState(false);
   const [assigningUnowned, setAssigningUnowned] = useState(false);
@@ -87,87 +64,6 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
 
   const totalCount = sortedItems.length;
   const loading = links === undefined;
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const folders = normalizeFoldersInput(form.folderPath);
-      await upsert({
-        folders,
-        slug: form.slug,
-        destinationUrl: form.destinationUrl,
-        statusCode: form.statusCode,
-        enabled: form.enabled,
-      });
-      setMessage(`Saved ${form.folderPath}/${form.slug}`);
-      setForm((current) => ({ ...current, slug: "", destinationUrl: "" }));
-      setEditingId("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function onEdit(item: LinkRow) {
-    setForm({
-      folderPath: item.folderPath,
-      slug: item.slug,
-      destinationUrl: item.destinationUrl,
-      statusCode: item.statusCode,
-      enabled: item.enabled,
-    });
-    setEditingId(item.id);
-    setMessage("");
-    setError("");
-  }
-
-  function onCancelEdit() {
-    setForm(initialForm);
-    setEditingId("");
-    setMessage("");
-    setError("");
-  }
-
-  async function onToggleEnabled(item: LinkRow) {
-    setActionId(item.id);
-    setError("");
-    setMessage("");
-
-    try {
-      await setEnabled({ id: item.id, enabled: !item.enabled });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
-    } finally {
-      setActionId("");
-    }
-  }
-
-  async function onDelete(item: LinkRow) {
-    const confirmed = window.confirm(`Delete /${item.folderPath}/${item.slug}?`);
-    if (!confirmed) {
-      return;
-    }
-
-    setActionId(item.id);
-    setError("");
-    setMessage("");
-
-    try {
-      await remove({ id: item.id });
-      if (editingId === item.id) {
-        onCancelEdit();
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
-    } finally {
-      setActionId("");
-    }
-  }
 
   async function onRollSignupCode() {
     setGeneratingCode(true);
@@ -270,71 +166,13 @@ export function AdminPanel({ section = "all" }: { section?: "all" | "links" | "i
           </div>
 
           <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Folders</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.folderPath}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, folderPath: event.target.value }))
-                }
-                placeholder="go/team"
-                required
-              />
-            </Label>
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Slug</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.slug}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, slug: event.target.value }))
-                }
-                placeholder="bap"
-                required
-              />
-            </Label>
-            <Label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
-              <Input
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={form.destinationUrl}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, destinationUrl: event.target.value }))
-                }
-                placeholder="https://example.com"
-                required
-              />
-            </Label>
-
-            <Label className="grid gap-1 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Status</span>
-              <Select
-                className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                value={String(form.statusCode)}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    statusCode: event.target.value === "308" ? 308 : 307,
-                  }))
-                }
-              >
-                <option value="307">307 Temporary</option>
-                <option value="308">308 Permanent</option>
-              </Select>
-            </Label>
-
-            <Label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Checkbox
-                className="h-4 w-4 rounded border-(--app-soft-border) bg-background text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
-                checked={form.enabled}
-                onCheckedChange={(checked) =>
-                  setForm((current) => ({ ...current, enabled: checked }))
-                }
-              />
-              <span className="text-xs font-semibold">Enabled</span>
-            </Label>
-
+            <LinkEditorFields
+              form={form}
+              onChange={setForm}
+              includeStatusCode
+              inputClassName="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              checkboxClassName="h-4 w-4 rounded border-(--app-soft-border) bg-background text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+            />
             <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
               <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : editingId ? "Update link" : "Save link"}

@@ -6,7 +6,10 @@ impl View {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        let bar = self.app.read(cx).popout.as_ref().unwrap().1;
+        let Some((_, bar)) = self.app.read(cx).popout.as_ref() else {
+            return div().into_any_element();
+        };
+        let bar = *bar;
         let desired = panel.size();
         let extent = window.viewport_size();
         let panel_size = size(

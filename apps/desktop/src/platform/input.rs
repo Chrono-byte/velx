@@ -3,6 +3,10 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 /// GPUI's portable input region currently only changes the Wayland surface.
 /// Apply the equivalent native operation on X11 and Windows too.
 #[cfg(any(target_os = "windows", test))]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+)]
 pub(crate) fn native_region_rect(
     bounds: gpui::Bounds<gpui::Pixels>,
     scale: f32,
@@ -16,6 +20,11 @@ pub(crate) fn native_region_rect(
     ]
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
+)]
 pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>]) {
     window.set_input_region(Some(regions));
     let Ok(handle) = HasWindowHandle::window_handle(window) else {
@@ -125,6 +134,10 @@ pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>
 }
 
 #[cfg(target_os = "linux")]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+)]
 pub fn move_panel(window: &gpui::Window, origin: gpui::Point<gpui::Pixels>) {
     let Ok(handle) = HasWindowHandle::window_handle(window) else {
         return;

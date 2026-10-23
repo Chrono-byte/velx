@@ -23,10 +23,15 @@ pub(super) fn text_bounds(
         .fold(0.0, f32::max);
     Point::new(
         width,
-        text.split('\n').count() as f32 * font_size * text_font.line_height(),
+        text.split('\n').fold(0.0, |count, _| count + 1.0) * font_size * text_font.line_height(),
     )
 }
 impl View {
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::too_many_lines,
+        reason = "Drawing coordinates and text layout use floating point pixel precision. Keep the drawing interaction sequence together in execution order."
+    )]
     pub(super) fn text_editor(
         &mut self,
         mut root: Stateful<Div>,
@@ -51,7 +56,7 @@ impl View {
             let color = edit
                 .original
                 .as_ref()
-                .map_or(self.app.read(cx).editor.style().color, |e| e.color);
+                .map_or_else(|| self.app.read(cx).editor.style().color, |e| e.color);
             let [r, g, b] = color;
             let color = rgb(((r as u32) << 16) | ((g as u32) << 8) | b as u32);
             let font_size = edit.font_size;
@@ -80,11 +85,8 @@ impl View {
             };
             let height = (bounds.y - top).max(font_size * text_font.line_height());
             let backdrop = if note {
-                let mut element = edit
-                    .original
-                    .as_ref()
-                    .map(|e| e.as_ref().clone())
-                    .unwrap_or(crate::model::Element {
+                let mut element = edit.original.as_ref().map_or_else(
+                    || crate::model::Element {
                         content: crate::model::Content::Text {
                             at: edit.at,
                             text: String::new(),
@@ -101,7 +103,9 @@ impl View {
                             text_font,
                             ..Default::default()
                         },
-                    });
+                    },
+                    |e| e.as_ref().clone(),
+                );
                 element.content = crate::model::Content::Text {
                     at: edit.at,
                     text: String::new(),

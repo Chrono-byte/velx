@@ -41,6 +41,10 @@ pub(super) fn path(tool: Tool, w: f64, h: f64) -> Option<String> {
 
 /// Ideal rounded boundary, without rough strokes, dash gaps or fill hatching.
 /// Shared by enclosure, binding and filled-interior hit testing.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 pub fn outline(element: &crate::model::Element) -> Option<Vec<crate::model::Point>> {
     use crate::model::{Content, Point};
     use rough_rs::{Config, Generator, OpSetType, OpType, Options};

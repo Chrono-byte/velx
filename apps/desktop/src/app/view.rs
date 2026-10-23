@@ -100,7 +100,9 @@ impl Render for View {
             (
                 app.hidden(),
                 app.passthrough(),
-                app.desktop.as_ref().is_none_or(|d| d.healthy()),
+                app.desktop
+                    .as_ref()
+                    .is_none_or(super::super::platform::Desktop::healthy),
                 app.toolbar_state.panel,
             )
         };
@@ -163,7 +165,10 @@ impl Render for View {
                 }
                 self.toolbar(window, cx).into_any_element()
             }
-            Surface::Panel(_) => self.panel_surface(panel.unwrap(), window, cx),
+            Surface::Panel(_) => match panel {
+                Some(panel) => self.panel_surface(panel, window, cx),
+                None => div().into_any_element(),
+            },
 
             Surface::Ink(key) => self.ink(key, window, cx),
         }

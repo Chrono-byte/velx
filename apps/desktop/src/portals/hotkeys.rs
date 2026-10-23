@@ -47,12 +47,16 @@ impl PortalHotkeys {
             let notify = |event| {
                 match &event {
                     Event::Bound(bound) => {
-                        let mut status = status.lock().unwrap();
+                        let mut status = status
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         status.bound = bound.clone();
                         status.errors.clear();
                     }
                     Event::Error(error) => {
-                        let mut status = status.lock().unwrap();
+                        let mut status = status
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         status.bound.clear();
                         status.errors = vec![error.clone()];
                     }
@@ -323,7 +327,10 @@ mod protocol_tests {
                 .replace('.', "_");
             let token: &str = options["session_handle_token"].downcast_ref().unwrap();
             let path = format!("/org/freedesktop/portal/desktop/session/{sender}/{token}");
-            *self.path.lock().unwrap() = path.clone();
+            *self
+                .path
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = path.clone();
             connection
                 .object_server()
                 .at(
@@ -477,7 +484,12 @@ mod protocol_tests {
                 ),
             )
             .unwrap();
-        let session = OwnedObjectPath::try_from(path.lock().unwrap().clone()).unwrap();
+        let session = OwnedObjectPath::try_from(
+            path.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+        .unwrap();
         server
             .emit_signal(
                 None::<&str>,

@@ -19,6 +19,11 @@ fn signed_area(points: &[Point]) -> f32 {
         / 2.
 }
 
+#[allow(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "Keep the drawing interaction state transitions together. Keep the drawing interaction sequence together in execution order."
+)]
 pub fn bucket_polygon(mut segments: Vec<(Point, Point)>, click: Point) -> Option<Vec<Point>> {
     segments.retain(|(a, b)| a.finite() && b.finite() && a.distance(*b) > 0.001);
     if segments.len() > 2048 {

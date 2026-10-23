@@ -48,7 +48,7 @@ impl View {
                                 plain,
                                 max_width: width / app.editor.viewport(&display).zoom,
                             },
-                            |s| super::text::text_bounds(s, font_size, text_font, &text_system),
+                            |s| text::text_bounds(s, font_size, text_font, &text_system),
                             app.now(),
                         );
                     }
@@ -157,6 +157,10 @@ fn read_image(
     }
     decode_image(bytes, renderer)
 }
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "Raster dimensions are validated positive before conversion."
+)]
 fn decode_image(bytes: Vec<u8>, renderer: &gpui::SvgRenderer) -> Result<ImportedImage, String> {
     use std::io::Cursor;
     if bytes.len() > 32 * 1024 * 1024 {
@@ -195,6 +199,10 @@ fn decode_image(bytes: Vec<u8>, renderer: &gpui::SvgRenderer) -> Result<Imported
     let (png, bounds) = encode_image(image)?;
     Ok((png, bounds, None))
 }
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 fn encode_image(image: image::DynamicImage) -> Result<(Vec<u8>, Point), String> {
     use std::io::Cursor;
     if u64::from(image.width()) * u64::from(image.height()) > 32 * 1024 * 1024 {

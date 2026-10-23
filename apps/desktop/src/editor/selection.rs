@@ -185,6 +185,12 @@ impl Editor {
             self.prune_selection();
         }
     }
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        clippy::unwrap_used,
+        reason = "Keep the drawing interaction state transitions together. Keep the drawing interaction sequence together in execution order. Earlier guards establish that the drawing state and point collections are present."
+    )]
     pub(super) fn selection_pointer(&mut self, display: &str, id: u64, phase: Phase, at: Point) {
         if phase == Phase::Start {
             // A second touch must not replace another pointer's transaction.

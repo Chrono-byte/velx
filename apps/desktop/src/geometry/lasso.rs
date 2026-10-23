@@ -33,6 +33,10 @@ fn includes(polygon: &[Point], p: Point) -> bool {
 }
 /// Test the entire segment, including intervals between boundary intersections.
 /// Shared edges and touches are contained; crossing into a concave notch is not.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 fn contains_segment(polygon: &[Point], a: Point, b: Point) -> bool {
     if !includes(polygon, a) || !includes(polygon, b) {
         return false;

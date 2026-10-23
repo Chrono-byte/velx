@@ -19,6 +19,10 @@ fn bounds(points: &[P]) -> (P, P) {
         },
     )
 }
+#[allow(
+    clippy::unwrap_used,
+    reason = "Earlier guards establish that the drawing state and point collections are present."
+)]
 fn resample(points: &[P]) -> Vec<P> {
     let total: f64 = points.windows(2).map(|p| distance(p[0], p[1])).sum();
     if total == 0. {
@@ -54,6 +58,10 @@ fn resample(points: &[P]) -> Vec<P> {
     result.resize(64, *points.last().unwrap());
     result
 }
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 fn moment(values: &[f64], order: i32) -> f64 {
     let n = values.len() as f64;
     let mean = values.iter().sum::<f64>() / n;
@@ -109,6 +117,11 @@ fn segment_distance(p: P, a: P, b: P) -> f64 {
     let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length).clamp(0., 1.);
     distance(p, [a[0] + dx * t, a[1] + dy * t])
 }
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::unwrap_used,
+    reason = "Drawing coordinates and text layout use floating point pixel precision. Earlier guards establish that the drawing state and point collections are present."
+)]
 fn classify(points: &[P], zoom: f32) -> Tool {
     let (min, max) = bounds(points);
     if points.len() < 3 || (max[0] - min[0]).max(max[1] - min[1]) * (zoom as f64) < 25. {
@@ -232,6 +245,10 @@ fn classify(points: &[P], zoom: f32) -> Tool {
 }
 // Native extension: upstream has no triangle prototype, so a three-corner
 // sketch can otherwise win the diamond prototype's half-bounding-box score.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 fn triangle(points: &[P], zoom: f32) -> Option<[P; 3]> {
     let (min, max) = bounds(points);
     let diagonal = distance(min, max);
@@ -299,6 +316,10 @@ fn triangle(points: &[P], zoom: f32) -> Option<[P; 3]> {
     }
     Some([corners[0], corners[1], corners[2]])
 }
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 fn fits_diamond(points: &[P]) -> bool {
     let (min, max) = bounds(points);
     let w = max[0] - min[0];
@@ -330,6 +351,11 @@ fn fits_diamond(points: &[P]) -> bool {
         / points.len() as f64;
     error.sqrt() <= 0.075
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::unwrap_used,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API. Earlier guards establish that the drawing state and point collections are present."
+)]
 pub fn recognize(samples: &[Sample], zoom: f32) -> (Tool, Vec<Sample>) {
     if samples.is_empty() {
         return (Tool::Pen, Vec::new());

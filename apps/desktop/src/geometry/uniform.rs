@@ -43,6 +43,11 @@ fn arc(center: V, vector: V, start: f64, end: f64, step: f64) -> Vec<V> {
     result
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::too_many_lines,
+    reason = "Preserve the upstream outline algorithm for comparison; output points use f32 pixel precision."
+)]
 pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Point> {
     let mut points: Vec<V> = Vec::new();
     let mut last_raw = None;
@@ -66,6 +71,10 @@ pub(super) fn outline(samples: &[Sample], radius: f64, precise: bool) -> Vec<Poi
 }
 
 /// Excalidraw laserTrails.ts: time and sample-count decay, eased to the fourth power.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Drawing coordinates and text layout use floating point pixel precision."
+)]
 pub fn laser_outline(samples: &[(Point, f64)], now: f64, zoom: f32) -> Vec<Point> {
     let mut points: Vec<V> = Vec::new();
     let mut times: Vec<f64> = Vec::new();
@@ -98,6 +107,10 @@ pub fn laser_outline(samples: &[(Point, f64)], now: f64, zoom: f32) -> Vec<Point
     mapped_outline(&points, &sizes, &caps, true)
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 fn mapped_outline(points: &[V], radii: &[f64], caps: &[f64], laser: bool) -> Vec<Point> {
     let len = points.len();
     let radius = radii.first().copied().unwrap_or(0.);

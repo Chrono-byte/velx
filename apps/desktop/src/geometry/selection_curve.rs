@@ -72,6 +72,10 @@ fn simplify(points: &[P], epsilon: f64) -> Vec<P> {
 }
 /// Selection tests use the undashed body curves, including both rough passes.
 /// Arrowheads are intentionally absent, as in upstream getElementLineSegments.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 pub(super) fn linear_outlines(element: &Element) -> Option<Vec<Vec<Point>>> {
     let Content::Stroke {
         tool: tool @ (Tool::Line | Tool::Arrow),

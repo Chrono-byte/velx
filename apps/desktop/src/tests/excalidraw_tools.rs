@@ -28,6 +28,10 @@ struct Diamond {
 }
 
 #[test]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 fn laser_and_diamond_geometry_match_pinned_upstream() {
     let reference: References =
         serde_json::from_str(include_str!("fixtures/excalidraw-tools.json")).unwrap();

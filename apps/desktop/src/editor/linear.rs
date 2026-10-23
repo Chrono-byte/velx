@@ -23,6 +23,10 @@ impl Editor {
         element.created = now;
         self.add_element(&input.display, Arc::unwrap_or_clone(draft.element));
     }
+    #[allow(
+        clippy::unwrap_used,
+        reason = "Earlier guards establish that the drawing state and point collections are present."
+    )]
     pub(super) fn linear_pointer(
         &mut self,
         display: &str,

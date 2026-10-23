@@ -25,7 +25,7 @@ enabled.
 - `ci`: the existing x86_64 Fedora runner, with permission to install DNF packages.
 - `windows-msvc`: a native Windows x86_64 runner with Visual Studio C++ Build Tools,
   Windows SDK (including the Direct3D shader compiler), rustup, Git, Node.js 24,
-  PowerShell, and Python 3.11+ available as `python`. Set the Forgejo Actions
+  PowerShell and Bun 1.3.14 available. Set the Forgejo Actions
   variable `WINDOWS_RUNNER` to use a different runner label.
 
 Enable repository Actions and register both runners with access to this repository.
@@ -69,9 +69,9 @@ first. Keep successfully published tags and assets immutable.
 To package existing local release binaries without rebuilding:
 
 ```sh
-python3 scripts/package-release.py linux-x86_64
+bun scripts/package-release.ts linux-x86_64
 # On Windows:
-python scripts/package-release.py windows-x86_64
+bun scripts/package-release.ts windows-x86_64
 ```
 
 The script reads binaries from `target/<target-triple>/release/` and writes to

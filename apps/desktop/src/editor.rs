@@ -400,9 +400,24 @@ impl Editor {
         self.restyle_selected(|e| e.color = color);
     }
     fn size_delta(&mut self, delta: i32) {
-        let i = (self.style.size(self.tool).index() as i32 + delta).clamp(0, 4) as usize;
+        let i = self
+            .style
+            .size(self.tool)
+            .index()
+            .saturating_add_signed(isize::try_from(delta).unwrap_or(0))
+            .min(Size::ALL.len() - 1);
         self.style.sizes[self.tool.index()] = Size::ALL[i];
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "Nanosecond text IDs intentionally truncate fractional nanoseconds and saturate invalid or out-of-range timestamps."
+    )]
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "Keep the drawing interaction state transitions together. Keep the drawing interaction sequence together in execution order."
+    )]
     pub fn pointer(&mut self, display: &str, mut event: PointerEvent, now: f64) {
         if self.tool == Tool::Hand {
             self.hand_pointer(display, event);

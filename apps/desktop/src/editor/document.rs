@@ -175,6 +175,10 @@ impl Editor {
         }
         None
     }
+    #[allow(
+        clippy::unwrap_used,
+        reason = "Earlier guards establish that the drawing state and point collections are present."
+    )]
     pub(super) fn update_bindings(&mut self, display: &str) {
         let Some(board) = self.engine.boards.get_mut(display) else {
             return;

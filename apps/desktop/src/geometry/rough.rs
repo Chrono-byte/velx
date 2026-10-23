@@ -187,6 +187,10 @@ pub struct RoughGeometry {
     pub fills: Vec<Vec<Point>>,
     pub stroke_width: f32,
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 pub fn rough_paths(element: &Element) -> Option<RoughGeometry> {
     use rough_rs::{OpSetType, OpType};
     let body = rough_body(element)?;

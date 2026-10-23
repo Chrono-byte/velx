@@ -64,3 +64,31 @@ bun run test:desktop
 Cargo commands in this guide run from `apps/desktop`. Cargo keeps build artifacts
 in its ignored `target/` directory. The desktop source is included in this repository;
 no separate checkout or symlink is required.
+
+## Rust code quality
+
+Formatting and lint policy follow
+[`chrono/rust_template`](https://forgejo.disilla.org/chrono/rust_template)
+(revision `30505278e5dda169f0c607c11c224427ef904fb7`). Formatting uses rustfmt
+defaults; `clippy.toml` sets complexity and size thresholds, while `Cargo.toml`
+enables the Rust and Clippy lints. The same rules apply to tests.
+Documentation is encouraged where it explains behavior, but missing item docs
+and missing `# Errors` or `# Panics` sections do not fail lint checks.
+Numeric literal fallback, reference-counted clone spelling, and similar names
+are unrestricted. Complexity and function-length thresholds are 20 and 150.
+Tests may unwrap, expect, panic, compare floats exactly, and use numeric fixtures.
+Production exceptions are scoped to individual functions with reasons, including
+pixel conversions, exact cache keys, required startup resources, and intact
+UI builders or upstream stroke algorithms.
+
+From this directory, run:
+
+```sh
+cargo fmt --all
+cargo clippy --all-targets --locked -- -D warnings
+cargo check --all-targets --locked
+cargo test --all-targets --locked
+```
+
+The existing `bun run check:desktop` command and Forgejo lint workflow enforce
+formatting and lint rules. No Git hooks are installed.

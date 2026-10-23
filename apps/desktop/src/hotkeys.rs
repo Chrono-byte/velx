@@ -171,46 +171,46 @@ pub struct Binding {
 pub fn bindings() -> Vec<Binding> {
     let mods = Modifiers::CONTROL | Modifiers::SHIFT;
     let bindings = [
-        (Code::Digit1, Action::Visibility),
-        (Code::Digit2, Action::Tool(Tool::Cursor)),
-        (Code::Digit3, Action::Tool(Tool::Pen)),
-        (Code::Digit4, Action::Tool(Tool::Highlighter)),
-        (Code::Digit5, Action::Tool(Tool::Eraser)),
-        (Code::Digit6, Action::Undo),
-        (Code::Digit7, Action::Clear),
-        (Code::PrintScreen, Action::Screenshot),
-        (Code::BracketRight, Action::SizeUp),
-        (Code::BracketLeft, Action::SizeDown),
-        (Code::KeyF, Action::Fade),
-        (Code::KeyL, Action::Tool(Tool::Line)),
-        (Code::KeyE, Action::Tool(Tool::Ellipse)),
-        (Code::KeyR, Action::Tool(Tool::Rectangle)),
-        (Code::KeyA, Action::Tool(Tool::Arrow)),
-        (Code::KeyT, Action::Tool(Tool::Text)),
-        (Code::KeyV, Action::Tool(Tool::Select)),
-        (Code::KeyD, Action::Tool(Tool::Diamond)),
-        (Code::KeyH, Action::Tool(Tool::Hand)),
-        (Code::KeyM, Action::Tool(Tool::Frame)),
-        (Code::KeyK, Action::Tool(Tool::Laser)),
-        (Code::KeyJ, Action::Tool(Tool::Lasso)),
-        (Code::KeyX, Action::Tool(Tool::AutoShape)),
-        (Code::KeyN, Action::Tool(Tool::StickyNote)),
-        (Code::KeyG, Action::Tool(Tool::BucketFill)),
-        (Code::KeyW, Action::Whiteboard),
-        (Code::KeyB, Action::Blackboard),
-        (Code::Digit0, Action::Ghost),
-        (Code::Digit9, Action::LastColor),
+        (Code::Digit1, "1", Action::Visibility),
+        (Code::Digit2, "2", Action::Tool(Tool::Cursor)),
+        (Code::Digit3, "3", Action::Tool(Tool::Pen)),
+        (Code::Digit4, "4", Action::Tool(Tool::Highlighter)),
+        (Code::Digit5, "5", Action::Tool(Tool::Eraser)),
+        (Code::Digit6, "6", Action::Undo),
+        (Code::Digit7, "7", Action::Clear),
+        (Code::PrintScreen, "Print", Action::Screenshot),
+        (Code::BracketRight, "bracketright", Action::SizeUp),
+        (Code::BracketLeft, "bracketleft", Action::SizeDown),
+        (Code::KeyF, "f", Action::Fade),
+        (Code::KeyL, "l", Action::Tool(Tool::Line)),
+        (Code::KeyE, "e", Action::Tool(Tool::Ellipse)),
+        (Code::KeyR, "r", Action::Tool(Tool::Rectangle)),
+        (Code::KeyA, "a", Action::Tool(Tool::Arrow)),
+        (Code::KeyT, "t", Action::Tool(Tool::Text)),
+        (Code::KeyV, "v", Action::Tool(Tool::Select)),
+        (Code::KeyD, "d", Action::Tool(Tool::Diamond)),
+        (Code::KeyH, "h", Action::Tool(Tool::Hand)),
+        (Code::KeyM, "m", Action::Tool(Tool::Frame)),
+        (Code::KeyK, "k", Action::Tool(Tool::Laser)),
+        (Code::KeyJ, "j", Action::Tool(Tool::Lasso)),
+        (Code::KeyX, "x", Action::Tool(Tool::AutoShape)),
+        (Code::KeyN, "n", Action::Tool(Tool::StickyNote)),
+        (Code::KeyG, "g", Action::Tool(Tool::BucketFill)),
+        (Code::KeyW, "w", Action::Whiteboard),
+        (Code::KeyB, "b", Action::Blackboard),
+        (Code::Digit0, "0", Action::Ghost),
+        (Code::Digit9, "9", Action::LastColor),
     ];
 
     let mut result: Vec<_> = bindings
         .into_iter()
-        .map(|(code, action)| Binding {
+        .map(|(code, key, action)| Binding {
             hotkey: HotKey::new((action != Action::Screenshot).then_some(mods), code),
             action,
             accelerator: if action == Action::Screenshot {
-                "Print".into()
+                key.into()
             } else {
-                format!("<Control><Shift>{}", key_name(code))
+                format!("<Control><Shift>{key}")
             },
         })
         .collect();
@@ -228,42 +228,8 @@ pub fn bindings() -> Vec<Binding> {
         result.push(Binding {
             hotkey: HotKey::new(Some(Modifiers::ALT | Modifiers::SHIFT), code),
             action: Action::QuickColor(i),
-            accelerator: format!("<Alt><Shift>{}", key_name(code)),
+            accelerator: format!("<Alt><Shift>{}", i + 1),
         });
     }
     result
-}
-fn key_name(code: Code) -> &'static str {
-    match code {
-        Code::Digit0 => "0",
-        Code::Digit1 => "1",
-        Code::Digit2 => "2",
-        Code::Digit3 => "3",
-        Code::Digit4 => "4",
-        Code::Digit5 => "5",
-        Code::Digit6 => "6",
-        Code::Digit7 => "7",
-        Code::Digit9 => "9",
-        Code::PrintScreen => "Print",
-        Code::BracketLeft => "bracketleft",
-        Code::BracketRight => "bracketright",
-        Code::KeyF => "f",
-        Code::KeyL => "l",
-        Code::KeyE => "e",
-        Code::KeyR => "r",
-        Code::KeyA => "a",
-        Code::KeyT => "t",
-        Code::KeyV => "v",
-        Code::KeyD => "d",
-        Code::KeyH => "h",
-        Code::KeyM => "m",
-        Code::KeyK => "k",
-        Code::KeyJ => "j",
-        Code::KeyX => "x",
-        Code::KeyN => "n",
-        Code::KeyG => "g",
-        Code::KeyW => "w",
-        Code::KeyB => "b",
-        _ => unreachable!("all bindings have a GNOME key name"),
-    }
 }

@@ -2,6 +2,10 @@
 use rough_rs::{Op, OpSet, OpSetType, OpType};
 use tiny_skia_path::{PathBuilder, PathSegment, StrokeDash};
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
+)]
 pub fn stroke_ops(set: &OpSet, dash: Option<&[f64]>, scale: f32) -> Vec<Op> {
     let Some(dash) = dash.filter(|_| set.set_type == OpSetType::Path) else {
         return set.ops.clone();

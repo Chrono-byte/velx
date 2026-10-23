@@ -55,22 +55,26 @@ fn supported_on(connection: &Connection) -> Result<bool, String> {
 
 // Use GPUI's own output IDs: IDs from a second Wayland connection (or XWayland)
 // cannot identify the wl_output objects used when creating GPUI layer surfaces.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
+)]
 pub fn displays(cx: &gpui::App) -> Vec<Display> {
     let mut displays: Vec<_> = cx
         .displays()
         .into_iter()
-        .map(|display| {
-            let id = u64::from(display.id()) as u32;
+        .filter_map(|display| {
+            let id = u32::try_from(u64::from(display.id())).ok()?;
             let bounds = display.bounds();
-            Display {
+            Some(Display {
                 id,
                 primary: false,
                 key: format!(
                     "layer-{}",
                     display
                         .uuid()
-                        .map(|id| id.to_string())
-                        .unwrap_or_else(|_| id.to_string())
+                        .map_or_else(|_| id.to_string(), |id| id.to_string())
                 ),
                 title: format!("Monitor {id}"),
                 x: f32::from(bounds.origin.x).round() as i32,
@@ -80,7 +84,7 @@ pub fn displays(cx: &gpui::App) -> Vec<Display> {
                 // Boards use logical pixels. GPUI handles the buffer scale;
                 // Wayland screenshots are delegated to the screenshot portal.
                 scale: 1.,
-            }
+            })
         })
         .filter(|d| d.width > 0 && d.height > 0)
         .collect();

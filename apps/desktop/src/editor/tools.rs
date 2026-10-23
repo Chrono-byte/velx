@@ -370,6 +370,10 @@ impl Editor {
 }
 
 impl Editor {
+    #[allow(
+        clippy::unwrap_used,
+        reason = "Earlier guards establish that the drawing state and point collections are present."
+    )]
     pub(super) fn bucket_pointer(
         &mut self,
         display: &str,
