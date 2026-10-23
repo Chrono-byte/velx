@@ -1,17 +1,7 @@
 /target/
 /.tools/
-/reference/*.exe
-/reference/extracted/
-/reference/assemblies/
-/reference/decompiled*/
-/scripts/extract/target/
 *.png
-/scripts/oracle/bin/
-/scripts/oracle/obj/
 /scripts/__pycache__/
 /dist/
 
 /artifacts/native-wayland*/
-
-# Keep the source provenance logs copied from the desktop repository.
-!/reference/*.log
