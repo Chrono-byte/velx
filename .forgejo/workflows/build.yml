@@ -48,8 +48,28 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: https://github.com/oven-sh/setup-bun@v2
+        if: runner.os != 'Windows'
         with:
           bun-version: 1.3.14
+      # setup-bun creates a bunx symlink, which requires extra Windows privileges.
+      # Packaging only needs bun.exe, so install it without creating a symlink.
+      - name: Install Bun on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '1.3.14'
+          $installDir = Join-Path $env:RUNNER_TEMP "bun-$version"
+          $archive = Join-Path $env:RUNNER_TEMP "bun-$version.zip"
+          Invoke-WebRequest "https://github.com/oven-sh/bun/releases/download/bun-v$version/bun-windows-x64.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $installDir -Force
+          $binDir = Join-Path $installDir 'bun-windows-x64'
+          $bun = Join-Path $binDir 'bun.exe'
+          $actualVersion = & $bun --version
+          if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $version) {
+            throw "Expected Bun $version, got $actualVersion"
+          }
+          $binDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: https://github.com/Swatinem/rust-cache@v2
         if: github.event_name != 'pull_request'
         with:
