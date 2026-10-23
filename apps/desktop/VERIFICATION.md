@@ -81,7 +81,7 @@ Verified locally on 2026-10-16 UTC using Rust 1.97.1, GNOME Shell/Mutter 50.5, a
 - `cargo test --target x86_64-pc-windows-gnu --no-run --locked`: all Windows application/test executables linked. They were not executed on a real Windows desktop.
 - `node --check gnome-extension/epic-pen-rust@local/extension.js`: passed.
 - Python byte-compilation of the legacy `scripts/test-native-wayland.py`: passed.
-- Extraction-helper formatting/Clippy and the .NET oracle passed during the original extraction work. The recovered vendor methods remain the oracle for numerical Rust comparisons.
+- The original porting work compared translated numerical behavior with a .NET oracle; its recorded output remains in `reference/oracle.json`.
 
 ## Native Wayland
 

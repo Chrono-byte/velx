@@ -13,10 +13,7 @@ https://distribution.epicpen.com/win/x64/stable/standalone?client=webInstaller&c
 
 ```
 
-The standalone installer is Inno Setup 7.0.0.3. It was extracted without execution using the `inno` Rust crate, including the crate's decompression/checksum verification. The resulting executable is a .NET single-file bundle v6 containing 488 files. `scripts/unbundle.ts` recovers these using Microsoft's bundle format:
-
-- [https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/Manifest.cs)
-- [https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/FileEntry.cs](https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/Bundle/FileEntry.cs)
+The standalone installer is Inno Setup 7.0.0.3. It was extracted without execution, including decompression and checksum verification. The resulting executable is a .NET single-file bundle v6 containing 488 files.
 
 ILSpy recovered C# representations of the application's F# code. ILSpy 9 encountered a stack overflow in the large settings/view-model types. Re-running those assemblies with ILSpy 11.1.0.9782 and the complete reference directory recovered them successfully. Decompiled output is an analysis reference, not a buildable replacement for the original F# project.
 
@@ -36,7 +33,7 @@ The current source uses `penSizeToFloat2` (0.605 exponent coefficient) for ink a
 
 ## Verification evidence
 
-`scripts/oracle` loads the recovered vendor assemblies and directly invokes their brush-width, fading-duration, and arrowhead methods. Its original output remains in `reference/oracle.json` as provenance. Exact vendor widths, arrowheads, and fade timings are no longer enforced by the test suite.
+Recovered vendor behavior was compared against brush-width, fading-duration, and arrowhead values. The original comparison output remains in `reference/oracle.json` as provenance. Exact vendor widths, arrowheads, and fade timings are no longer enforced by the test suite.
 
 The automated suite covers fast eraser sweeps, atomic undo across displays, cancellation, redo branching, expired ink, degenerate geometry, pressure and tool preservation through disk persistence, screenshot bounds at different DPI scales, simultaneous touch, text bounds, autosave during drawing, screenshot-worker failure, and native toolbar/overlay rendering in isolated GNOME sessions.
 
@@ -67,22 +64,3 @@ This port is not a byte-for-byte or pixel-for-pixel replacement:
 - Billing, original account activation, advertising, telemetry, signing, and the original updater are not integrated. The Rust application does not modify or activate the original Epic Pen installation.
 - Mixed-DPI and multiple-display coordinates have explicit physical positioning and bounded region conversion, but broad hardware/compositor validation and a real Windows desktop run remain required.
 - Native GNOME region screenshot saving is verified end to end. Clipboard workflows and real Windows capture still need validation.
-
-## Reproduce analysis
-
-The live official download URL can change. Verify the hashes in the manifest before comparing a newer download with this port.
-
-```sh
-cargo run --manifest-path scripts/extract/Cargo.toml -- reference/EpicPenStandalone.exe reference/extracted
-bun scripts/unbundle.ts 'reference/extracted/{app}/EpicPen.exe' reference/assemblies
-
-dotnet tool install ilspycmd --tool-path .tools --version 11.1.0.9782
-.tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-app reference/assemblies/epicpen.dll
-.tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-EpicPenStandard reference/assemblies/EpicPenStandard.dll
-.tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-EpicPenInkWindow reference/assemblies/EpicPenInkWindow.dll
-.tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-EpicPenUI reference/assemblies/EpicPenUI.dll
-.tools/ilspycmd -p -r reference/assemblies -o reference/decompiled-EpicPenCommonUtils reference/assemblies/EpicPenCommonUtils.dll
-
-dotnet run --project scripts/oracle/Oracle.csproj > reference/oracle.json
-
-```
