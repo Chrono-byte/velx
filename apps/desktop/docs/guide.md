@@ -1,6 +1,6 @@
 # Velx guide
 
-Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux and Windows. See [PORTING.md](../PORTING.md) for provenance and compatibility details.
+Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux and Windows. See [PORTING.md](../PORTING.md) for architecture and compatibility details.
 
 Commands below run from the repository root.
 

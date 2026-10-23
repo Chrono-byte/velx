@@ -70,7 +70,7 @@ See [the migration notes](docs/GPUI-CE-PORT.md) for architecture, persistence, a
 
 ## Earlier frontend verification
 
-Verified locally on 2026-10-16 UTC using Rust 1.97.1, GNOME Shell/Mutter 50.5, and .NET SDK 10.0.112.
+Verified locally on 2026-10-16 UTC using Rust 1.97.1 and GNOME Shell/Mutter 50.5.
 
 ## Automated checks
 
@@ -81,7 +81,6 @@ Verified locally on 2026-10-16 UTC using Rust 1.97.1, GNOME Shell/Mutter 50.5, a
 - `cargo test --target x86_64-pc-windows-gnu --no-run --locked`: all Windows application/test executables linked. They were not executed on a real Windows desktop.
 - `node --check gnome-extension/epic-pen-rust@local/extension.js`: passed.
 - Python byte-compilation of the legacy `scripts/test-native-wayland.py`: passed.
-- The original porting work compared translated numerical behavior with a .NET oracle; its recorded output remains in `reference/oracle.json`.
 
 ## Native Wayland
 
