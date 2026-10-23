@@ -278,9 +278,10 @@ impl App {
             }
             Action::Ghost => {
                 if self.ghost
-                    || self.hotkeys.as_ref().is_some_and(
-                        Hotkeys::can_restore_toolbar,
-                    )
+                    || self
+                        .hotkeys
+                        .as_ref()
+                        .is_some_and(Hotkeys::can_restore_toolbar)
                 {
                     self.ghost = !self.ghost;
                 } else {
@@ -333,10 +334,7 @@ impl App {
         let now = self.now();
         let fade = self.editor.repaint_delay(now);
         let halo = (self.preferences.cursor_halo
-            && !self
-                .desktop
-                .as_ref()
-                .is_some_and(Desktop::is_wayland))
+            && !self.desktop.as_ref().is_some_and(Desktop::is_wayland))
         .then_some(Duration::from_millis(16));
         let capture = self.capture.next_repaint(Instant::now());
         [fade, halo, capture].into_iter().flatten().min()
@@ -383,10 +381,7 @@ impl App {
     }
     fn passthrough(&self) -> bool {
         self.capture.busy()
-            || !self
-                .desktop
-                .as_ref()
-                .is_none_or(Desktop::healthy)
+            || !self.desktop.as_ref().is_none_or(Desktop::healthy)
             || ((self.editor.tool() == Tool::Cursor || !self.ink_visible)
                 && !self.capture.selecting())
     }
@@ -405,10 +400,8 @@ impl App {
                 "Wayland companion disconnected. Enable it and restart the app. {error}"
             );
         }
-        if let Some(displays) = self
-            .desktop
-            .as_ref()
-            .and_then(Desktop::current_displays)
+        if let Some(displays) =
+            self.desktop.as_ref().and_then(Desktop::current_displays)
             && !displays.is_empty()
             && displays != self.displays
         {
@@ -441,9 +434,7 @@ impl App {
         self.cursor = self
             .preferences
             .cursor_halo
-            .then(|| {
-                self.desktop.as_ref().and_then(Desktop::cursor)
-            })
+            .then(|| self.desktop.as_ref().and_then(Desktop::cursor))
             .flatten();
         let hide = self.hidden();
         let passthrough = self.passthrough();

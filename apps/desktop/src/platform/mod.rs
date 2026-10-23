@@ -49,6 +49,10 @@ pub struct Display {
 }
 
 impl Display {
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
+    )]
     pub fn logical_bounds(&self, wayland: bool) -> gpui::Bounds<gpui::Pixels> {
         let origin_scale = if wayland {
             1.
@@ -85,7 +89,8 @@ fn publish_displays(
     if next.is_empty() {
         return;
     }
-    let mut current = current.lock().unwrap_or_else(|e| e.into_inner());
+    let mut current =
+        current.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if *current != next {
         *current = next;
         wake.request_repaint();
@@ -308,6 +313,10 @@ impl Desktop {
             desktop.refresh_toolbar();
         }
     }
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
+    )]
     pub fn toolbar_bounds(
         &self,
         window: &gpui::Window,

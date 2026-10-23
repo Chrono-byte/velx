@@ -75,6 +75,12 @@ Formatting and lint policy follow
 the template's Rust and Clippy lints. These rules also apply to tests.
 Documentation is encouraged where it explains behavior, but missing item docs
 and missing `# Errors` or `# Panics` sections do not fail lint checks.
+Numeric literal fallback, reference-counted clone spelling, and similar names
+are unrestricted. Complexity and function-length thresholds are 20 and 150.
+Tests may unwrap, expect, panic, compare floats exactly, and use numeric fixtures.
+Production exceptions are scoped to individual functions with reasons, including
+pixel conversions, exact cache keys, required startup resources, and intact
+UI builders or upstream stroke algorithms.
 
 From this directory, run:
 

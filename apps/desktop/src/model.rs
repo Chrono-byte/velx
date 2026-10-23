@@ -96,11 +96,21 @@ impl Size {
             Self::Largest => 4,
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+    )]
     pub fn shape_width(self) -> f32 {
-        (0.7_f64 + self.index() as f64 * 0.605).exp() as f32
+        let step = [0.0, 1.0, 2.0, 3.0, 4.0][self.index()];
+        (0.7_f64 + step * 0.605).exp() as f32
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+    )]
     pub fn font_size(self) -> f32 {
-        ((-0.9_f64 + self.index() as f64 * 0.67).exp() * 30.0) as f32
+        let step = [0.0, 1.0, 2.0, 3.0, 4.0][self.index()];
+        ((-0.9_f64 + step * 0.67).exp() * 30.0) as f32
     }
 }
 
@@ -128,6 +138,10 @@ impl Fade {
             Self::Long => Some((10.0, 2.0)),
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+    )]
     pub fn opacity(self, elapsed: f64) -> f32 {
         self.timing().map_or(1.0, |(hold, duration)| {
             (1.0 - ((elapsed - hold) / duration).max(0.0)).clamp(0.0, 1.0)
@@ -198,6 +212,10 @@ pub struct InkOptions {
 }
 
 impl InkOptions {
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub fn new(pressure: bool, force: Option<f32>) -> Self {
         let force = force.filter(|v| v.is_finite());
         Self {

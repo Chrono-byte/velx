@@ -43,6 +43,11 @@ fn arc(center: V, vector: V, start: f64, end: f64, step: f64) -> Vec<V> {
     result
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::too_many_lines,
+    reason = "Preserve the upstream outline algorithm for comparison; output points use f32 pixel precision."
+)]
 pub(super) fn outline(
     samples: &[Sample],
     radius: f64,

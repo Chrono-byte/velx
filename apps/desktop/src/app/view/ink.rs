@@ -1,5 +1,10 @@
 use super::*;
 impl View {
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::too_many_lines,
+        reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional. Keep the UI construction or protocol sequence together in execution order."
+    )]
     pub(super) fn ink(
         &mut self,
         key: String,

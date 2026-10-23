@@ -57,6 +57,10 @@ fn color([r, g, b]: [u8; 3]) -> gpui::Rgba {
     rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b))
 }
 impl View {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "Keep the UI construction or protocol sequence together in execution order."
+    )]
     fn color_surface(
         &self,
         hue: bool,
@@ -133,12 +137,12 @@ impl View {
                         bounds.set(Some(area));
                     },
                     move |area, _, window, _| {
-                        let rows = if hue {
+                        let rows: u16 = if hue {
                             1
                         } else {
                             144
                         };
-                        let columns = if hue {
+                        let columns: u16 = if hue {
                             6
                         } else {
                             1
@@ -153,13 +157,13 @@ impl View {
                                     };
                                     (
                                         p.color_at(
-                                            column as f32 / 6.0,
+                                            f32::from(column) / 6.0,
                                             0.0,
                                             true,
                                         )
                                         .rgb(),
                                         p.color_at(
-                                            (column + 1) as f32 / 6.0,
+                                            f32::from(column + 1) / 6.0,
                                             0.0,
                                             true,
                                         )
@@ -167,7 +171,8 @@ impl View {
                                         90.0,
                                     )
                                 } else {
-                                    let y = row as f32 / (rows - 1) as f32;
+                                    let y =
+                                        f32::from(row) / f32::from(rows - 1);
                                     (
                                         picker.color_at(0.0, y, false).rgb(),
                                         picker.color_at(1.0, y, false).rgb(),
@@ -178,14 +183,15 @@ impl View {
                                     area.origin
                                         + point(
                                             area.size.width
-                                                * (column as f32
-                                                    / columns as f32),
+                                                * (f32::from(column)
+                                                    / f32::from(columns)),
                                             area.size.height
-                                                * (row as f32 / rows as f32),
+                                                * (f32::from(row)
+                                                    / f32::from(rows)),
                                         ),
                                     size(
-                                        area.size.width / columns as f32,
-                                        area.size.height / rows as f32,
+                                        area.size.width / f32::from(columns),
+                                        area.size.height / f32::from(rows),
                                     ),
                                 );
                                 window.paint_quad(

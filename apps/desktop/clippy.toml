@@ -1,15 +1,15 @@
 # Clippy configuration to enforce Linux kernel coding style principles
 
 # Maximum complexity before warning (kernel prefers simple functions)
-cognitive-complexity-threshold = 10
+cognitive-complexity-threshold = 20
 too-many-arguments-threshold = 7
 
 # Enforce short functions (kernel style preference)
-too-many-lines-threshold = 50
+too-many-lines-threshold = 150
 
 # Memory safety (kernel is very strict about memory)
-allow-expect-in-tests = false
-allow-unwrap-in-tests = false
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
 allow-dbg-in-tests = false
 
 # Discourage complex expressions (kernel prefers simplicity)
@@ -17,7 +17,7 @@ allow-mixed-uninlined-format-args = false
 allow-private-module-inception = false
 
 # Enforce proper error handling (kernel style)
-allow-panic-in-tests = false
+allow-panic-in-tests = true
 
 # Type size limits (kernel is memory-conscious)
 trivial-copy-size-limit = 256

@@ -335,6 +335,10 @@ impl View {
         }
         row
     }
+    #[allow(
+        clippy::too_many_lines,
+        reason = "Keep the UI construction or protocol sequence together in execution order."
+    )]
     pub(in crate::app) fn panel(
         &mut self,
         window: &mut Window,

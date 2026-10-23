@@ -56,6 +56,10 @@ impl Windows {
             layer_toolbar_display: layer_toolbar_display(app.read(cx)),
         }
     }
+    #[allow(
+        clippy::too_many_lines,
+        reason = "Keep the UI construction or protocol sequence together in execution order."
+    )]
     pub fn reconcile(&mut self, cx: &mut gpui::App, app: &Entity<App>) {
         let displays = app.read(cx).displays.clone();
         let layer_display = layer_toolbar_display(app.read(cx));
@@ -195,11 +199,8 @@ impl Windows {
             .ok()
             .flatten();
         if let Some((display, bounds, screen)) = placement {
-            let wayland = app
-                .read(cx)
-                .desktop
-                .as_ref()
-                .is_some_and(Desktop::is_wayland);
+            let wayland =
+                app.read(cx).desktop.as_ref().is_some_and(Desktop::is_wayland);
             app.update(cx, |app, _| {
                 app.popout = Some((display.key.clone(), bounds))
             });
@@ -242,6 +243,10 @@ impl Windows {
     }
 }
 
+#[allow(
+    clippy::expect_used,
+    reason = "Failure to initialize this required application resource is fatal."
+)]
 fn open_surface(
     cx: &mut gpui::App,
     app: &Entity<App>,
@@ -319,9 +324,12 @@ fn open_surface(
                 kind: if layer_shell {
                     layer_window_kind(&surface)
                 } else if matches!(surface, Surface::Panel(_)) {
-                    if app.read(cx).desktop.as_ref().is_some_and(
-                        Desktop::is_wayland,
-                    ) {
+                    if app
+                        .read(cx)
+                        .desktop
+                        .as_ref()
+                        .is_some_and(Desktop::is_wayland)
+                    {
                         WindowKind::Floating
                     } else {
                         WindowKind::PopUp

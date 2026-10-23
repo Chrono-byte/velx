@@ -104,7 +104,7 @@ impl X11Desktop {
         }
         if let Ok(handle) = HasWindowHandle::window_handle(frame) {
             let id = match handle.as_raw() {
-                RawWindowHandle::Xlib(h) => Some(h.window as u32),
+                RawWindowHandle::Xlib(h) => u32::try_from(h.window).ok(),
                 RawWindowHandle::Xcb(h) => Some(h.window.get()),
                 _ => None,
             };

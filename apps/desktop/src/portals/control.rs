@@ -21,8 +21,13 @@ pub(super) struct Control {
 }
 #[zbus::interface(name = "org.epicpen.EpicPen")]
 impl Control {
-    fn status(&self) -> String {
-        serde_json::to_string(&*self.status.lock().unwrap()).unwrap()
+    fn status(&self) -> zbus::fdo::Result<String> {
+        let status = self
+            .status
+            .lock()
+            .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))?;
+        serde_json::to_string(&*status)
+            .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))
     }
     fn activate(&self, action: &str) -> zbus::fdo::Result<()> {
         let action = Action::from_id(action).ok_or_else(|| {

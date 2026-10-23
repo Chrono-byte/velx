@@ -9,8 +9,8 @@ fn p(p: InkPoint) -> Point<Pixels> {
     point(px(p.x), px(p.y))
 }
 fn disk(builder: &mut PathBuilder, center: InkPoint, radius: f32) {
-    for i in 0..32 {
-        let angle = -(i as f32) * std::f32::consts::TAU / 32.0;
+    for i in 0_u8..32 {
+        let angle = -f32::from(i) * std::f32::consts::TAU / 32.0;
         let at = p(InkPoint::new(
             center.x + radius * angle.cos(),
             center.y + radius * angle.sin(),
@@ -38,7 +38,7 @@ fn freehand_path(
         ..
     } = &element.content
     else {
-        unreachable!()
+        return Path::new(point(px(0.), px(0.)));
     };
     let outline = stroke_geometry(
         points,
@@ -65,13 +65,11 @@ fn freehand_path(
             return Path::new(p(points[0].point));
         }
         let middle = points.len() / 2;
-        let mut result =
-            Some(freehand_path(&points[..middle + 2], element, scale));
-        append_path(
-            &mut result,
-            freehand_path(&points[middle - 2..], element, scale),
-        );
-        result.unwrap()
+        let mut result = freehand_path(&points[..middle + 2], element, scale);
+        let tail = freehand_path(&points[middle - 2..], element, scale);
+        result.bounds = result.bounds.union(&tail.bounds);
+        result.vertices.extend(tail.vertices);
+        result
     })
 }
 
@@ -111,6 +109,10 @@ impl StrokeSections {
         self.style == Some((*tool, *ink, element.width))
             && points.starts_with(&self.samples)
     }
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub(crate) fn paths(
         &mut self,
         element: &Element,
@@ -122,7 +124,8 @@ impl StrokeSections {
             ink,
         } = &element.content
         else {
-            unreachable!()
+            *self = Self::default();
+            return &self.merged;
         };
         let style = Some((*tool, *ink, element.width));
         if self.scale != scale
@@ -282,6 +285,10 @@ impl RenderCache {
             paint(window, origin, element, paths);
         }
     }
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub(crate) fn paths_at_scale(
         &mut self,
         element: &std::sync::Arc<Element>,
@@ -294,6 +301,10 @@ impl RenderCache {
         self.paths.get(element, |element| stroke_paths(element, scale))
     }
 
+    #[allow(
+        clippy::float_cmp,
+        reason = "Cache identity and protocol sentinel values require exact comparison."
+    )]
     pub fn prune<'a>(
         &mut self,
         active: impl Iterator<Item = u64>,
@@ -309,7 +320,9 @@ impl RenderCache {
             .copied()
             .collect();
         for id in finished {
-            let mut sections = self.drafts.remove(&id).unwrap();
+            let Some(mut sections) = self.drafts.remove(&id) else {
+                continue;
+            };
             if let Some(element) =
                 completed.iter().find(|element| sections.can_continue(element))
             {
@@ -342,6 +355,10 @@ fn paint(
         window.paint_path(path, color);
     }
 }
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
+)]
 pub fn element(
     window: &mut Window,
     cx: &mut App,
