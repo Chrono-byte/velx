@@ -62,14 +62,7 @@ jobs:
         run: ${{ matrix.python }} scripts/package-release.py --check-version
       - name: Release build
         if: github.event_name != 'pull_request'
-        run: cargo build --release --locked --bin velx --target ${{ matrix.target }} --timings
-      - name: Upload build timings
-        uses: https://code.forgejo.org/actions/upload-artifact@v3.2.2-node20
-        if: always() && github.event_name != 'pull_request'
-        with:
-          name: timings-${{ matrix.platform }}
-          path: apps/desktop/target/cargo-timings/*.html
-          if-no-files-found: ignore
+        run: cargo build --release --locked --bin velx --target ${{ matrix.target }}
       - name: Package
         if: github.event_name != 'pull_request'
         run: ${{ matrix.python }} scripts/package-release.py ${{ matrix.platform }}

@@ -44,10 +44,14 @@ def main():
         bundle = Path(temporary) / name
         bundle.mkdir()
         shutil.copy2(binary, bundle / executable)
-        for filename in ("README.md", "THIRD_PARTY_NOTICES.md", "PORTING.md"):
+        for filename in ("README.md", "THIRD_PARTY_NOTICES.md"):
             shutil.copy2(ROOT / filename, bundle / filename)
         (bundle / "docs").mkdir()
         shutil.copy2(ROOT / "docs" / "guide.md", bundle / "docs" / "guide.md")
+        font_notices = bundle / "assets" / "fonts"
+        font_notices.mkdir(parents=True)
+        for filename in ("Excalifont-OFL.txt", "Excalifont-provenance.json"):
+            shutil.copy2(ROOT / "assets" / "fonts" / filename, font_notices / filename)
         if args.platform.startswith("linux"):
             (bundle / executable).chmod(0o755)
             shutil.copytree(ROOT / "data", bundle / "data")

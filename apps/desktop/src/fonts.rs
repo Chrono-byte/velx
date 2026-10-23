@@ -1,5 +1,5 @@
 //! Desktop Excalifont merged from the pinned upstream's seven WOFF2 subsets.
-//! Regeneration and outline/advance verification: scripts/prepare-excalifont.py.
+//! Source revision, hashes and glyph metrics: assets/fonts/Excalifont-provenance.json.
 pub const EXCALIFONT: &[u8] = include_bytes!("../assets/fonts/Excalifont-Regular.ttf");
 pub const EXCALIFONT_FAMILY: &str = "Excalifont";
 

@@ -13,8 +13,7 @@ and `windows-x86_64` artifacts.
 Release builds cache compiled dependencies separately from earlier check-only
 runs. Pull requests do not restore or save this cache. A new cache key, toolchain,
 or dependency configuration can require a cold build before later runs benefit.
-The `timings-linux-x86_64` and `timings-windows-x86_64` artifacts contain Cargo's
-HTML compilation reports for identifying slow crates and limited parallelism.
+
 
 Windows initializes the pinned GPUI Windows backend directly with default features
 disabled. This avoids the platform wrapper re-enabling unused image codecs such

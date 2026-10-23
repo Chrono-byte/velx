@@ -108,8 +108,7 @@ SOFTWARE.
 
 The laser trail mapping, diamond coordinates, shape recognition, PCA moments,
 rough drawing options, and arrowhead scaling are adapted from Excalidraw
-revision `b7de45e88111f5680ae4bb3c3f3541c7d3b279fe`. See the reference
-fixture generator and the Excalidraw section of `PORTING.md`.
+revision `b7de45e88111f5680ae4bb3c3f3541c7d3b279fe`. Pinned reference snapshots are retained in `src/tests/fixtures/`.
 
 MIT License
 

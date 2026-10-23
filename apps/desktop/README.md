@@ -44,8 +44,8 @@ is needed on this path. See the [layer shell notes](docs/guide.md#layer-shell) f
 ## Use
 
 Select **Pen**, **Highlighter**, a shape, or **Eraser** to annotate. Select the **Pointer** tool or right-click to interact with other apps.
-**Show / hide marks** toggles visibility. **Clear marks** clears every display; Undo restores them.
-Use **More tools** for fade timing, backgrounds, and cursor highlighting. The color popout offers swatches and **Custom color…**. Screenshots save to `screenshots/` by default.
+**Show / hide marks** toggles visibility. **Shift-click Eraser** clears every display; Undo restores them.
+Use **Shapes** for shape drawing and **Toolbox** for selection, text, images, and other tools. The menu contains fade timing, backgrounds, and cursor highlighting. The color popout offers swatches and **Custom color…**. Screenshots save to `screenshots/` by default.
 
 See [tools and shortcuts](docs/guide.md#usage) for more.
 

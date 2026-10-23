@@ -1,6 +1,6 @@
 # Velx guide
 
-Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux and Windows. See [PORTING.md](../PORTING.md) for provenance and compatibility details.
+Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux and Windows.
 
 Commands below run from the repository root.
 
@@ -111,7 +111,7 @@ Use **Shapes → Style…** or **Toolbox → Style…** for sketch roughness, ba
 
 To add text or a sticky note, click the canvas and type directly on it. Click elsewhere or press Ctrl/Cmd+Enter to finish. Double-click existing text or a note with the selection tool to edit it in place. Escape cancels.
 
-Live web embeds and AI wireframe-to-code are unsupported. The remaining upstream compatibility work is recorded in [the porting record](../PORTING.md#excalidraw-native-tools).
+Live web embeds and AI wireframe-to-code are unsupported. See [Known limitations](#known-limitations) for current drawing-tool gaps.
 
 Screenshots use the desktop chooser on Wayland and drag selection on X11/Windows. Escape cancels. PNGs are named `velx-<timestamp>.png` and go to `screenshots/` under the working directory.
 
@@ -170,14 +170,6 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --all-targets --locked
 ```
 
-CPU drawing timings are a separate diagnostic, with no timing thresholds in the
-test suite. To measure outline construction, tessellation, stroke extension, and
-cached geometry lookups:
-
-```sh
-cargo run --release --locked --example profile_drawing
-```
-
 ### Wayland integration tests
 
 Install GNOME Shell 50, Python GObject/GTK4/Pycairo/Pillow, and D-Bus tools. Run the Cargo tests above first to produce the executable. These tests use a private headless GNOME session with XWayland disabled and leave your desktop alone:
@@ -219,3 +211,15 @@ Canvas text paste places each nonempty line as a separate text element. Ctrl/Cmd
 New text and sticky notes use bundled Excalifont. Older saved text retains its original native font when opened or edited.
 
 Draw shape recognizes closed triangular sketches as editable three-sided polygons. Diamonds require a four-sided fit rather than just a similar bounding-box area.
+
+## Known limitations
+
+The native tools do not yet have complete Excalidraw interaction and visual parity.
+
+- Elbow routing, advanced orbit/inside bindings, bound labels, object/grid snapping, and group editing remain unfinished.
+- Image cropping, multiple-file paste, and Excalidraw element clipboard interchange are not implemented. GIF import uses its first decoded frame. Text paste still needs viewport-edge adjustment and original/unwrapped text metadata.
+- Text supports Excalifont and legacy native fonts; the other upstream families, font picker, browser-equivalent fallback/shaping, and full sticky-note fitting/date-footer behavior remain unfinished.
+- Lasso still needs exact curve intersection and overlap mode. Group-aware selection/frame membership and editable frame names remain incomplete.
+- Bucket fill still needs full occlusion/clipping, curved boundaries, and restylable-region matching. Arrangement input is limited to 2,048 segments.
+- Text/rotated resize flips, exact handle visibility/placement, automatic-shape trail fidelity, remaining modifier combinations, and the full property panel are incomplete.
+- Native drawing and inline text editing still require Linux/Windows visual verification; unit and reference tests do not establish full desktop behavior.
