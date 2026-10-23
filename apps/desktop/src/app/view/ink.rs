@@ -1,5 +1,10 @@
 use super::*;
 impl View {
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::too_many_lines,
+        reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional. Keep the UI construction or protocol sequence together in execution order."
+    )]
     pub(super) fn ink(
         &mut self,
         key: String,
@@ -153,7 +158,11 @@ impl View {
                     if app.preferences.cursor_halo
                         && let Some(cursor) = app.cursor
                     {
-                        let scale = if app.desktop.as_ref().is_some_and(|d| d.is_wayland()) {
+                        let scale = if app
+                            .desktop
+                            .as_ref()
+                            .is_some_and(crate::platform::Desktop::is_wayland)
+                        {
                             1.
                         } else {
                             display.scale

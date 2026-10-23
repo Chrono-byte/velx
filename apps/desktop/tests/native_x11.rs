@@ -1,3 +1,8 @@
+// Test fixtures use small numeric ranges and assert exact geometry/cache state.
+#![cfg_attr(
+    test,
+    allow(clippy::float_cmp, clippy::cast_precision_loss, clippy::unreachable)
+)]
 #![cfg(target_os = "linux")]
 use std::{
     process::{Child, Command, Stdio},
@@ -61,6 +66,10 @@ fn wait_for<T>(label: &str, mut predicate: impl FnMut() -> Option<T>) -> T {
 
 #[test]
 #[ignore = "Starts the app on a live X11/XWayland desktop and briefly exercises keyboard input"]
+#[allow(
+    clippy::too_many_lines,
+    reason = "Keep the live X11 scenario and its cleanup in one test so resource lifetimes remain visible."
+)]
 fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     let (connection, screen) = x11rb::connect(None).unwrap();
     let root = connection.setup().roots[screen].root;
@@ -76,7 +85,8 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
         keys.keysyms
             .chunks(keys.keysyms_per_keycode as usize)
             .position(|row| row.contains(&symbol))
-            .map(|i| setup.min_keycode + i as u8)
+            .and_then(|i| u8::try_from(i).ok())
+            .and_then(|i| setup.min_keycode.checked_add(i))
             .unwrap()
     };
     let control = keycode(0xffe3);
@@ -122,7 +132,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .reply()
             .ok()?
             .value32()
-            .map(|v| v.collect::<Vec<_>>())
+            .map(Iterator::collect::<Vec<_>>)
     };
     let names = || {
         let mut windows = list().unwrap_or_default();

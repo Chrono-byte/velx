@@ -17,7 +17,10 @@ fn text_bounds(text: &str, font_size: f32, window: &Window) -> Point {
             )
         })
         .fold(0.0, f32::max);
-    Point::new(width, text.split('\n').count() as f32 * font_size * 1.2)
+    Point::new(
+        width,
+        text.split('\n').fold(0.0, |count, _| count + 1.0) * font_size * 1.2,
+    )
 }
 impl View {
     pub(super) fn text_editor(

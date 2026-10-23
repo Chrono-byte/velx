@@ -139,6 +139,10 @@ struct HitGeometry {
     paths: Vec<Vec<Point>>,
 }
 impl HitGeometry {
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+    )]
     fn new(element: &Element) -> Self {
         let mut min = Point::new(f32::INFINITY, f32::INFINITY);
         let mut max = Point::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
@@ -341,7 +345,7 @@ mod memory_tests {
                 if let Content::Stroke { points, .. } = &element.content {
                     allocations.insert(
                         points.as_ptr() as usize,
-                        points.capacity() * std::mem::size_of::<Sample>(),
+                        points.capacity() * size_of::<Sample>(),
                     );
                 }
             }
@@ -356,7 +360,7 @@ mod memory_tests {
             }
         }
         let retained: usize = allocations.values().sum();
-        let document_bytes = 64 * 512 * std::mem::size_of::<Sample>();
+        let document_bytes = 64 * 512 * size_of::<Sample>();
         println!("Retained {retained} sample bytes for {document_bytes} bytes of ink");
         assert!(
             retained <= document_bytes * 2,

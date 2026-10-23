@@ -5,6 +5,11 @@ use perfect_freehand::vec::{add, dist2, dpr, lrp, mul, neg, per, prj, rot_around
 use std::f64::consts::PI;
 const RATE_OF_PRESSURE_CHANGE: f64 = 0.275;
 const FIXED_PI: f64 = PI + 0.0001;
+#[allow(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "Preserve the upstream outline algorithm for comparison; output points use f32 pixel precision."
+)]
 pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f64; 2]> {
     let size = options.size.unwrap_or(16.0);
     let smoothing = options.smoothing.unwrap_or(0.5);
@@ -24,7 +29,10 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
     if points.is_empty() || size <= 0.0 {
         return vec![];
     }
-    let total_length = points.last().unwrap().running_length;
+    let Some(last) = points.last() else {
+        return Vec::new();
+    };
+    let total_length = last.running_length;
     let taper_start = match start_options.taper {
         Some(TaperType::Bool(false)) => 0.0,
         Some(TaperType::Bool(true)) => f64::max(size, total_length),
@@ -52,12 +60,7 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
             }
             (acc + pressure) / 2.0
         });
-    let mut radius = get_stroke_radius(
-        size,
-        thinning,
-        points.last().unwrap().pressure,
-        Some(easing_fn),
-    );
+    let mut radius = get_stroke_radius(size, thinning, last.pressure, Some(easing_fn));
     let mut first_radius: Option<f64> = None;
     let mut prev_vector = points[0].vector;
     let mut pl = points[0].point;
@@ -153,7 +156,7 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
     }
     let first_point = points[0].point;
     let last_point = if points.len() > 1 {
-        points.last().unwrap().point
+        last.point
     } else {
         add(points[0].point, [1.0, 1.0])
     };
@@ -190,7 +193,7 @@ pub(super) fn outline(points: &[StrokePoint], options: &StrokeOptions) -> Vec<[f
             start_cap.push(add(first_point, offset_b));
             start_cap.push(add(first_point, offset_a));
         }
-        let direction = per(neg(points.last().unwrap().vector));
+        let direction = per(neg(last.vector));
         if taper_end > 0.0 || (taper_start > 0.0 && points.len() == 1) {
             end_cap.push(last_point);
         } else if cap_end {

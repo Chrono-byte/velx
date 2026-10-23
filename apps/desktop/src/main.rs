@@ -1,3 +1,8 @@
+// Test fixtures use small numeric ranges and assert exact geometry/cache state.
+#![cfg_attr(
+    test,
+    allow(clippy::float_cmp, clippy::cast_precision_loss, clippy::unreachable)
+)]
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod cache;
 mod editor;

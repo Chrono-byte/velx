@@ -61,7 +61,7 @@ The frontend now uses GPUI-CE revision `d52f747a7c4dd15fc0398047a491b7e5a49e578b
 
 - Rust formatting and Linux Clippy with warnings denied passed.
 - `cargo test --all-targets --locked`: **37 passed**; the desktop test is ignored here and exercised separately below.
-- The private Xvfb/Openbox/xcompmgr run passed the native X11 test: ARGB transparency, input regions, global shortcuts, visible ink pixels, toolbar stacking, and Pointer restoration. CI runs this test with `python3 scripts/test-headless-x11.py`.
+- The private Xvfb/Openbox/xcompmgr run passed the native X11 test: ARGB transparency, input regions, global shortcuts, visible ink pixels, toolbar stacking, and Pointer restoration. CI runs this test with `bun scripts/test-headless-x11.ts`.
 - The private native GNOME suite passed with one and two monitors. It includes direct Pointer-to-Pen selection, actual text input and erasure/undo, drawing/fade pixels, halo lifecycle, Ghost restoration, portal captures and cancellation, authenticated lease isolation, crash cleanup, and safe companion removal. Its half-second idle samples recorded zero app CPU time.
 - Windows cross-target Clippy passed with `GPUI_RENDER_ALLOW_MISSING_DXBC=1`. That is a typecheck without generated Direct3D shaders, not a Windows executable or runtime test. Distributable Windows builds require Windows/MSVC.
 - Persistence tests cover legacy RON/JSON import without modifying the legacy file, repeated atomic replacement, and autosave during active input. Contact/pressure engine tests remain, independently of mouse-only native input delivery.
@@ -70,7 +70,7 @@ See [the migration notes](docs/GPUI-CE-PORT.md) for architecture, persistence, a
 
 ## Earlier frontend verification
 
-Verified locally on 2026-10-16 UTC using Rust 1.97.1, GNOME Shell/Mutter 50.5, and .NET SDK 10.0.112.
+Verified locally on 2026-10-16 UTC using Rust 1.97.1 and GNOME Shell/Mutter 50.5.
 
 ## Automated checks
 
@@ -80,8 +80,7 @@ Verified locally on 2026-10-16 UTC using Rust 1.97.1, GNOME Shell/Mutter 50.5, a
 - `cargo clippy --all-targets --locked --target x86_64-pc-windows-gnu -- -D warnings`: passed.
 - `cargo test --target x86_64-pc-windows-gnu --no-run --locked`: all Windows application/test executables linked. They were not executed on a real Windows desktop.
 - `node --check gnome-extension/epic-pen-rust@local/extension.js`: passed.
-- Python byte-compilation of `scripts/test-native-wayland.py` and `scripts/unbundle.py`: passed.
-- Extraction-helper formatting/Clippy and the .NET oracle passed during the original extraction work. The recovered vendor methods remain the oracle for numerical Rust comparisons.
+- Python byte-compilation of the legacy `scripts/test-native-wayland.py`: passed.
 
 ## Native Wayland
 

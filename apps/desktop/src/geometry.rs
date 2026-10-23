@@ -7,6 +7,10 @@ pub(crate) const EXCALIDRAW_PRESSURE_WIDTH_RATIO: f64 = 4.25 / 2.8;
 
 /// Match Excalidraw's pen modes. Width remains a nominal diameter in Velx;
 /// Excalidraw's constant-width stroke has diameter 2.8 * its strokeWidth.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+)]
 pub fn stroke_geometry(
     samples: &[Sample],
     width: f32,
@@ -77,6 +81,10 @@ pub fn pen_geometry(samples: &[Sample], width: f32) -> PenGeometry {
     ink_geometry(samples, width, false)
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional."
+)]
 pub fn ink_geometry(samples: &[Sample], width: f32, highlighter: bool) -> PenGeometry {
     use perfect_freehand::{InputPoint, StrokeOptions, TaperOptions, get_stroke};
 
@@ -103,9 +111,9 @@ pub fn ink_geometry(samples: &[Sample], width: f32, highlighter: bool) -> PenGeo
     // The port replaces pressures on two-point strokes with 0.5. Supply the
     // interpolated samples ourselves so short stylus strokes keep their force.
     if let [a, b] = samples {
-        input = (0..=4)
+        input = (0_u8..=4)
             .map(|i| {
-                let t = i as f32 / 4.0;
+                let t = f32::from(i) / 4.0;
                 InputPoint::Array(
                     [
                         (a.point.x + (b.point.x - a.point.x) * t) as f64,
@@ -250,9 +258,9 @@ pub fn paths(tool: Tool, samples: &[Sample], width: f32) -> Vec<Vec<Point>> {
             let rx = (end.x - start.x).abs() / 2.0;
             let ry = (end.y - start.y).abs() / 2.0;
             vec![
-                (0..=128)
+                (0_u8..=128)
                     .map(|i| {
-                        let angle = i as f32 * std::f32::consts::TAU / 128.0;
+                        let angle = f32::from(i) * std::f32::consts::TAU / 128.0;
                         Point::new(center.x + rx * angle.cos(), center.y + ry * angle.sin())
                     })
                     .collect(),
@@ -285,6 +293,12 @@ pub fn segment_distance(a: Point, b: Point, c: Point, d: Point) -> f32 {
 }
 
 /// Convert a local logical selection to a bounded physical screenshot region.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Logical pixel coordinates and text layout use f32; subpixel rounding is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
+)]
 pub fn capture_region(a: Point, b: Point, scale: f32, width: u32, height: u32) -> Option<[u32; 4]> {
     if !a.finite() || !b.finite() || !scale.is_finite() || scale <= 0.0 {
         return None;

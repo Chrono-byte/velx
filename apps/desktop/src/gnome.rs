@@ -85,6 +85,11 @@ pub struct GnomeDesktop {
     toolbar_token: Option<String>,
 }
 impl GnomeDesktop {
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::too_many_lines,
+        reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Keep the UI construction or protocol sequence together in execution order."
+    )]
     pub fn connect() -> Result<Self, String> {
         let connection = zbus::blocking::connection::Builder::session()
             .map_err(|e| e.to_string())?
@@ -220,12 +225,18 @@ impl GnomeDesktop {
                         {
                             continue;
                         }
-                        _ => return Err("The GNOME companion disconnected.".into()),
+                        _ => {
+                            return Err("The GNOME companion disconnected.".into());
+                        }
                     };
                     if events_tx.send(Ok(update)).is_err() {
                         return Ok(());
                     }
-                    if let Some(ctx) = worker_wake.lock().unwrap().as_ref() {
+                    if let Some(ctx) = worker_wake
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .as_ref()
+                    {
                         ctx.request_repaint();
                     }
                 }
@@ -233,7 +244,11 @@ impl GnomeDesktop {
             if let Err(error) = result {
                 let _ = ready_tx.send(Err(error.clone()));
                 let _ = events_tx.send(Err(error));
-                if let Some(ctx) = worker_wake.lock().unwrap().as_ref() {
+                if let Some(ctx) = worker_wake
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_ref()
+                {
                     ctx.request_repaint();
                 }
             }
@@ -300,7 +315,10 @@ impl GnomeDesktop {
         hide: bool,
         passthrough: bool,
     ) {
-        *self.wake.lock().unwrap() = Some(ctx.clone());
+        *self
+            .wake
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ctx.clone());
         let configuration = (halo, hide, passthrough);
         if self.configuration != Some(configuration) {
             ctx.request_repaint();
@@ -323,6 +341,10 @@ impl GnomeDesktop {
         }
         let _ = self.commands.try_send(Command::Register(policy));
     }
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
+    )]
     pub fn toolbar_bounds(&self) -> Option<gpui::Bounds<gpui::Pixels>> {
         self.toolbar.or_else(|| {
             if self.healthy {
@@ -358,6 +380,12 @@ impl Drop for GnomeDesktop {
     }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Logical pixel coordinates and text layout use f32; subpixel rounding is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
+)]
 fn convert_monitors(monitors: Vec<Monitor>) -> Result<Vec<Display>, String> {
     if monitors.is_empty() || monitors.len() > 64 {
         return Err("The Wayland compositor reported no usable displays.".into());
@@ -419,17 +447,8 @@ mod tests {
 
     #[test]
     fn window_policy_uses_generic_roles_and_snake_case_wire_values() {
-        let policy = WindowPolicy {
-            token: "epw-0123456789abcdef0123456789abcdef".into(),
-            role: WindowRole::MonitorOverlay,
-            placement: crate::platform::Placement::MonitorBounds,
-            monitor: Some(2),
-            anchor: None,
-            offset_y: None,
-            stacking: crate::platform::Stacking::Above,
-            workspace: crate::platform::Workspace::All,
-            tasklist: crate::platform::Tasklist::Hidden,
-        };
+        let policy =
+            WindowPolicy::monitor_overlay("epw-0123456789abcdef0123456789abcdef".into(), 2);
         let value = serde_json::to_value(&policy).unwrap();
         assert_eq!(value["role"], "monitor_overlay");
         assert_eq!(value["placement"], "monitor_bounds");

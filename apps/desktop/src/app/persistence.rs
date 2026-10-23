@@ -11,9 +11,10 @@ pub(super) struct Persisted {
 }
 
 pub(super) fn state_path() -> PathBuf {
-    directories::ProjectDirs::from("", "", "org.epicpen.EpicPen")
-        .map(|d| d.data_dir().join("state.json"))
-        .unwrap_or_else(|| PathBuf::from("drawbeam-state.json"))
+    directories::ProjectDirs::from("", "", "org.epicpen.EpicPen").map_or_else(
+        || PathBuf::from("drawbeam-state.json"),
+        |d| d.data_dir().join("state.json"),
+    )
 }
 pub(super) fn load_state() -> Persisted {
     let path = state_path();

@@ -21,11 +21,9 @@ jobs:
           - platform: linux-x86_64
             runner: ci
             target: x86_64-unknown-linux-gnu
-            python: python3
           - platform: windows-x86_64
             runner: ${{ vars.WINDOWS_RUNNER || 'windows-msvc' }}
             target: x86_64-pc-windows-msvc
-            python: python
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -42,13 +40,36 @@ jobs:
           wayland-devel libxkbcommon-devel libxkbcommon-x11-devel
           mesa-libGL-devel mesa-libEGL-devel mesa-libGLES-devel
           dbus-devel dbus-daemon glib2-devel fontconfig-devel
-          python3 vulkan-loader mesa-vulkan-drivers
+          vulkan-loader mesa-vulkan-drivers zip
       - name: MSVC environment
         if: runner.os == 'Windows'
         uses: https://github.com/ilammy/msvc-dev-cmd@v1
       - uses: https://github.com/dtolnay/rust-toolchain@1.95.0
         with:
           targets: ${{ matrix.target }}
+      - uses: https://github.com/oven-sh/setup-bun@v2
+        if: runner.os != 'Windows'
+        with:
+          bun-version: 1.3.14
+      # setup-bun creates a bunx symlink, which requires extra Windows privileges.
+      # Packaging only needs bun.exe, so install it without creating a symlink.
+      - name: Install Bun on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '1.3.14'
+          $installDir = Join-Path $env:RUNNER_TEMP "bun-$version"
+          $archive = Join-Path $env:RUNNER_TEMP "bun-$version.zip"
+          Invoke-WebRequest "https://github.com/oven-sh/bun/releases/download/bun-v$version/bun-windows-x64.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $installDir -Force
+          $binDir = Join-Path $installDir 'bun-windows-x64'
+          $bun = Join-Path $binDir 'bun.exe'
+          $actualVersion = & $bun --version
+          if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $version) {
+            throw "Expected Bun $version, got $actualVersion"
+          }
+          $binDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: https://github.com/Swatinem/rust-cache@v2
         if: github.event_name != 'pull_request'
         with:
@@ -59,7 +80,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: ${{ matrix.python }} scripts/package-release.py --check-version
+        run: bun scripts/package-release.ts --check-version
       - name: Release build
         if: github.event_name != 'pull_request'
         run: cargo build --release --locked --bin velx --target ${{ matrix.target }} --timings
@@ -72,7 +93,7 @@ jobs:
           if-no-files-found: ignore
       - name: Package
         if: github.event_name != 'pull_request'
-        run: ${{ matrix.python }} scripts/package-release.py ${{ matrix.platform }}
+        run: bun scripts/package-release.ts ${{ matrix.platform }}
       # Forgejo uses the v3 artifact protocol, not GitHub's v4+ protocol.
       - uses: https://code.forgejo.org/actions/upload-artifact@v3.2.2-node20
         if: github.event_name != 'pull_request'
@@ -88,7 +109,7 @@ jobs:
     runs-on: ci
     steps:
       - name: Release tools
-        run: dnf install -y --setopt=install_weak_deps=False curl jq python3
+        run: dnf install -y --setopt=install_weak_deps=False curl jq
       - uses: https://code.forgejo.org/actions/download-artifact@v3-node20
         with:
           path: dist/artifacts

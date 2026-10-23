@@ -1,44 +1,9 @@
 import { Panel } from "@/components/layout/surface";
+import { LinkEditorFields } from "@/components/link-editor-fields";
+import { useLinkManager } from "@/components/use-link-manager";
 import { api } from "@velx-us/backend/convex/_generated/api";
-import type { Id } from "@velx-us/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import type { FormEvent } from "react";
-import { useState } from "react";
-
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-type FormState = {
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-};
-
-type LinkRow = {
-  id: Id<"links">;
-  folderPath: string;
-  slug: string;
-  destinationUrl: string;
-  enabled: boolean;
-  updatedAt: number;
-};
-
-const initialForm: FormState = {
-  folderPath: "go",
-  slug: "",
-  destinationUrl: "",
-  enabled: true,
-};
-
-function normalizeFoldersInput(value: string): string[] {
-  return value
-    .split("/")
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-}
 
 export function UserLinksPanel() {
   const myLinks = useQuery(api.links.listMine);
@@ -46,138 +11,33 @@ export function UserLinksPanel() {
   const setEnabledMine = useMutation(api.links.setEnabledMine);
   const removeMine = useMutation(api.links.removeMine);
 
-  const [form, setForm] = useState<FormState>(initialForm);
-  const [saving, setSaving] = useState(false);
-  const [editingId, setEditingId] = useState<string>("");
-  const [actionId, setActionId] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
-  const [error, setError] = useState<string>("");
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const folders = normalizeFoldersInput(form.folderPath);
-      await upsertMine({
-        folders,
-        slug: form.slug,
-        destinationUrl: form.destinationUrl,
-        statusCode: 307,
-        enabled: form.enabled,
-      });
-      setMessage(`Saved /${form.folderPath}/${form.slug}`);
-      setForm((current) => ({ ...current, slug: "", destinationUrl: "" }));
-      setEditingId("");
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function onEdit(link: LinkRow) {
-    setForm({
-      folderPath: link.folderPath,
-      slug: link.slug,
-      destinationUrl: link.destinationUrl,
-      enabled: link.enabled,
-    });
-    setEditingId(link.id);
-    setMessage("");
-    setError("");
-  }
-
-  function onCancelEdit() {
-    setForm(initialForm);
-    setEditingId("");
-    setMessage("");
-    setError("");
-  }
-
-  async function onToggleEnabled(link: LinkRow) {
-    setActionId(link.id);
-    setMessage("");
-    setError("");
-    try {
-      await setEnabledMine({ id: link.id, enabled: !link.enabled });
-    } catch (toggleError) {
-      setError(toggleError instanceof Error ? toggleError.message : "Update failed");
-    } finally {
-      setActionId("");
-    }
-  }
-
-  async function onDelete(link: LinkRow) {
-    const confirmed = window.confirm(`Delete /${link.folderPath}/${link.slug}?`);
-    if (!confirmed) {
-      return;
-    }
-    setActionId(link.id);
-    setMessage("");
-    setError("");
-    try {
-      await removeMine({ id: link.id });
-      if (editingId === link.id) {
-        onCancelEdit();
-      }
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Delete failed");
-    } finally {
-      setActionId("");
-    }
-  }
+  const {
+    form,
+    setForm,
+    saving,
+    editingId,
+    actionId,
+    message,
+    error,
+    onSubmit,
+    onEdit,
+    onCancelEdit,
+    onToggleEnabled,
+    onDelete,
+  } = useLinkManager({
+    save: ({ folders, slug, destinationUrl, enabled }) =>
+      upsertMine({ folders, slug, destinationUrl, enabled, statusCode: 307 }),
+    setEnabled: setEnabledMine,
+    remove: removeMine,
+    savedMessage: (form) => `Saved /${form.folderPath}/${form.slug}`,
+  });
 
   return (
     <div className="grid gap-6">
       <Panel className="p-4">
         <p className="text-xs font-semibold text-muted-foreground">Create or update link</p>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
-          <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold text-muted-foreground">Folders</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.folderPath}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, folderPath: event.target.value }))
-              }
-              placeholder="go/team"
-              required
-            />
-          </Label>
-          <Label className="grid gap-1 text-sm">
-            <span className="text-xs font-semibold text-muted-foreground">Slug</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.slug}
-              onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
-              placeholder="my-link"
-              required
-            />
-          </Label>
-          <Label className="grid gap-1 text-sm sm:col-span-2">
-            <span className="text-xs font-semibold text-muted-foreground">Destination URL</span>
-            <Input
-              className="h-11 rounded-xl border border-(--app-soft-border) bg-background/70 px-3 text-sm text-foreground"
-              value={form.destinationUrl}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, destinationUrl: event.target.value }))
-              }
-              placeholder="https://example.com"
-              required
-            />
-          </Label>
-          <Label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Checkbox
-              checked={form.enabled}
-              onCheckedChange={(checked) =>
-                setForm((current) => ({ ...current, enabled: checked }))
-              }
-            />
-            <span className="text-xs font-semibold">Enabled</span>
-          </Label>
+          <LinkEditorFields form={form} onChange={setForm} />
           <div className="mt-1 flex flex-wrap items-center gap-2 sm:col-span-2">
             <Button type="submit" disabled={saving}>
               {saving ? "Saving..." : editingId ? "Update link" : "Create link"}
@@ -207,7 +67,7 @@ export function UserLinksPanel() {
           </p>
         ) : (
           <div className="grid gap-3">
-            {myLinks.map((link: LinkRow) => (
+            {myLinks.map((link) => (
               <article
                 key={link.id}
                 className="rounded-xl border border-(--app-soft-border) bg-background/45 p-3"

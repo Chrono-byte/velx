@@ -220,9 +220,19 @@ impl Editor {
         }
     }
     fn size_delta(&mut self, delta: i32) {
-        let i = (self.style.size(self.tool).index() as i32 + delta).clamp(0, 4) as usize;
+        let i = self
+            .style
+            .size(self.tool)
+            .index()
+            .saturating_add_signed(isize::try_from(delta).unwrap_or(0))
+            .min(Size::ALL.len() - 1);
         self.style.sizes[self.tool.index()] = Size::ALL[i];
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "Nanosecond text IDs intentionally truncate fractional nanoseconds and saturate invalid or out-of-range timestamps."
+    )]
     pub fn pointer(&mut self, display: &str, event: PointerEvent, now: f64) {
         let PointerEvent {
             id,

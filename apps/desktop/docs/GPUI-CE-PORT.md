@@ -14,7 +14,7 @@ The GNOME companion and its protocol are unchanged. Native ink windows retain th
 
 GPUI's Wayland input-region API handles click-through on native surfaces. X11 uses Shape input regions and managed dock windows, preserving window-manager placement and stacking. Windows uses borderless native popups with stable layered composition and topmost placement. Native clipping translates client bounds into window coordinates and rounds fractional edges outward. Background monitor polling wakes the app only when topology changes, recreates affected overlays, preserves the selected monitor by identity, and recovers a toolbar left off-screen. Windows runtime transparency and hardware behavior still require validation on Windows; cross-target checking alone cannot establish them.
 
-The [native GNOME test](../scripts/test-native-wayland.py) exercises one or two private monitors, actual portal shortcuts and captures, drawing pixels, Pointer-to-Pen selection, fading, Ghost restoration, and safe companion removal. The [headless X11 runner](../scripts/test-headless-x11.py) uses Xvfb, Openbox, and xcompmgr to exercise ARGB windows, input regions, shortcuts, drawing pixels, and stacking. It runs in CI without interacting with the live desktop.
+The [native GNOME test](../scripts/test-native-wayland.py) exercises one or two private monitors, actual portal shortcuts and captures, drawing pixels, Pointer-to-Pen selection, fading, Ghost restoration, and safe companion removal. The [headless X11 runner](../scripts/test-headless-x11.ts) uses Xvfb, Openbox, and xcompmgr to exercise ARGB windows, input regions, shortcuts, drawing pixels, and stacking. It runs in CI without interacting with the live desktop.
 
 ## Persistence
 
