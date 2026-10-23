@@ -69,10 +69,9 @@ no separate checkout or symlink is required.
 
 Formatting and lint policy follow
 [`chrono/rust_template`](https://forgejo.disilla.org/chrono/rust_template)
-(revision `30505278e5dda169f0c607c11c224427ef904fb7`).
-`.rustfmt.toml` sets four-space indentation and an 80-column target;
-`clippy.toml` sets complexity and size thresholds, and `Cargo.toml` enables
-the template's Rust and Clippy lints. These rules also apply to tests.
+(revision `30505278e5dda169f0c607c11c224427ef904fb7`). Formatting uses rustfmt
+defaults; `clippy.toml` sets complexity and size thresholds, while `Cargo.toml`
+enables the Rust and Clippy lints. The same rules apply to tests.
 Documentation is encouraged where it explains behavior, but missing item docs
 and missing `# Errors` or `# Panics` sections do not fail lint checks.
 Numeric literal fallback, reference-counted clone spelling, and similar names
