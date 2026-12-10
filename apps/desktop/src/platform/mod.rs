@@ -301,17 +301,6 @@ impl Desktop {
     )]
     pub fn toolbar_bounds(&self, window: &gpui::Window) -> Option<gpui::Bounds<gpui::Pixels>> {
         #[cfg(target_os = "linux")]
-        if let Self::LayerShell(displays) = self {
-            let display = displays.iter().find(|d| d.primary)?;
-            return Some(gpui::Bounds::new(
-                gpui::point(
-                    gpui::px(display.x as f32 + 24.),
-                    gpui::px(display.y as f32 + 48.),
-                ),
-                window.viewport_size(),
-            ));
-        }
-        #[cfg(target_os = "linux")]
         if let Self::Wayland(desktop) = self {
             return desktop.toolbar_bounds();
         }

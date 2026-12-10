@@ -136,8 +136,18 @@ impl Windows {
                 let (toolbar_bounds, wayland, bar_width) = {
                     let state = app.read(cx);
                     let desktop = state.desktop.as_ref()?;
+                    let toolbar = if desktop.is_layer_shell() {
+                        let display = displays.iter().find(|display| display.primary)?;
+                        let local = state.toolbar_state.layer_bounds(window.viewport_size());
+                        Some(Bounds::new(
+                            display.logical_bounds(true).origin + local.origin,
+                            local.size,
+                        ))
+                    } else {
+                        desktop.toolbar_bounds(window)
+                    };
                     (
-                        desktop.toolbar_bounds(window),
+                        toolbar,
                         desktop.is_wayland(),
                         state.toolbar_state.size().width,
                     )
@@ -267,7 +277,7 @@ async fn open_surface(
         // Opposite anchors with zero requested dimensions let the compositor supply
         // the true logical extent, including fractional scaling and rotated outputs.
         #[cfg(target_os = "linux")]
-        let bounds = if layer_shell && !toolbar {
+        let bounds = if layer_shell {
             Bounds::new(bounds.origin, size(px(0.), px(0.)))
         } else {
             bounds
@@ -400,7 +410,6 @@ async fn open_panel(
 #[cfg(target_os = "linux")]
 fn layer_window_kind(surface: &Surface) -> WindowKind {
     use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
-    let toolbar = matches!(surface, Surface::Toolbar);
     WindowKind::LayerShell(LayerShellOptions {
         namespace: "org.epicpen.EpicPen".into(),
         // Keep the controls above the ink even if the compositor maps ink last.
@@ -409,13 +418,8 @@ fn layer_window_kind(surface: &Surface) -> WindowKind {
         } else {
             Layer::Overlay
         },
-        anchor: if toolbar {
-            Anchor::TOP | Anchor::LEFT
-        } else {
-            Anchor::all()
-        },
+        anchor: Anchor::all(),
         exclusive_zone: Some(px(-1.)),
-        margin: toolbar.then_some((px(48.), px(0.), px(0.), px(24.))),
         keyboard_interactivity: KeyboardInteractivity::OnDemand,
         ..Default::default()
     })

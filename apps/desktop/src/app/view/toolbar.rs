@@ -82,6 +82,7 @@ impl Panel {
 pub(in crate::app) struct State {
     pub panel: Option<Panel>,
     collapsed: bool,
+    layer_origin: gpui::Point<Pixels>,
     shape: Tool,
     pub(in crate::app) picker: color_picker::Picker,
 }
@@ -90,6 +91,7 @@ impl Default for State {
         Self {
             panel: None,
             collapsed: false,
+            layer_origin: point(px(24.), px(48.)),
             shape: Tool::Line,
             picker: color_picker::Picker::from_rgb([255, 0, 0]),
         }
@@ -99,6 +101,19 @@ impl State {
     pub(in crate::app) fn size(&self) -> gpui::Size<Pixels> {
         size(px(if self.collapsed { 72. } else { 508. }), px(56.))
     }
+    pub(in crate::app) fn layer_bounds(&self, extent: gpui::Size<Pixels>) -> Bounds<Pixels> {
+        let bar = self.size();
+        let origin = point(
+            self.layer_origin
+                .x
+                .clamp(px(0.), (extent.width - bar.width).max(px(0.))),
+            self.layer_origin
+                .y
+                .clamp(px(0.), (extent.height - bar.height).max(px(0.))),
+        );
+        Bounds::new(origin, bar)
+    }
+
     /// Width of the transparent window frame hosting the bar. GPUI renders
     /// tooltips inside the window surface, so give them room on the right; the
     /// input region still follows `size()`, keeping the slack click-through.
@@ -229,6 +244,78 @@ impl View {
                 view.dispatch(cx, command);
             }))
     }
+    pub(super) fn layer_toolbar(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let bounds = self
+            .app
+            .read(cx)
+            .toolbar_state
+            .layer_bounds(window.viewport_size());
+        div()
+            .size_full()
+            .relative()
+            .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, window, cx| {
+                let Some(grab) = view.toolbar_grab else {
+                    return;
+                };
+                if !event.dragging() {
+                    view.toolbar_grab = None;
+                    return;
+                }
+                view.change(cx, |app| {
+                    let state = &mut app.toolbar_state;
+                    state.layer_origin = event.position - grab;
+                    state.layer_origin = state.layer_bounds(window.viewport_size()).origin;
+                });
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|view, _, _, _| view.toolbar_grab = None),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|view, _, _, _| view.toolbar_grab = None),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(bounds.origin.x)
+                    .top(bounds.origin.y)
+                    .child(self.toolbar(window, cx)),
+            )
+    }
+
+    fn toolbar_grip(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+        div()
+            .id("move-toolbar")
+            .cursor_move()
+            .w(px(14.))
+            .when(cfg!(target_os = "windows"), |handle| {
+                handle.window_control_area(gpui::WindowControlArea::Drag)
+            })
+            .child("⠿")
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|view, event: &MouseDownEvent, window, cx| {
+                    view.dispatch(cx, Command::ClosePanel);
+                    if view.is_layer_toolbar(cx) {
+                        let bounds = view
+                            .app
+                            .read(cx)
+                            .toolbar_state
+                            .layer_bounds(window.viewport_size());
+                        view.toolbar_grab = Some(event.position - bounds.origin);
+                    } else {
+                        #[cfg(not(target_os = "windows"))]
+                        window.start_window_move();
+                    }
+                }),
+            )
+    }
+
     pub(in crate::app) fn toolbar(
         &self,
         _window: &mut Window,
@@ -257,20 +344,7 @@ impl View {
             .border_1()
             .border_color(rgb(0x3b444e))
             .text_color(rgb(0xf2f5f7))
-            .child(
-                div()
-                    .id("move-toolbar")
-                    .cursor_move()
-                    .w(px(14.))
-                    .child("⠿")
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(|view, _, window, cx| {
-                            view.dispatch(cx, Command::ClosePanel);
-                            window.start_window_move();
-                        }),
-                    ),
-            )
+            .child(self.toolbar_grip(cx))
             .child(self.icon_button(
                 if collapsed {
                     "chevron-right"
