@@ -5,6 +5,7 @@ mod input_region;
 mod media;
 mod panel;
 mod text;
+mod text_input;
 pub(super) mod toolbar;
 use super::{App, Command};
 use crate::{
@@ -13,10 +14,10 @@ use crate::{
 };
 use crate::{hotkeys::Action, render};
 use gpui::{
-    AppContext, BorderStyle, Bounds, Context, Div, Entity, EntityId, FocusHandle, Focusable,
-    KeyDownEvent, KeyUpEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad,
-    Pixels, Render, ScrollWheelEvent, SharedString, Stateful, Subscription, TextRun, Window,
-    canvas, div, font, point, prelude::*, px, rgb, rgba, size,
+    AppContext, Bounds, Context, Div, Entity, EntityId, FocusHandle, Focusable, KeyDownEvent,
+    KeyUpEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Render,
+    ScrollEvent, SharedString, Stateful, Subscription, TextRun, Window, canvas, div, fill, font,
+    point, prelude::*, px, rgb, rgba, size,
 };
 
 #[derive(Clone)]
@@ -142,18 +143,15 @@ impl Render for View {
                 crate::platform::input_region(window, &regions);
             }
         }
-        // GPUI's Windows backend schedules a native show operation for every call.
-        // Hidden popouts need no transparent full-monitor surface at all.
+        // ShowWindowAsync queues a native request. Send one when visibility changes.
         #[cfg(target_os = "windows")]
         {
             let visible = !transparent;
             if self.visible != visible {
-                window.set_visible(visible);
+                crate::platform::set_visible(window, visible);
                 self.visible = visible;
             }
         }
-        #[cfg(not(target_os = "windows"))]
-        window.set_visible(true);
         if transparent {
             return div().size_full().into_any_element();
         }

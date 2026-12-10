@@ -219,15 +219,15 @@ pub(crate) unsafe fn prepare_popup(hwnd: windows_sys::Win32::Foundation::HWND) {
         DwmSetWindowAttribute(
             hwnd,
             DWMWA_BORDER_COLOR as u32,
-            (&border as *const u32).cast(),
-            std::mem::size_of_val(&border) as u32,
+            (&raw const border).cast(),
+            u32::BITS / 8,
         );
         let corners = DWMWCP_DONOTROUND;
         DwmSetWindowAttribute(
             hwnd,
             DWMWA_WINDOW_CORNER_PREFERENCE as u32,
-            (&corners as *const i32).cast(),
-            std::mem::size_of_val(&corners) as u32,
+            (&raw const corners).cast(),
+            i32::BITS / 8,
         );
     }
 }
@@ -268,5 +268,20 @@ fn prepare_x11_window(handle: raw_window_handle::XcbWindowHandle) {
         if let Err(error) = result {
             eprintln!("Could not configure X11 overlay: {error}");
         }
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn set_visible(window: &gpui::Window, visible: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SW_HIDE, SW_SHOWNOACTIVATE, ShowWindowAsync,
+    };
+
+    if let Ok(handle) = HasWindowHandle::window_handle(window)
+        && let RawWindowHandle::Win32(handle) = handle.as_raw()
+    {
+        let command = if visible { SW_SHOWNOACTIVATE } else { SW_HIDE };
+        // SAFETY: GPUI owns the HWND and it remains valid for this call.
+        unsafe { ShowWindowAsync(handle.hwnd.get() as _, command) };
     }
 }

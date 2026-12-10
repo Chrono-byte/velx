@@ -1,13 +1,9 @@
 use super::{App, Surface, View, toolbar};
 use crate::model::Tool;
 use crate::platform::{Desktop, Display, WindowPolicy};
-#[cfg(target_os = "linux")]
-use gpui::LinuxWindowBackground;
-#[cfg(target_os = "windows")]
-use gpui::WindowsWindowBackground;
 use gpui::{
-    AppContext, Bounds, Entity, Pixels, WindowBounds, WindowHandle, WindowKind, WindowOptions,
-    point, px, size,
+    AppContext, AsyncApp, Bounds, Entity, Pixels, WindowBackgroundAppearance, WindowBounds,
+    WindowHandle, WindowKind, WindowOptions, point, px, size,
 };
 use std::{
     collections::HashMap,
@@ -24,29 +20,26 @@ pub(super) struct Windows {
     layer_toolbar_display: Option<Display>,
 }
 impl Windows {
-    pub fn new(cx: &mut gpui::App, app: &Entity<App>) -> Self {
-        let toolbar = open_toolbar(cx, app);
-        let toolbar_token = toolbar.1.clone();
-        let toolbar = toolbar.0;
-        let panel_window: Option<(Display, WindowHandle<View>)> = if app
-            .read(cx)
-            .desktop
-            .as_ref()
-            .is_some_and(Desktop::is_wayland)
-        {
-            let display = {
-                let displays = &app.read(cx).displays;
-                displays
-                    .iter()
-                    .find(|display| display.primary)
-                    .or_else(|| displays.first())
-                    .cloned()
-            };
-            display.map(|display| {
-                let screen = display.logical_bounds(true);
-                let handle = open_panel(cx, app, &display, &toolbar_token, screen);
-                (display, handle)
-            })
+    pub async fn new(cx: &mut AsyncApp, app: &Entity<App>) -> Self {
+        let (toolbar, toolbar_token) = open_toolbar(cx, app).await;
+        let (panel_display, layer_toolbar_display) = app.read_with(cx, |app, _| {
+            let panel_display = app
+                .desktop
+                .as_ref()
+                .filter(|desktop| desktop.is_wayland())
+                .and_then(|_| {
+                    app.displays
+                        .iter()
+                        .find(|display| display.primary)
+                        .or_else(|| app.displays.first())
+                })
+                .cloned();
+            (panel_display, layer_toolbar_display(app))
+        });
+        let panel_window = if let Some(display) = panel_display {
+            let screen = display.logical_bounds(true);
+            let handle = open_panel(cx, app, &display, &toolbar_token, screen).await;
+            Some((display, handle))
         } else {
             None
         };
@@ -56,19 +49,20 @@ impl Windows {
             panel_window,
             requested_panel: None,
             overlays: HashMap::new(),
-            layer_toolbar_display: layer_toolbar_display(app.read(cx)),
+            layer_toolbar_display,
         }
     }
     #[allow(
         clippy::too_many_lines,
         reason = "Keep the UI construction or protocol sequence together in execution order."
     )]
-    pub fn reconcile(&mut self, cx: &mut gpui::App, app: &Entity<App>) {
-        let displays = app.read(cx).displays.clone();
-        let layer_display = layer_toolbar_display(app.read(cx));
+    pub async fn reconcile(&mut self, cx: &mut AsyncApp, app: &Entity<App>) {
+        let (displays, layer_display) = app.read_with(cx, |app, _| {
+            (app.displays.clone(), layer_toolbar_display(app))
+        });
         if layer_display != self.layer_toolbar_display {
             self.layer_toolbar_display = layer_display;
-            let (toolbar, token) = open_toolbar(cx, app);
+            let (toolbar, token) = open_toolbar(cx, app).await;
             let old = std::mem::replace(&mut self.toolbar, toolbar);
             self.toolbar_token = token;
             let _ = old.update(cx, |_, window, _| window.remove_window());
@@ -76,11 +70,11 @@ impl Windows {
                 let _ = panel.update(cx, |_, window, _| window.remove_window());
             }
         }
-        let disconnected_wayland = app
-            .read(cx)
-            .desktop
-            .as_ref()
-            .is_some_and(|desktop| desktop.is_wayland() && !desktop.healthy());
+        let disconnected_wayland = app.read_with(cx, |app, _| {
+            app.desktop
+                .as_ref()
+                .is_some_and(|desktop| desktop.is_wayland() && !desktop.healthy())
+        });
         if disconnected_wayland {
             for (_, (_, handle)) in self.overlays.drain() {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
@@ -113,7 +107,8 @@ impl Windows {
                     Surface::Ink(display.key.clone()),
                     bounds,
                     WindowPolicy::monitor_overlay(window_token(), display.id),
-                );
+                )
+                .await;
                 self.overlays
                     .insert(display.key.clone(), (display.clone(), handle));
             }
@@ -126,11 +121,9 @@ impl Windows {
                 false
             }
         });
-        let show_panel = app
-            .read(cx)
-            .toolbar_state
-            .panel
-            .filter(|_| !app.read(cx).hidden());
+        let show_panel = app.read_with(cx, |app, _| {
+            app.toolbar_state.panel.filter(|_| !app.hidden())
+        });
         if show_panel != self.requested_panel {
             self.requested_panel = show_panel;
             app.update(cx, |app, _| {
@@ -197,11 +190,9 @@ impl Windows {
             .ok()
             .flatten();
         if let Some((display, bounds, screen)) = placement {
-            let wayland = app
-                .read(cx)
-                .desktop
-                .as_ref()
-                .is_some_and(Desktop::is_wayland);
+            let wayland = app.read_with(cx, |app, _| {
+                app.desktop.as_ref().is_some_and(Desktop::is_wayland)
+            });
             app.update(cx, |app, _| {
                 app.popout = Some((display.key.clone(), bounds))
             });
@@ -214,7 +205,7 @@ impl Windows {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
             }
             if self.panel_window.is_none() {
-                let handle = open_panel(cx, app, &display, &self.toolbar_token, screen);
+                let handle = open_panel(cx, app, &display, &self.toolbar_token, screen).await;
                 self.panel_window = Some((display.clone(), handle));
             }
             if !wayland && let Some((_, handle)) = &self.panel_window {
@@ -246,8 +237,8 @@ impl Windows {
     clippy::expect_used,
     reason = "Failure to initialize this required application resource is fatal."
 )]
-fn open_surface(
-    cx: &mut gpui::App,
+async fn open_surface(
+    cx: &mut AsyncApp,
     app: &Entity<App>,
     surface: Surface,
     bounds: Bounds<Pixels>,
@@ -255,60 +246,61 @@ fn open_surface(
 ) -> (WindowHandle<View>, String) {
     let app = app.clone();
     let token = policy.token.clone();
-    let monitor = policy.monitor;
-    #[cfg(target_os = "linux")]
-    app.update(cx, |app, _| {
-        if let Some(desktop) = &mut app.desktop {
-            desktop.register_window(policy);
-        }
-    });
-    #[cfg(target_os = "windows")]
-    let _ = policy;
-    let toolbar = matches!(surface, Surface::Toolbar);
-    #[cfg(target_os = "linux")]
-    let layer_shell = app
-        .read(cx)
-        .desktop
-        .as_ref()
-        .is_some_and(Desktop::is_layer_shell);
-    // Opposite anchors with zero requested dimensions let the compositor supply
-    // the true logical extent, including fractional scaling and rotated outputs.
-    #[cfg(target_os = "linux")]
-    let bounds = if layer_shell && !toolbar {
-        Bounds::new(bounds.origin, size(px(0.), px(0.)))
-    } else {
-        bounds
-    };
-    #[cfg(target_os = "linux")]
-    let display_id = layer_shell
-        .then(|| {
-            let state = app.read(cx);
-            let display = monitor
-                .and_then(|id| state.displays.iter().find(|d| d.id == id))
-                .or_else(|| state.displays.iter().find(|d| d.primary));
-            display.map(|d| gpui::DisplayId::new(d.id as u64))
-        })
-        .flatten();
-    #[cfg(target_os = "windows")]
-    let overlay_display = match &surface {
-        Surface::Ink(key) | Surface::Panel(key) => app
+    let request = cx.update(|cx| {
+        #[cfg(target_os = "linux")]
+        let monitor = policy.monitor;
+        #[cfg(target_os = "linux")]
+        app.update(cx, |app, _| {
+            if let Some(desktop) = &mut app.desktop {
+                desktop.register_window(policy);
+            }
+        });
+        #[cfg(target_os = "windows")]
+        let _ = policy;
+        let toolbar = matches!(surface, Surface::Toolbar);
+        #[cfg(target_os = "linux")]
+        let layer_shell = app
             .read(cx)
-            .displays
-            .iter()
-            .find(|d| &d.key == key)
-            .cloned(),
-        _ => None,
-    };
-    #[cfg(target_os = "windows")]
-    let display_id = overlay_display.as_ref().and_then(|display| {
-        cx.displays()
-            .into_iter()
-            .find(|candidate| candidate.bounds() == display.logical_bounds(false))
-            .map(|candidate| candidate.id())
-    });
-    let window_token = token.clone();
-    let handle = cx
-        .open_window(
+            .desktop
+            .as_ref()
+            .is_some_and(Desktop::is_layer_shell);
+        // Opposite anchors with zero requested dimensions let the compositor supply
+        // the true logical extent, including fractional scaling and rotated outputs.
+        #[cfg(target_os = "linux")]
+        let bounds = if layer_shell && !toolbar {
+            Bounds::new(bounds.origin, size(px(0.), px(0.)))
+        } else {
+            bounds
+        };
+        #[cfg(target_os = "linux")]
+        let display_id = layer_shell
+            .then(|| {
+                let state = app.read(cx);
+                let display = monitor
+                    .and_then(|id| state.displays.iter().find(|d| d.id == id))
+                    .or_else(|| state.displays.iter().find(|d| d.primary));
+                display.map(|d| gpui::DisplayId::new(d.id as u64))
+            })
+            .flatten();
+        #[cfg(target_os = "windows")]
+        let overlay_display = match &surface {
+            Surface::Ink(key) | Surface::Panel(key) => app
+                .read(cx)
+                .displays
+                .iter()
+                .find(|d| &d.key == key)
+                .cloned(),
+            _ => None,
+        };
+        #[cfg(target_os = "windows")]
+        let display_id = overlay_display.as_ref().and_then(|display| {
+            cx.displays()
+                .into_iter()
+                .find(|candidate| candidate.bounds() == display.logical_bounds(false))
+                .map(|candidate| candidate.id())
+        });
+        let window_token = token.clone();
+        cx.open_window(
             WindowOptions {
                 display_id,
                 window_min_size: matches!(surface, Surface::Ink(_) | Surface::Panel(_))
@@ -342,10 +334,7 @@ fn open_surface(
                 is_resizable: false,
                 is_minimizable: false,
                 app_id: Some("org.epicpen.EpicPen".into()),
-                #[cfg(target_os = "linux")]
-                linux_window_background: LinuxWindowBackground::Transparent,
-                #[cfg(target_os = "windows")]
-                windows_window_background: WindowsWindowBackground::Transparent,
+                window_background: WindowBackgroundAppearance::Transparent,
                 ..Default::default()
             },
             move |window, cx| {
@@ -370,8 +359,8 @@ fn open_surface(
                 cx.new(|cx| View::new(app, surface, window, cx))
             },
         )
-        .expect("create application window");
-    (handle, token)
+    });
+    (request.await.expect("create application window"), token)
 }
 
 fn layer_toolbar_display(app: &App) -> Option<Display> {
@@ -379,7 +368,7 @@ fn layer_toolbar_display(app: &App) -> Option<Display> {
     app.displays.iter().find(|d| d.primary).cloned()
 }
 
-fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, String) {
+async fn open_toolbar(cx: &mut AsyncApp, app: &Entity<App>) -> (WindowHandle<View>, String) {
     open_surface(
         cx,
         app,
@@ -387,10 +376,11 @@ fn open_toolbar(cx: &mut gpui::App, app: &Entity<App>) -> (WindowHandle<View>, S
         Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
         WindowPolicy::toolbar(window_token()),
     )
+    .await
 }
 
-fn open_panel(
-    cx: &mut gpui::App,
+async fn open_panel(
+    cx: &mut AsyncApp,
     app: &Entity<App>,
     display: &Display,
     toolbar: &str,
@@ -403,6 +393,7 @@ fn open_panel(
         bounds,
         WindowPolicy::panel(window_token(), display.id, toolbar.to_owned()),
     )
+    .await
     .0
 }
 

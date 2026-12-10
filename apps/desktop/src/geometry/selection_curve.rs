@@ -123,7 +123,7 @@ pub(super) fn linear_outlines(element: &Element) -> Option<Vec<Vec<Point>>> {
                         }
                     }
                     OpType::BCurveTo if odd => {
-                        for pair in op.data.chunks_exact(2) {
+                        for pair in op.data.as_chunks::<2>().0 {
                             control.push([pair[0], pair[1]]);
                         }
                     }

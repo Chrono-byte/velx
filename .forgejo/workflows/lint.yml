@@ -27,7 +27,7 @@ jobs:
           wayland-devel libxkbcommon-devel libxkbcommon-x11-devel
           mesa-libGL-devel mesa-libEGL-devel mesa-libGLES-devel
           dbus-devel dbus-daemon glib2-devel fontconfig-devel
-      - uses: https://github.com/dtolnay/rust-toolchain@1.95.0
+      - uses: https://github.com/dtolnay/rust-toolchain@1.100.0
         with:
           components: clippy, rustfmt
       - uses: https://github.com/Swatinem/rust-cache@v2

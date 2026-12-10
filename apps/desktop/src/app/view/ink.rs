@@ -110,7 +110,7 @@ impl View {
                 MouseButton::Right,
                 cx.listener(|view, _, _, cx| view.change(cx, |app| app.choose_tool(Tool::Cursor))),
             )
-            .on_scroll_wheel(cx.listener(|view, event: &ScrollWheelEvent, _, cx| {
+            .on_scroll(cx.listener(|view, event: &ScrollEvent, _, cx| {
                 let delta = event.delta.pixel_delta(px(16.));
                 let Surface::Ink(display) = &view.surface else {
                     return;
@@ -211,12 +211,8 @@ impl View {
                     |_, _, _| {},
                     move |bounds, _, window, _| match background {
                         Background::Desktop => {}
-                        Background::White => {
-                            window.paint_quad(PaintQuad::new(bounds).background(rgb(0xffffff)))
-                        }
-                        Background::Black => {
-                            window.paint_quad(PaintQuad::new(bounds).background(rgb(0)))
-                        }
+                        Background::White => window.paint_quad(fill(bounds, rgb(0xffffff))),
+                        Background::Black => window.paint_quad(fill(bounds, rgb(0))),
                     },
                 )
                 .absolute()
@@ -298,11 +294,10 @@ impl View {
                             px((cursor.y - display.y as f32) / scale),
                         );
                         window.paint_quad(
-                            PaintQuad::new(Bounds::new(
-                                at - point(px(12.), px(12.)),
-                                size(px(24.), px(24.)),
-                            ))
-                            .background(rgba(0xffcc0030))
+                            fill(
+                                Bounds::new(at - point(px(12.), px(12.)), size(px(24.), px(24.))),
+                                rgba(0xffcc0030),
+                            )
                             .corner_radii(px(12.)),
                         );
                     }
@@ -341,15 +336,16 @@ impl View {
                                 size(px(max.x - min.x), px(max.y - min.y)),
                             );
                             window.paint_quad(
-                                PaintQuad::new(rect)
-                                    .background(if marquee.is_some() {
+                                fill(
+                                    rect,
+                                    if marquee.is_some() {
                                         rgba(0x46d9cb18)
                                     } else {
                                         rgba(0)
-                                    })
-                                    .border_color(rgb(0x46d9cb))
-                                    .border_style(BorderStyle::Solid)
-                                    .border_widths(px(1.)),
+                                    },
+                                )
+                                .border_color(rgb(0x46d9cb))
+                                .border_widths(px(1.)),
                             );
                             if marquee.is_none() {
                                 let mut handles = selection.corners().to_vec();
@@ -368,13 +364,14 @@ impl View {
                                 for corner in handles {
                                     let corner = viewport.screen(corner);
                                     window.paint_quad(
-                                        PaintQuad::new(Bounds::new(
-                                            point(px(corner.x - 4.), px(corner.y - 4.)),
-                                            size(px(8.), px(8.)),
-                                        ))
-                                        .background(rgb(0x20252b))
+                                        fill(
+                                            Bounds::new(
+                                                point(px(corner.x - 4.), px(corner.y - 4.)),
+                                                size(px(8.), px(8.)),
+                                            ),
+                                            rgb(0x20252b),
+                                        )
                                         .border_color(rgb(0x46d9cb))
-                                        .border_style(BorderStyle::Solid)
                                         .border_widths(px(1.)),
                                     );
                                 }
@@ -389,9 +386,8 @@ impl View {
                             size(px((end.x - start.x).abs()), px((end.y - start.y).abs())),
                         );
                         window.paint_quad(
-                            PaintQuad::new(rect)
+                            fill(rect, rgba(0))
                                 .border_color(rgb(0x46d9cb))
-                                .border_style(BorderStyle::Solid)
                                 .border_widths(px(2.)),
                         );
                     }

@@ -18,6 +18,10 @@ impl Desktop {
             toolbar_displays: Vec::new(),
         })
     }
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "The drawing model uses f32 coordinates."
+    )]
     pub fn cursor(&self) -> Option<Point> {
         use windows_sys::Win32::{Foundation::POINT, UI::WindowsAndMessaging::GetCursorPos};
         let mut p = POINT { x: 0, y: 0 };
@@ -28,6 +32,10 @@ impl Desktop {
             None
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Win32 placement takes integer pixels."
+    )]
     pub fn maintain(&mut self, frame: &gpui::Window, displays: &[Display]) {
         // Recover a toolbar left on an unplugged screen, but do no native
         // placement/raising work during ordinary drawing.
@@ -162,7 +170,7 @@ impl Desktop {
         Some(
             self.displays
                 .lock()
-                .unwrap_or_else(|e| e.into_inner())
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone(),
         )
     }

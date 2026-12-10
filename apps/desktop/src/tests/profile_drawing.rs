@@ -60,8 +60,11 @@ mod drawing {
                     black_box(cache.paths_at_scale(black_box(&element), 1.5));
                 }
                 println!(
-                    "{tool:?} pressure={pressure} samples={count} outline_ms={outline_ms:.3} rebuild_ms={build_ms:.3} extend_ms={extend_ms:.3} vertices={} cached_geometry_60_lookups_ms={:.3}",
-                    paths.iter().map(|p| p.vertices.len()).sum::<usize>(),
+                    "{tool:?} pressure={pressure} samples={count} outline_ms={outline_ms:.3} rebuild_ms={build_ms:.3} extend_ms={extend_ms:.3} outline_points={} cached_geometry_60_lookups_ms={:.3}",
+                    paths
+                        .iter()
+                        .map(crate::render::InkPath::point_count)
+                        .sum::<usize>(),
                     start.elapsed().as_secs_f64() * 1000.
                 );
             }

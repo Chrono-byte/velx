@@ -179,7 +179,7 @@ fn decode_image(bytes: Vec<u8>, renderer: &gpui::SvgRenderer) -> Result<Imported
             .as_bytes(0)
             .ok_or("The SVG produced no image.")?
             .to_vec();
-        for pixel in pixels.chunks_exact_mut(4) {
+        for pixel in pixels.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
         let image = image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)
@@ -229,7 +229,7 @@ mod tests {
     use crate::{editor::PointerEvent, model::Settings};
     #[test]
     fn svg_import_preserves_source_dimensions_alpha_and_placement_serialization() {
-        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(gpui::AssetRegistry::default()));
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(()));
         let source = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="#ff0000" opacity="0.5"/></svg>"##;
         let (png, bounds, svg) = decode_image(source.as_bytes().to_vec(), &renderer).unwrap();
         assert_eq!(bounds, Point::new(200., 100.));
@@ -272,7 +272,7 @@ mod tests {
     }
     #[test]
     fn clipboard_prefers_image_payload_and_accepts_svg_text_and_file_entries() {
-        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(gpui::AssetRegistry::default()));
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(()));
         let image = image::RgbaImage::from_pixel(12, 8, image::Rgba([0, 255, 0, 255]));
         let mut png = std::io::Cursor::new(Vec::new());
         image.write_to(&mut png, image::ImageFormat::Png).unwrap();
@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn malformed_svg_and_non_image_bytes_return_import_errors() {
-        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(gpui::AssetRegistry::default()));
+        let renderer = gpui::SvgRenderer::new(std::sync::Arc::new(()));
         assert!(decode_image(b"<svg><bad".to_vec(), &renderer).is_err());
         assert!(decode_image(b"not an image".to_vec(), &renderer).is_err());
     }

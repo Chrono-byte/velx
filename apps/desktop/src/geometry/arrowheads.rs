@@ -369,7 +369,7 @@ pub(super) fn shapes(
             o.disable_multi_stroke = Some(true);
             o.preserve_vertices = Some(true);
             o.stroke_line_dash = None;
-            let points: Vec<P> = p.chunks_exact(2).map(|xy| [xy[0], xy[1]]).collect();
+            let points: Vec<P> = p.as_chunks::<2>().0.to_vec();
             vec![fill_outline(
                 generator.polygon(&points, Some(o)),
                 head.outlined(),

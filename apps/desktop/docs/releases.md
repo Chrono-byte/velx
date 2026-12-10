@@ -1,6 +1,6 @@
 # Builds and releases
 
-The repository-root `.forgejo/workflows/build.yml` uses Rust 1.95.0 in a shared
+The repository-root `.forgejo/workflows/build.yml` uses Rust 1.100.0 in a shared
 Linux/Windows x86_64 matrix. Pushes to `main`, version tags, and manual dispatches
 build and package release binaries. Only `v*` tag pushes publish a Forgejo Release.
 Tests are disabled in CI. Pull requests currently run setup only; the workflow
@@ -14,11 +14,8 @@ Release builds cache compiled dependencies separately from earlier check-only
 runs. Pull requests do not restore or save this cache. A new cache key, toolchain,
 or dependency configuration can require a cold build before later runs benefit.
 
-
-Windows initializes the pinned GPUI Windows backend directly with default features
-disabled. This avoids the platform wrapper re-enabling unused image codecs such
-as AVIF, EXR, and TIFF. PNG screenshots and the Windows application manifest remain
-enabled.
+The desktop uses the official GPUI platform crate with its Direct3D 11 backend on
+Windows. GPUI compiles its shaders with the Windows SDK's `fxc.exe`.
 
 ## Runners
 
@@ -29,8 +26,6 @@ enabled.
   variable `WINDOWS_RUNNER` to use a different runner label.
 
 Enable repository Actions and register both runners with access to this repository.
-Windows releases must compile with MSVC; the Linux check-only shader override
-`GPUI_RENDER_ALLOW_MISSING_DXBC` must not be set on the Windows runner.
 
 ## Publish a version
 

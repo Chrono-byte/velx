@@ -8,8 +8,8 @@ Commands below run from the repository root.
 
 - **Linux:** a Wayland compositor advertising `zwlr_layer_shell_v1`, GNOME 50 with the included extension (tested on GNOME 50.5), or X11/XWayland.
 - **Windows:** Windows 10 or 11.
-- **Graphics:** Vulkan on Linux; Direct3D 12 on Windows.
-- **Building:** Rust 1.95 or newer. Windows builds require the MSVC toolchain and Windows SDK.
+- **Graphics:** Vulkan on Linux; Direct3D 11 on Windows.
+- **Building:** Rust 1.100 or newer. Windows builds require the MSVC toolchain and Windows SDK.
 
 ## Setup
 
@@ -196,13 +196,13 @@ cargo test --test native_x11 -- --ignored --nocapture
 
 Build distributable Windows binaries on Windows with MSVC. GPUI compiles its Direct3D shaders there.
 
-For a typecheck from Linux, GPUI offers a check-only override:
+For a typecheck from Linux, GPUI supplies placeholder shaders in the debug profile:
 
 ```sh
-GPUI_RENDER_ALLOW_MISSING_DXBC=1 cargo check --all-targets --locked --target x86_64-pc-windows-gnu
+cargo check --all-targets --locked --target x86_64-pc-windows-gnu
 ```
 
-This skips shader generation and does not produce a runnable Windows binary.
+Cross-compiled Windows release builds require `GPUI_SHADERS_DIR` with shaders compiled from the pinned GPUI revision.
 
 With the drawing overlay focused, Ctrl/Cmd+V pastes a clipboard image, SVG markup, or a copied image file at the pointer. The image picker also supports SVG and preserves its vector source for resizing.
 

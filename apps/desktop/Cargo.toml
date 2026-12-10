@@ -2,7 +2,7 @@
 name = "epic-pen-rs"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 publish = false
 
 [[bin]]
@@ -10,14 +10,14 @@ name = "velx"
 path = "src/main.rs"
 
 [dependencies]
-# Keep platform defaults without pulling in unused image codecs; screenshots use PNG.
-gpui = { package = "gpui-ce", git = "https://github.com/gpui-ce/gpui-ce", rev = "d52f747a7c4dd15fc0398047a491b7e5a49e578b", default-features = false, features = ["font-kit", "wayland", "x11", "windows-manifest"] }
-gpui_elements = { package = "gpui_ce_elements", git = "https://github.com/gpui-ce/gpui-ce", rev = "d52f747a7c4dd15fc0398047a491b7e5a49e578b" }
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "4ad1a2253d014703d73980e5852e36d3a167e356", default-features = false }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "4ad1a2253d014703d73980e5852e36d3a167e356", default-features = false, features = ["font-kit", "x11", "wayland"] }
 async-channel = "2"
 futures-lite = "2"
 directories = "6"
 tempfile = "3"
 palette = "0.7"
+unicode-segmentation = "1"
 global-hotkey = "=0.9.0"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -28,12 +28,10 @@ perfect_freehand = "0.1.1"
 base64 = "0.22"
 rough-rs = { version = "0.1", default-features = false, features = ["svg_path"] }
 tiny-skia-path = "0.12"
-lyon_path = "1.0"
 resvg = { version = "0.48.1", default-features = false, features = ["text", "system-fonts"] }
 
 [target.'cfg(not(target_os = "windows"))'.dependencies]
 xcap = "=0.4.1"
-gpui_platform = { package = "gpui_ce_platform", git = "https://github.com/gpui-ce/gpui-ce", rev = "d52f747a7c4dd15fc0398047a491b7e5a49e578b", features = ["x11", "wayland"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "0.13", features = ["shape"] }
@@ -50,8 +48,6 @@ wayland-protocols-wlr = { version = "0.3", features = ["server"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 # Share GPUI's Windows bindings without changing Linux capture dependencies.
 xcap = "=0.9.8"
-# The platform wrapper enables gpui_windows/default, including unused image codecs.
-gpui_windows = { package = "gpui_ce_windows", git = "https://github.com/gpui-ce/gpui-ce", rev = "d52f747a7c4dd15fc0398047a491b7e5a49e578b", default-features = false }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm"] }
 
 [dev-dependencies]

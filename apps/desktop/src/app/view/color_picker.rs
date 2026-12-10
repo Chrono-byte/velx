@@ -141,16 +141,15 @@ impl View {
                                         area.size.height / f32::from(rows),
                                     ),
                                 );
-                                window.paint_quad(
-                                    PaintQuad::new(quad).background(
-                                        gpui::linear_gradient(
-                                            angle,
-                                            gpui::linear_color_stop(color(left), 0.0),
-                                            gpui::linear_color_stop(color(right), 1.0),
-                                        )
-                                        .color_space(gpui::ColorSpace::Srgb),
-                                    ),
-                                );
+                                window.paint_quad(fill(
+                                    quad,
+                                    gpui::linear_gradient(
+                                        angle,
+                                        gpui::linear_color_stop(color(left), 0.0),
+                                        gpui::linear_color_stop(color(right), 1.0),
+                                    )
+                                    .color_space(gpui::ColorSpace::Srgb),
+                                ));
                             }
                         }
                         let x = if hue { picker.hue } else { picker.saturation };
@@ -163,10 +162,11 @@ impl View {
                                 ),
                             size(px(8.0), px(8.0)),
                         );
-                        let mut outline = PaintQuad::new(marker);
-                        outline.border_widths = px(1.0).into();
-                        outline.border_color = rgb(0xffffff).into();
-                        window.paint_quad(outline);
+                        window.paint_quad(
+                            fill(marker, rgba(0))
+                                .border_widths(px(1.))
+                                .border_color(rgb(0xffffff)),
+                        );
                     },
                 )
                 .size_full(),

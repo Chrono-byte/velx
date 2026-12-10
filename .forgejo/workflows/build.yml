@@ -44,7 +44,7 @@ jobs:
       - name: MSVC environment
         if: runner.os == 'Windows'
         uses: https://github.com/ilammy/msvc-dev-cmd@v1
-      - uses: https://github.com/dtolnay/rust-toolchain@1.95.0
+      - uses: https://github.com/dtolnay/rust-toolchain@1.100.0
         with:
           targets: ${{ matrix.target }}
       - uses: https://github.com/oven-sh/setup-bun@v2

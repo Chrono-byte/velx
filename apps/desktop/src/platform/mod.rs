@@ -9,8 +9,12 @@ mod x11;
 
 #[cfg(target_os = "linux")]
 pub use input::move_panel;
+#[cfg(target_os = "windows")]
+pub use input::set_visible;
 pub use input::{input_region, prepare_window};
-pub use policy::{WindowPolicy, WindowRole};
+pub use policy::WindowPolicy;
+#[cfg(target_os = "linux")]
+pub use policy::WindowRole;
 #[cfg(target_os = "windows")]
 pub use windows::{Desktop, place_overlay};
 #[cfg(target_os = "linux")]
@@ -20,20 +24,6 @@ pub use x11::X11Desktop;
 use crate::model::Point;
 #[cfg(target_os = "linux")]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
-pub fn application() -> gpui::Application {
-    #[cfg(target_os = "windows")]
-    {
-        gpui::Application::with_platform(std::rc::Rc::new(
-            gpui_windows::WindowsPlatform::new(false)
-                .expect("failed to initialize Windows platform"),
-        ))
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        gpui_platform::application()
-    }
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Display {
@@ -97,6 +87,10 @@ fn publish_displays(
 // Compare monitor positions in physical pixels first. Dividing each monitor's
 // origin by its own scale can make mixed-DPI desktop rectangles overlap.
 #[cfg(any(target_os = "windows", test))]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "GPUI uses f32 coordinates for positioning windows."
+)]
 pub fn windows_panel_placement(
     displays: &[Display],
     toolbar: gpui::Bounds<gpui::Pixels>,

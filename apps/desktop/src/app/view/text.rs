@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    text_input::{TextChanged, TextInput},
+    *,
+};
 
 pub(super) fn text_bounds(
     text: &str,
@@ -16,7 +19,7 @@ pub(super) fn text_bounds(
             };
             f32::from(
                 text_system
-                    .shape_line(line.to_owned().into(), px(font_size), &[run])
+                    .shape_line(line.to_owned().into(), px(font_size), &[run], None)
                     .width(),
             )
         })
@@ -118,20 +121,18 @@ impl View {
             };
             let initial_text = edit.text.clone();
             let id: SharedString = format!("ink-text-{}", edit.id).into();
-            let state =
-                gpui_elements::editable_text::EditableTextState::use_keyed(id.clone(), window, cx);
+            let state = window.use_keyed_state(id, cx, |_, cx| TextInput::new(initial_text, cx));
             if self
                 .text_subscription
                 .as_ref()
                 .is_none_or(|(id, _)| *id != state.entity_id())
             {
-                state.update(cx, |state, cx| state.emplace(&initial_text, cx));
                 window.focus(&state.read(cx).focus_handle(cx), cx);
                 let app = self.app.clone();
                 let subscription = cx.subscribe_in(
                     &state,
                     window,
-                    move |_, state, _: &gpui_elements::editable_text::TextChanged, window, cx| {
+                    move |_, state, _: &TextChanged, window, cx| {
                         let text = state.read(cx).as_str().to_owned();
                         let Some(edit) = app.read(cx).editor.text() else {
                             return;
@@ -193,20 +194,13 @@ impl View {
                     None,
                 ));
             }
-            let input = gpui_elements::editable_text::text_area(id)
+            let input = TextInput::element(&state, note, cx)
                 .text_size(px(font_size * zoom))
                 .line_height(px(font_size * text_font.line_height() * zoom))
                 .font_family(text_font.family())
                 .text_color(color)
-                .caret_color(palette::FromColor::from_color(color))
-                .state(state.downgrade())
                 .w(px(width * zoom))
                 .h(px(height * zoom));
-            let input = if note {
-                input.whitespace_normal()
-            } else {
-                input.whitespace_nowrap()
-            };
             root = root.child(
                 div()
                     .absolute()

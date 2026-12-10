@@ -71,7 +71,9 @@ fn laser_and_diamond_geometry_match_pinned_upstream() {
         );
         let expected: Vec<_> = case
             .points
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|xy| Point::new(xy[0], xy[1]))
             .collect();
         assert_eq!(&actual[0][..4], expected.as_slice());

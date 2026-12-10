@@ -112,7 +112,7 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
         .spawn()
         .unwrap();
     let mut app = Running(child);
-    let pid = app.0.id();
+    let app_pid = app.0.id();
     let name_atom = connection
         .intern_atom(false, b"_NET_WM_NAME")
         .unwrap()
@@ -134,7 +134,13 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .value32()
             .map(Iterator::collect::<Vec<_>>)
     };
-    let names = || {
+    let pid_atom = connection
+        .intern_atom(false, b"_NET_WM_PID")
+        .unwrap()
+        .reply()
+        .unwrap()
+        .atom;
+    let windows = || {
         let mut windows = list().unwrap_or_default();
         windows.extend(
             connection
@@ -148,16 +154,28 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
         windows.dedup();
         windows
             .into_iter()
-            .filter_map(|window| {
-                let reply = connection
-                    .get_property(false, window, name_atom, AtomEnum::ANY, 0, 1024)
-                    .ok()?
-                    .reply()
-                    .ok()?;
-                Some((window, String::from_utf8(reply.value).ok()?))
+            .filter(|&window| {
+                let properties = || {
+                    let pid = connection
+                        .get_property(false, window, pid_atom, AtomEnum::CARDINAL, 0, 1)
+                        .ok()?
+                        .reply()
+                        .ok()?
+                        .value32()?
+                        .next()?;
+                    let title = connection
+                        .get_property(false, window, name_atom, AtomEnum::ANY, 0, 1024)
+                        .ok()?
+                        .reply()
+                        .ok()?
+                        .value;
+                    Some(pid == app_pid && title.starts_with(b"epw-"))
+                };
+                properties().unwrap_or(false)
             })
             .collect::<Vec<_>>()
     };
+    let screen_height = setup.roots[screen].height_in_pixels;
     let (toolbar, overlay) = wait_for("application windows", || {
         if let Some(exit) = app.0.try_wait().unwrap() {
             panic!(
@@ -165,13 +183,17 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
                 std::fs::read_to_string(folder.path().join("app.log")).unwrap()
             );
         }
-        let windows = names();
-        let toolbar = windows.iter().find(|(_, n)| n == "Velx")?.0;
-        let overlay = windows
-            .iter()
-            .find(|(_, n)| n.starts_with(&format!("Velx Ink {pid} ")))?
-            .0;
-        Some((toolbar, overlay))
+        let mut toolbar = None;
+        let mut overlay = None;
+        for window in windows() {
+            let height = connection.get_geometry(window).ok()?.reply().ok()?.height;
+            if height == screen_height {
+                overlay = Some(window);
+            } else {
+                toolbar = Some(window);
+            }
+        }
+        Some((toolbar?, overlay?))
     });
     wait_for("overlay visible", || {
         (connection
@@ -218,12 +240,14 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
             .unwrap();
         connection.flush().unwrap();
     };
-    click_toolbar(280, 28);
-    wait_for("compact popout directly below toolbar", || {
-        let panel = names()
+    let panel_window = || {
+        windows()
             .into_iter()
-            .find(|(_, n)| n.contains(" Controls "))?
-            .0;
+            .find(|&window| window != toolbar && window != overlay)
+    };
+    click_toolbar(318, 28);
+    wait_for("compact popout directly below toolbar", || {
+        let panel = panel_window()?;
         let rects = connection
             .shape_get_rectangles(panel, SK::INPUT)
             .ok()?
@@ -244,7 +268,14 @@ fn overlay_clickthrough_hotkeys_stacking_and_drawing() {
     });
     click_toolbar(180, 122);
     wait_for("size selection closes popout", || {
-        (!names().iter().any(|(_, n)| n.contains(" Controls "))).then_some(())
+        let empty = panel_window().is_none_or(|panel| {
+            connection
+                .shape_get_rectangles(panel, SK::INPUT)
+                .ok()
+                .and_then(|cookie| cookie.reply().ok())
+                .is_some_and(|reply| reply.rectangles.is_empty())
+        });
+        empty.then_some(())
     });
     let depth = connection
         .get_geometry(overlay)

@@ -3,68 +3,61 @@ use crate::{
     model::{Background, Content, Element, Point as InkPoint, Sample, Tool, Viewport},
 };
 use gpui::*;
+use tiny_skia_path::{Path as Outline, PathBuilder as OutlineBuilder, PathSegment, Stroke};
 
 fn p(p: InkPoint) -> Point<Pixels> {
     point(px(p.x), px(p.y))
 }
-fn disk(builder: &mut PathBuilder, center: InkPoint, radius: f32) {
-    for i in 0_u8..32 {
-        let angle = -f32::from(i) * std::f32::consts::TAU / 32.0;
-        let at = p(InkPoint::new(
-            center.x + radius * angle.cos(),
-            center.y + radius * angle.sin(),
-        ));
-        if i == 0 {
-            builder.move_to(at);
-        } else {
-            builder.line_to(at);
-        }
-    }
-    builder.close();
+fn disk(builder: &mut OutlineBuilder, center: InkPoint, radius: f32) {
+    builder.push_circle(center.x, center.y, radius);
 }
 const SECTION_SAMPLES: usize = 256;
 const SECTION_OVERLAP: usize = 32;
 const SECTION_STEP: usize = SECTION_SAMPLES - SECTION_OVERLAP;
 
-fn freehand_path(points: &[Sample], element: &Element, scale: f32) -> Path<Pixels> {
-    let Content::Stroke { tool, ink, .. } = &element.content else {
-        return Path::new(point(px(0.), px(0.)));
-    };
-    let outline = stroke_geometry(points, element.width, *tool == Tool::Highlighter, *ink);
-    let mut builder = PathBuilder::fill().with_style(PathStyle::Fill(
-        FillOptions::default()
-            .with_fill_rule(FillRule::NonZero)
-            .with_tolerance(curve_tolerance(scale)),
-    ));
-    for (i, (from, control, to)) in outline.curves().enumerate() {
-        if i == 0 {
-            builder.move_to(p(from));
-        }
-        builder.curve_to(p(to), p(control));
-    }
-    builder.close();
-    builder.build().unwrap_or_else(|_| {
-        // Extremely tangled sections can exceed the tessellator's u16 index
-        // limit. Subdivide those further instead of dropping the whole stroke.
-        if points.len() <= 8 {
-            return Path::new(p(points[0].point));
-        }
-        let middle = points.len() / 2;
-        let mut result = freehand_path(&points[..middle + 2], element, scale);
-        let tail = freehand_path(&points[middle - 2..], element, scale);
-        result.bounds = result.bounds.union(&tail.bounds);
-        result.vertices.extend(tail.vertices);
-        result
-    })
+#[derive(Clone)]
+pub(crate) struct InkPath {
+    contours: Vec<std::sync::Arc<Outline>>,
+    rule: FillRule,
 }
 
-fn append_path(target: &mut Option<Path<Pixels>>, path: Path<Pixels>) {
-    if let Some(target) = target {
-        target.bounds = target.bounds.union(&path.bounds);
-        target.vertices.extend(path.vertices);
-    } else {
-        *target = Some(path);
+impl InkPath {
+    fn new(outline: Outline, rule: FillRule) -> Self {
+        Self {
+            contours: vec![outline.into()],
+            rule,
+        }
     }
+
+    #[cfg(test)]
+    pub(crate) fn point_count(&self) -> usize {
+        self.contours.iter().map(|path| path.points().len()).sum()
+    }
+
+    #[cfg(test)]
+    fn outline(&self) -> Option<Outline> {
+        let mut builder = OutlineBuilder::new();
+        for contour in &self.contours {
+            builder.push_path(contour);
+        }
+        builder.finish()
+    }
+}
+
+fn freehand_path(points: &[Sample], element: &Element) -> Option<Outline> {
+    let Content::Stroke { tool, ink, .. } = &element.content else {
+        return None;
+    };
+    let outline = stroke_geometry(points, element.width, *tool == Tool::Highlighter, *ink);
+    let mut builder = OutlineBuilder::new();
+    for (i, (from, control, to)) in outline.curves().enumerate() {
+        if i == 0 {
+            builder.move_to(from.x, from.y);
+        }
+        builder.quad_to(control.x, control.y, to.x, to.y);
+    }
+    builder.close();
+    builder.finish()
 }
 
 // Finished sections never change. Only the overlapping tail needs tessellation
@@ -73,11 +66,11 @@ fn append_path(target: &mut Option<Path<Pixels>>, path: Path<Pixels>) {
 pub(crate) struct StrokeSections {
     samples: Vec<Sample>,
     style: Option<(Tool, Option<crate::model::InkOptions>, f32)>,
-    prefix: Option<Path<Pixels>>,
+    prefix: Vec<std::sync::Arc<Outline>>,
     start: usize,
     last_len: usize,
     scale: f32,
-    merged: Vec<Path<Pixels>>,
+    merged: Vec<InkPath>,
     #[cfg(test)]
     built_samples: usize,
 }
@@ -92,7 +85,7 @@ impl StrokeSections {
         clippy::float_cmp,
         reason = "Cache identity and protocol sentinel values require exact comparison."
     )]
-    pub(crate) fn paths(&mut self, element: &Element, scale: f32) -> &[Path<Pixels>] {
+    pub(crate) fn paths(&mut self, element: &Element, scale: f32) -> &[InkPath] {
         let Content::Stroke { points, tool, ink } = &element.content else {
             *self = Self::default();
             return &self.merged;
@@ -108,26 +101,27 @@ impl StrokeSections {
         }
         while self.start + SECTION_SAMPLES < points.len() {
             let end = self.start + SECTION_SAMPLES;
-            append_path(
-                &mut self.prefix,
-                freehand_path(&points[self.start..end], element, scale),
-            );
+            self.prefix
+                .extend(freehand_path(&points[self.start..end], element).map(std::sync::Arc::new));
             #[cfg(test)]
             {
                 self.built_samples += SECTION_SAMPLES;
             }
             self.start += SECTION_STEP;
         }
-        let mut merged = self.prefix.clone();
-        append_path(
-            &mut merged,
-            freehand_path(&points[self.start..], element, scale),
-        );
+        let mut contours = self.prefix.clone();
+        contours.extend(freehand_path(&points[self.start..], element).map(std::sync::Arc::new));
         #[cfg(test)]
         {
             self.built_samples += points.len() - self.start;
         }
-        self.merged = merged.into_iter().collect();
+        self.merged.clear();
+        if !contours.is_empty() {
+            self.merged.push(InkPath {
+                contours,
+                rule: FillRule::NonZero,
+            });
+        }
         self.last_len = points.len();
         self.samples
             .extend_from_slice(&points[self.samples.len()..]);
@@ -139,7 +133,7 @@ impl StrokeSections {
     clippy::cast_possible_truncation,
     reason = "Graphics coordinates and raster dimensions intentionally narrow to the rendering API."
 )]
-pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pixels>> {
+pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<InkPath> {
     let Content::Stroke { tool, points, .. } = &element.content else {
         return vec![];
     };
@@ -171,19 +165,17 @@ pub(crate) fn stroke_paths(element: &Element, scale_factor: f32) -> Vec<Path<Pix
     paths(*tool, points, element.width)
         .into_iter()
         .filter_map(|path| {
-            let mut builder = PathBuilder::stroke(px(element.width));
-            for (i, at) in path.iter().enumerate() {
-                if i == 0 {
-                    builder.move_to(p(*at));
-                } else {
-                    builder.line_to(p(*at));
-                }
+            let (first, rest) = path.split_first()?;
+            let mut builder = OutlineBuilder::new();
+            if rest.is_empty() {
+                disk(&mut builder, *first, element.width / 2.0);
+                return Some(InkPath::new(builder.finish()?, FillRule::NonZero));
             }
-            if path.len() == 1 {
-                builder = PathBuilder::fill();
-                disk(&mut builder, path[0], element.width / 2.0);
+            builder.move_to(first.x, first.y);
+            for at in rest {
+                builder.line_to(at.x, at.y);
             }
-            builder.build().ok()
+            stroked(builder.finish()?, element.width, scale_factor, false)
         })
         .collect()
 }
@@ -194,7 +186,7 @@ pub struct ScenePaint {
     pub background: Background,
 }
 struct HeadMesh {
-    path: Path<Pixels>,
+    path: InkPath,
     background: bool,
 }
 #[allow(
@@ -223,7 +215,7 @@ fn arrowhead_meshes(element: &Element, scale: f32) -> Vec<HeadMesh> {
 
 #[derive(Default)]
 pub struct RenderCache {
-    paths: crate::cache::ElementCache<Vec<Path<Pixels>>>,
+    paths: crate::cache::ElementCache<Vec<InkPath>>,
     heads: crate::cache::ElementCache<Vec<HeadMesh>>,
     drafts: std::collections::HashMap<u64, StrokeSections>,
     scale_factor: f32,
@@ -268,7 +260,6 @@ pub fn surface(
         move |bounds, _, window, cx| {
             let viewport = scene.viewport;
             let clip = clip.map(|(min, max)| ContentMask {
-                fade_out: Default::default(),
                 bounds: Bounds::new(
                     bounds.origin + p(viewport.screen(min)),
                     size(
@@ -289,11 +280,6 @@ pub fn surface(
     .opacity(alpha)
 }
 
-fn curve_tolerance(scale_factor: f32) -> f32 {
-    // Tessellation is in logical pixels; keep curve error below 1/20 of a
-    // physical pixel. Window::paint_path applies the display scale itself.
-    0.05 / scale_factor.max(1.0)
-}
 impl RenderCache {
     #[allow(
         clippy::float_cmp,
@@ -332,15 +318,8 @@ impl RenderCache {
                         px((max.y - min.y) * viewport.zoom),
                     ),
                 );
-                let _ = window.paint_image(
-                    bounds,
-                    bounds,
-                    Corners::default(),
-                    0.,
-                    image.clone(),
-                    0,
-                    false,
-                );
+                let _ =
+                    window.paint_image(bounds, bounds, Corners::default(), image.clone(), 0, false);
             }
             self.scale_factor = scale;
         } else {
@@ -388,7 +367,7 @@ impl RenderCache {
         &mut self,
         element: &std::sync::Arc<Element>,
         scale: f32,
-    ) -> &[Path<Pixels>] {
+    ) -> &[InkPath] {
         if self.scale_factor != scale {
             self.paths = Default::default();
             self.scale_factor = scale;
@@ -440,7 +419,7 @@ fn paint(
     window: &mut Window,
     origin: Point<Pixels>,
     element: &Element,
-    paths: &[Path<Pixels>],
+    paths: &[InkPath],
     viewport: Viewport,
 ) {
     let center = if element.appearance.angle == 0. {
@@ -495,7 +474,7 @@ fn paint_mesh(
     window: &mut Window,
     origin: Point<Pixels>,
     element: &Element,
-    path: &Path<Pixels>,
+    path: &InkPath,
     viewport: Viewport,
     color: Rgba,
 ) {
@@ -504,31 +483,29 @@ fn paint_mesh(
     } else {
         element.center()
     };
-    let mut path = path.clone();
-    for vertex in &mut path.vertices {
-        let at = InkPoint::new(vertex.xy_position.x.into(), vertex.xy_position.y.into());
-        vertex.xy_position =
-            origin + p(viewport.screen(at.rotate(center, element.appearance.angle)));
+    let at = |point: tiny_skia_path::Point| {
+        let scene = InkPoint::new(point.x, point.y).rotate(center, element.appearance.angle);
+        origin + p(viewport.screen(scene))
+    };
+    let mut builder = PathBuilder::fill().with_style(PathStyle::Fill(FillOptions {
+        fill_rule: path.rule,
+    }));
+    for contour in &path.contours {
+        for segment in contour.segments() {
+            match segment {
+                PathSegment::MoveTo(to) => builder.move_to(at(to)),
+                PathSegment::LineTo(to) => builder.line_to(at(to)),
+                PathSegment::QuadTo(ctrl, to) => builder.curve_to(at(to), at(ctrl)),
+                PathSegment::CubicTo(ctrl1, ctrl2, to) => {
+                    builder.cubic_bezier_to(at(to), at(ctrl1), at(ctrl2));
+                }
+                PathSegment::Close => builder.close(),
+            }
+        }
     }
-    let corners = [
-        path.bounds.origin,
-        point(path.bounds.right(), path.bounds.top()),
-        point(path.bounds.right(), path.bounds.bottom()),
-        point(path.bounds.left(), path.bounds.bottom()),
-    ];
-    let mut min = InkPoint::new(f32::INFINITY, f32::INFINITY);
-    let mut max = InkPoint::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
-    for at in corners {
-        let at = viewport.screen(
-            InkPoint::new(at.x.into(), at.y.into()).rotate(center, element.appearance.angle),
-        );
-        min.x = min.x.min(at.x);
-        min.y = min.y.min(at.y);
-        max.x = max.x.max(at.x);
-        max.y = max.y.max(at.y);
+    if let Ok(path) = builder.build() {
+        window.paint_path(path, color);
     }
-    path.bounds = Bounds::new(origin + p(min), size(px(max.x - min.x), px(max.y - min.y)));
-    window.paint_path(path, color);
 }
 #[allow(
     clippy::cast_possible_truncation,
@@ -540,40 +517,47 @@ fn rough_mesh(
     width: f32,
     dash: Option<&[f64]>,
     scale: f32,
-) -> Option<Path<Pixels>> {
-    let tolerance = curve_tolerance(scale);
-    let mut builder = if set.set_type == rough_rs::OpSetType::FillPath {
-        PathBuilder::fill().with_style(PathStyle::Fill(
-            FillOptions::default().with_tolerance(tolerance),
-        ))
-    } else {
-        PathBuilder::stroke(px(width)).with_style(PathStyle::Stroke(
-            StrokeOptions::default()
-                .with_line_width(width)
-                .with_tolerance(tolerance)
-                .with_line_cap(lyon_path::LineCap::Round)
-                .with_line_join(lyon_path::LineJoin::Round),
-        ))
-    };
-    let at = |data: &[f64], i: usize| {
-        p(InkPoint::new(
-            offset.x + data[i] as f32,
-            offset.y + data[i + 1] as f32,
-        ))
-    };
+) -> Option<InkPath> {
+    let mut builder = OutlineBuilder::new();
+    let at = |data: &[f64], i: usize| (offset.x + data[i] as f32, offset.y + data[i + 1] as f32);
     for op in &crate::geometry::stroke_ops(set, dash, scale) {
         match op.op {
-            rough_rs::OpType::Move => builder.move_to(at(&op.data, 0)),
-            rough_rs::OpType::LineTo => builder.line_to(at(&op.data, 0)),
+            rough_rs::OpType::Move => {
+                let (x, y) = at(&op.data, 0);
+                builder.move_to(x, y);
+            }
+            rough_rs::OpType::LineTo => {
+                let (x, y) = at(&op.data, 0);
+                builder.line_to(x, y);
+            }
             rough_rs::OpType::BCurveTo => {
-                builder.cubic_bezier_to(at(&op.data, 4), at(&op.data, 0), at(&op.data, 2))
+                let (x1, y1) = at(&op.data, 0);
+                let (x2, y2) = at(&op.data, 2);
+                let (x, y) = at(&op.data, 4);
+                builder.cubic_to(x1, y1, x2, y2, x, y);
             }
         }
     }
     if set.set_type == rough_rs::OpSetType::FillPath {
         builder.close();
+        return Some(InkPath::new(builder.finish()?, FillRule::EvenOdd));
     }
-    builder.build().ok()
+    stroked(builder.finish()?, width, scale, true)
+}
+
+fn stroked(outline: Outline, width: f32, scale: f32, round: bool) -> Option<InkPath> {
+    let mut stroke = Stroke {
+        width,
+        ..Default::default()
+    };
+    if round {
+        stroke.line_cap = tiny_skia_path::LineCap::Round;
+        stroke.line_join = tiny_skia_path::LineJoin::Round;
+    }
+    Some(InkPath::new(
+        outline.stroke(&stroke, scale.max(1.) * 4.)?,
+        FillRule::NonZero,
+    ))
 }
 
 #[allow(
@@ -606,7 +590,7 @@ fn raster(
                     };
                     window
                         .text_system()
-                        .shape_line(line.to_owned().into(), px(*font_size), &[run])
+                        .shape_line(line.to_owned().into(), px(*font_size), &[run], None)
                         .width()
                         .into()
                 })
@@ -760,7 +744,7 @@ pub fn paint_outline(window: &mut Window, points: &[InkPoint], color: Rgba) {
 
 #[cfg(test)]
 mod tests {
-    use super::{RenderCache, SECTION_SAMPLES, StrokeSections, curve_tolerance, stroke_paths};
+    use super::{InkPath, RenderCache, SECTION_SAMPLES, StrokeSections, stroke_paths};
     use crate::model::{Content, Element, Fade, InkOptions, Point as InkPoint, Sample, Tool};
     use std::sync::Arc;
 
@@ -821,13 +805,7 @@ mod tests {
             }
             // Committing does not replace the preview with a different shape.
             let committed = stroke_paths(&element, 1.5);
-            let vertices = |path: &gpui::Path<gpui::Pixels>| {
-                path.vertices
-                    .iter()
-                    .map(|v| (v.xy_position, v.st_position))
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(vertices(&sections.merged[0]), vertices(&committed[0]));
+            assert_eq!(sections.merged[0].contours, committed[0].contours);
         }
     }
 
@@ -872,23 +850,6 @@ mod tests {
                 reference.quad_to(b.x, b.y, c.x, c.y);
             }
             reference.close();
-            let mut mesh = tiny_skia::PathBuilder::new();
-            for path in stroke_paths(&element, 1.5) {
-                for triangle in path.vertices.chunks_exact(3) {
-                    let [a, b, c] = [&triangle[0], &triangle[1], &triangle[2]];
-                    let p = |v: &gpui::PathVertex<gpui::Pixels>| {
-                        (f32::from(v.xy_position.x), f32::from(v.xy_position.y))
-                    };
-                    let (a, mut b, mut c) = (p(a), p(b), p(c));
-                    if (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0) < 0. {
-                        std::mem::swap(&mut b, &mut c);
-                    }
-                    mesh.move_to(a.0, a.1);
-                    mesh.line_to(b.0, b.1);
-                    mesh.line_to(c.0, c.1);
-                    mesh.close();
-                }
-            }
             let raster = |path: tiny_skia::Path| {
                 let mut pixmap = tiny_skia::Pixmap::new(400, 300).unwrap();
                 let mut paint = tiny_skia::Paint::default();
@@ -904,7 +865,7 @@ mod tests {
                 pixmap
             };
             let reference = raster(reference.finish().unwrap());
-            let sections = raster(mesh.finish().unwrap());
+            let sections = raster(stroke_paths(&element, 1.5)[0].outline().unwrap());
             let mut union = 0;
             let mut difference = 0;
             for (a, b) in reference.pixels().iter().zip(sections.pixels()) {
@@ -919,58 +880,31 @@ mod tests {
     }
 
     #[test]
-    fn display_scale_refines_curves_and_invalidates_cached_tessellation() {
+    fn display_scale_preserves_freehand_contours() {
         let element = ink(Tool::Pen);
         let mut cache = RenderCache::default();
-        let first = cache.paths_at_scale(&element, 1.0);
-        let vertices = first[0].vertices.len();
-        let ptr = first.as_ptr();
+        let first = cache.paths_at_scale(&element, 1.0)[0].contours.clone();
+        let ptr = cache.paths_at_scale(&element, 1.0).as_ptr();
         assert_eq!(cache.paths_at_scale(&element, 1.0).as_ptr(), ptr);
-        for scale in [1.25, 1.5, 2.0, 3.0] {
-            let refined = cache.paths_at_scale(&element, scale);
-            assert!(refined[0].vertices.len() >= vertices);
-            assert!(curve_tolerance(scale) * scale <= 0.050_001);
-        }
-        assert!(cache.paths_at_scale(&element, 3.0)[0].vertices.len() > vertices);
-        assert_eq!(
-            cache.paths_at_scale(&element, 1.0)[0].vertices.len(),
-            vertices
-        );
+        assert_eq!(cache.paths_at_scale(&element, 3.0)[0].contours, first);
     }
 
     #[test]
     fn hollow_arrowheads_mask_the_shaft_and_solid_arrowheads_keep_ink() {
         use crate::model::{Appearance, Arrowhead};
-        fn raster_mesh(
-            pixmap: &mut tiny_skia::Pixmap,
-            path: &gpui::Path<gpui::Pixels>,
-            color: [u8; 4],
-        ) {
-            let mut builder = tiny_skia::PathBuilder::new();
-            for triangle in path.vertices.chunks_exact(3) {
-                let at = |i: usize| {
-                    (
-                        f32::from(triangle[i].xy_position.x),
-                        f32::from(triangle[i].xy_position.y),
-                    )
-                };
-                let (a, mut b, mut c) = (at(0), at(1), at(2));
-                if (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0) < 0. {
-                    std::mem::swap(&mut b, &mut c);
-                }
-                builder.move_to(a.0, a.1);
-                builder.line_to(b.0, b.1);
-                builder.line_to(c.0, c.1);
-                builder.close();
-            }
-            if let Some(path) = builder.finish() {
+        fn raster_mesh(pixmap: &mut tiny_skia::Pixmap, path: &InkPath, color: [u8; 4]) {
+            if let Some(outline) = path.outline() {
                 let mut paint = tiny_skia::Paint::default();
                 paint.set_color_rgba8(color[0], color[1], color[2], color[3]);
                 paint.anti_alias = false;
+                let rule = match path.rule {
+                    gpui::FillRule::EvenOdd => tiny_skia::FillRule::EvenOdd,
+                    gpui::FillRule::NonZero => tiny_skia::FillRule::Winding,
+                };
                 pixmap.fill_path(
-                    &path,
+                    &outline,
                     &paint,
-                    tiny_skia::FillRule::Winding,
+                    rule,
                     tiny_skia::Transform::identity(),
                     None,
                 );
@@ -1072,7 +1006,7 @@ mod tests {
         let expected = render(expected);
         let actual = actual.as_bytes(0).unwrap();
         let expected = expected.as_bytes(0).unwrap();
-        assert!(actual.chunks_exact(4).any(|p| p[3] > 0));
+        assert!(actual.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
         assert_eq!(actual.len(), expected.len());
         assert!(
             actual
@@ -1088,7 +1022,7 @@ mod tests {
         reason = "Raster dimensions are validated positive before conversion."
     )]
     fn svg_image_renders_vector_source_instead_of_png_fallback_at_multiple_sizes() {
-        let renderer = gpui::SvgRenderer::new(Arc::new(gpui::AssetRegistry::default()));
+        let renderer = gpui::SvgRenderer::new(Arc::new(()));
         let fallback = image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 0, 255, 255]));
         let mut png = std::io::Cursor::new(Vec::new());
         fallback
@@ -1154,7 +1088,7 @@ mod tests {
         }
         let mut png = std::io::Cursor::new(Vec::new());
         pixels.write_to(&mut png, image::ImageFormat::Png).unwrap();
-        let renderer = gpui::SvgRenderer::new(Arc::new(gpui::AssetRegistry::default()));
+        let renderer = gpui::SvgRenderer::new(Arc::new(()));
         for (flip_x, flip_y) in [(false, false), (true, false), (false, true), (true, true)] {
             let body = super::image_svg(
                 InkPoint::new(10., 20.),
@@ -1196,9 +1130,11 @@ mod tests {
         };
         let paths = stroke_paths(&element, 2.0);
         assert_eq!(paths.len(), 1);
-        assert!(!paths[0].vertices.is_empty());
-        assert!(paths[0].vertices.iter().all(|v| {
-            f32::from(v.xy_position.x).is_finite() && f32::from(v.xy_position.y).is_finite()
+        assert!(paths[0].point_count() > 0);
+        assert!(paths[0].contours.iter().all(|path| {
+            path.points()
+                .iter()
+                .all(|point| point.x.is_finite() && point.y.is_finite())
         }));
     }
 }

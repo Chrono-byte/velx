@@ -126,7 +126,7 @@ impl App {
 }
 
 pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
-    crate::platform::application().run(move |cx| {
+    gpui_platform::application().run(move |cx| {
         if desktop.is_layer_shell() {
             desktop.refresh_layer_displays(cx);
             displays = desktop.current_displays().unwrap_or_default();
@@ -142,14 +142,8 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
             cx.quit();
             return;
         }
-        cx.bind_keys(
-            gpui_elements::editable_text::actions::default_bindings().as_keybindings(Some(
-                gpui_elements::editable_text::actions::DEFAULT_INPUT_CONTEXT,
-            )),
-        );
         let (wake, receiver) = super::Wake::channel();
         let app = cx.new(|_| App::new(wake, displays, desktop));
-        let mut windows = windows::Windows::new(cx, &app);
         let quit_app = app.clone();
         cx.on_app_quit(move |cx| {
             quit_app.update(cx, |app, _| {
@@ -161,13 +155,14 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
             async {}
         })
         .detach();
-        app.read(cx).ctx.request_repaint();
-        app.update(cx, |app, _| {
-            if let Some(desktop) = &mut app.desktop {
-                desktop.refresh_toolbar();
-            }
-        });
         cx.spawn(async move |cx| {
+            let mut windows = windows::Windows::new(cx, &app).await;
+            app.update(cx, |app, _| {
+                app.ctx.request_repaint();
+                if let Some(desktop) = &mut app.desktop {
+                    desktop.refresh_toolbar();
+                }
+            });
             let mut saved_at = Instant::now();
             loop {
                 let delay = app.read_with(cx, |app, _| {
@@ -209,8 +204,8 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
                         }
                         cx.notify();
                     });
-                    windows.reconcile(cx, &app);
                 });
+                windows.reconcile(cx, &app).await;
             }
         })
         .detach();

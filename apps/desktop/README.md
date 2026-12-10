@@ -6,7 +6,7 @@ A screen drawing overlay for Linux and Windows, built in Rust with GPUI-CE.
 
 - Linux: a Wayland compositor with `zwlr_layer_shell_v1` (such as Sway, Hyprland, or KDE Plasma), GNOME 50 + the extension below, or X11/XWayland.
 - Windows: Windows 10 or 11.
-- Vulkan graphics on Linux; Direct3D 12 on Windows. Rust 1.95+ to build.
+- Vulkan graphics on Linux; Direct3D 11 on Windows. Rust 1.100+ to build.
 
 See the [setup guide](docs/guide.md#setup) for Linux dependencies and Wayland portal configuration.
 

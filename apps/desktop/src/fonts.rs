@@ -52,7 +52,7 @@ pub fn render_text_svg(bytes: &[u8], scale: f32) -> Option<std::sync::Arc<gpui::
         &mut pixmap.as_mut(),
     );
     let mut data = pixmap.take();
-    for pixel in data.chunks_exact_mut(4) {
+    for pixel in data.as_chunks_mut::<4>().0 {
         gpui::swap_rgba_pa_to_bgra(pixel);
     }
     let buffer = image::RgbaImage::from_raw(width, height, data)?;
