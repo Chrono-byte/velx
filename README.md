@@ -1,4 +1,4 @@
-# velx.us
+# Velx
 
 Folder-based short links with a TanStack Router frontend, Convex backend, and Better Auth.
 
@@ -57,7 +57,7 @@ Your app will connect to the Convex cloud backend automatically.
 ## Project Structure
 
 ```
-velx-us/
+velx/
 ├── apps/
 │   ├── web/         # Frontend application (React + TanStack Router)
 │   ├── desktop/     # Rust desktop screen drawing app

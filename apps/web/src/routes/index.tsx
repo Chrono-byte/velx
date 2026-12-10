@@ -76,8 +76,8 @@ function HomeComponent() {
               <div>
                 <h3 className="text-xl font-medium">Linux</h3>
                 <p className="mt-2 text-sm leading-6 text-white/50">
-                  GNOME 50 + companion extension for native Wayland,
-                  <br className="hidden lg:block" /> or X11 / XWayland. Vulkan required.
+                  Native Wayland via layer shell on KDE Plasma, Sway, and Hyprland, or via the
+                  companion extension on GNOME 50. X11 and XWayland also work. Vulkan required.
                 </p>
               </div>
               <ArrowUpRight
@@ -92,9 +92,9 @@ function HomeComponent() {
               <div>
                 <h3 className="text-xl font-medium">Windows</h3>
                 <p className="mt-2 text-sm leading-6 text-white/50">
-                  Windows 10 or 11 with Direct3D 12.
+                  Windows 10 or 11 with Direct3D 11.
                   <br />
-                  Build with Rust and the MSVC toolchain.
+                  Build with Rust, the MSVC toolchain, and the Windows SDK.
                 </p>
               </div>
               <ArrowUpRight
@@ -102,10 +102,6 @@ function HomeComponent() {
                 size={22}
               />
             </a>
-            <p className="py-5 text-xs leading-6 text-white/40">
-              Native KDE, Sway, and Hyprland support is not implemented. See the guide for XWayland
-              setup and platform requirements.
-            </p>
           </div>
         </Container>
       </section>
