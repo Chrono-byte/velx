@@ -178,6 +178,9 @@ pub fn bindings() -> Vec<Binding> {
         (Code::Digit5, "5", Action::Tool(Tool::Eraser)),
         (Code::Digit6, "6", Action::Undo),
         (Code::Digit7, "7", Action::Clear),
+        #[cfg(target_os = "macos")]
+        (Code::KeyS, "s", Action::Screenshot),
+        #[cfg(not(target_os = "macos"))]
         (Code::PrintScreen, "Print", Action::Screenshot),
         (Code::BracketRight, "bracketright", Action::SizeUp),
         (Code::BracketLeft, "bracketleft", Action::SizeDown),
@@ -204,14 +207,17 @@ pub fn bindings() -> Vec<Binding> {
 
     let mut result: Vec<_> = bindings
         .into_iter()
-        .map(|(code, key, action)| Binding {
-            hotkey: HotKey::new((action != Action::Screenshot).then_some(mods), code),
-            action,
-            accelerator: if action == Action::Screenshot {
-                key.into()
-            } else {
-                format!("<Control><Shift>{key}")
-            },
+        .map(|(code, key, action)| {
+            let unmodified = code == Code::PrintScreen;
+            Binding {
+                hotkey: HotKey::new((!unmodified).then_some(mods), code),
+                action,
+                accelerator: if unmodified {
+                    key.into()
+                } else {
+                    format!("<Control><Shift>{key}")
+                },
+            }
         })
         .collect();
     for (i, code) in [

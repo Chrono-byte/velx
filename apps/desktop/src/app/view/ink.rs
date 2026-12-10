@@ -280,15 +280,11 @@ impl View {
                     if app.preferences.cursor_halo
                         && let Some(cursor) = app.cursor
                     {
-                        let scale = if app
-                            .desktop
-                            .as_ref()
-                            .is_some_and(crate::platform::Desktop::is_wayland)
-                        {
-                            1.
-                        } else {
-                            display.scale
-                        };
+                        let scale = display.origin_scale(
+                            app.desktop
+                                .as_ref()
+                                .is_some_and(crate::platform::Desktop::is_wayland),
+                        );
                         let at = point(
                             px((cursor.x - display.x as f32) / scale),
                             px((cursor.y - display.y as f32) / scale),

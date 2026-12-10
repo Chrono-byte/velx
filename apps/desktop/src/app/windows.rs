@@ -130,6 +130,12 @@ impl Windows {
                 app.popout = None;
             });
         }
+        #[cfg(target_os = "macos")]
+        if show_panel.is_none()
+            && let Some((_, handle)) = self.panel_window.take()
+        {
+            let _ = handle.update(cx, |_, window, _| window.remove_window());
+        }
         let placement = self
             .toolbar
             .update(cx, |_, window, cx| {
@@ -199,13 +205,20 @@ impl Windows {
             })
             .ok()
             .flatten();
-        if let Some((display, bounds, screen)) = placement {
+        if let (Some((display, bounds, screen)), Some(panel)) = (placement, show_panel) {
             let wayland = app.read_with(cx, |app, _| {
                 app.desktop.as_ref().is_some_and(Desktop::is_wayland)
             });
             app.update(cx, |app, _| {
                 app.popout = Some((display.key.clone(), bounds))
             });
+            #[cfg(target_os = "macos")]
+            let panel_bounds = macos_panel_bounds(panel, bounds, screen);
+            #[cfg(not(target_os = "macos"))]
+            let panel_bounds = {
+                let _ = panel;
+                screen
+            };
             if self
                 .panel_window
                 .as_ref()
@@ -215,14 +228,16 @@ impl Windows {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());
             }
             if self.panel_window.is_none() {
-                let handle = open_panel(cx, app, &display, &self.toolbar_token, screen).await;
+                let handle = open_panel(cx, app, &display, &self.toolbar_token, panel_bounds).await;
                 self.panel_window = Some((display.clone(), handle));
             }
             if !wayland && let Some((_, handle)) = &self.panel_window {
                 let _ = handle.update(cx, |_, window, _| {
                     #[cfg(target_os = "windows")]
                     crate::platform::place_overlay(window, &display);
-                    #[cfg(not(target_os = "windows"))]
+                    #[cfg(target_os = "macos")]
+                    crate::platform::macos::place_window(window, panel_bounds);
+                    #[cfg(target_os = "linux")]
                     {
                         if window.viewport_size() != screen.size {
                             window.resize(screen.size);
@@ -265,7 +280,7 @@ async fn open_surface(
                 desktop.register_window(policy);
             }
         });
-        #[cfg(target_os = "windows")]
+        #[cfg(not(target_os = "linux"))]
         let _ = policy;
         let toolbar = matches!(surface, Surface::Toolbar);
         #[cfg(target_os = "linux")]
@@ -309,13 +324,24 @@ async fn open_surface(
                 .find(|candidate| candidate.bounds() == display.logical_bounds(false))
                 .map(|candidate| candidate.id())
         });
+        #[cfg(target_os = "macos")]
+        let display_id = match &surface {
+            Surface::Ink(key) | Surface::Panel(key) => app
+                .read(cx)
+                .displays
+                .iter()
+                .find(|display| &display.key == key)
+                .map(|display| gpui::DisplayId::new(u64::from(display.id))),
+            Surface::Toolbar => None,
+        };
         let window_token = token.clone();
         cx.open_window(
             WindowOptions {
                 display_id,
-                window_min_size: matches!(surface, Surface::Ink(_) | Surface::Panel(_))
-                    .then_some(bounds.size)
-                    .filter(|size| size.width > px(0.) && size.height > px(0.)),
+                window_min_size: (matches!(surface, Surface::Ink(_))
+                    || (!cfg!(target_os = "macos") && matches!(surface, Surface::Panel(_))))
+                .then_some(bounds.size)
+                .filter(|size| size.width > px(0.) && size.height > px(0.)),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: None,
                 window_decorations: matches!(surface, Surface::Panel(_))
@@ -339,8 +365,12 @@ async fn open_surface(
                 } else {
                     WindowKind::Normal
                 },
-                #[cfg(target_os = "windows")]
+                #[cfg(any(target_os = "windows", target_os = "macos"))]
                 kind: WindowKind::PopUp,
+                #[cfg(target_os = "macos")]
+                show: false,
+                #[cfg(target_os = "macos")]
+                app_owns_titlebar_drag: true,
                 is_resizable: false,
                 is_minimizable: false,
                 app_id: Some("org.epicpen.EpicPen".into()),
@@ -349,6 +379,13 @@ async fn open_surface(
             },
             move |window, cx| {
                 window.set_window_title(&window_token);
+                #[cfg(target_os = "macos")]
+                crate::platform::macos::prepare_window(
+                    window,
+                    bounds,
+                    matches!(surface, Surface::Ink(_)),
+                );
+                #[cfg(not(target_os = "macos"))]
                 crate::platform::prepare_window(window);
                 #[cfg(target_os = "windows")]
                 if let Some(display) = &overlay_display {
@@ -379,14 +416,41 @@ fn layer_toolbar_display(app: &App) -> Option<Display> {
 }
 
 async fn open_toolbar(cx: &mut AsyncApp, app: &Entity<App>) -> (WindowHandle<View>, String) {
+    #[cfg(target_os = "macos")]
+    let extent = app.read_with(cx, |app, _| app.toolbar_state.frame_size());
+    #[cfg(not(target_os = "macos"))]
+    let extent = size(px(472.), px(56.));
     open_surface(
         cx,
         app,
         Surface::Toolbar,
-        Bounds::new(point(px(24.), px(48.)), size(px(472.), px(56.))),
+        Bounds::new(point(px(24.), px(48.)), extent),
         WindowPolicy::toolbar(window_token()),
     )
     .await
+}
+
+#[cfg(target_os = "macos")]
+fn macos_panel_bounds(
+    panel: toolbar::Panel,
+    bar: Bounds<Pixels>,
+    screen: Bounds<Pixels>,
+) -> Bounds<Pixels> {
+    let desired = panel.size();
+    let extent = size(
+        desired.width.min(screen.size.width),
+        desired.height.min(screen.size.height),
+    );
+    let gap = px(8.);
+    let below = bar.bottom() + gap;
+    let above = bar.top() - gap - extent.height;
+    let y = if below + extent.height <= screen.size.height || above < px(0.) {
+        below.clamp(px(0.), screen.size.height - extent.height)
+    } else {
+        above
+    };
+    let x = bar.left().clamp(px(0.), screen.size.width - extent.width);
+    Bounds::new(screen.origin + point(x, y), extent)
 }
 
 async fn open_panel(

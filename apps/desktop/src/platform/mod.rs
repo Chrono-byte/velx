@@ -1,4 +1,6 @@
 mod input;
+#[cfg(target_os = "macos")]
+pub(crate) mod macos;
 mod policy;
 #[cfg(test)]
 mod tests;
@@ -7,11 +9,15 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod x11;
 
+pub use input::input_region;
 #[cfg(target_os = "linux")]
 pub use input::move_panel;
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub use input::prepare_window;
 #[cfg(target_os = "windows")]
 pub use input::set_visible;
-pub use input::{input_region, prepare_window};
+#[cfg(target_os = "macos")]
+pub use macos::Desktop;
 pub use policy::WindowPolicy;
 #[cfg(target_os = "linux")]
 pub use policy::WindowRole;
@@ -39,12 +45,20 @@ pub struct Display {
 }
 
 impl Display {
+    pub fn origin_scale(&self, wayland: bool) -> f32 {
+        if wayland || cfg!(target_os = "macos") {
+            1.
+        } else {
+            self.scale
+        }
+    }
+
     #[allow(
         clippy::cast_precision_loss,
         reason = "Logical pixel coordinates and text layout use f32; subpixel rounding is intentional."
     )]
     pub fn logical_bounds(&self, wayland: bool) -> gpui::Bounds<gpui::Pixels> {
-        let origin_scale = if wayland { 1. } else { self.scale };
+        let origin_scale = self.origin_scale(wayland);
         gpui::Bounds::new(
             gpui::point(
                 gpui::px(self.x as f32 / origin_scale),
@@ -130,6 +144,7 @@ pub fn windows_panel_placement(
     ))
 }
 
+#[cfg(not(target_os = "macos"))]
 pub fn displays() -> Result<Vec<Display>, String> {
     let result: Result<Vec<_>, String> = xcap::Monitor::all()
         .map_err(|e| e.to_string())?
@@ -334,28 +349,48 @@ impl Desktop {
                 ));
             }
         }
+        #[cfg(target_os = "macos")]
+        return macos::window_bounds(window);
+        #[cfg(not(target_os = "macos"))]
         Some(window.bounds())
     }
 }
 
 pub enum CaptureSource {
+    #[cfg(not(target_os = "macos"))]
     Monitor(u32),
+    #[cfg(target_os = "macos")]
+    MacDisplay { id: u32, width: u32, height: u32 },
     #[cfg(target_os = "linux")]
     Portal,
 }
 impl CaptureSource {
+    pub fn monitor(display: &Display) -> Self {
+        #[cfg(target_os = "macos")]
+        return Self::MacDisplay {
+            id: display.id,
+            width: display.width,
+            height: display.height,
+        };
+        #[cfg(not(target_os = "macos"))]
+        Self::Monitor(display.id)
+    }
+
     pub fn capture(self, region: Option<[u32; 4]>) -> Result<image::RgbaImage, String> {
-        let id = match self {
-            Self::Monitor(id) => id,
+        let image = match self {
+            #[cfg(not(target_os = "macos"))]
+            Self::Monitor(id) => xcap::Monitor::all()
+                .map_err(|e| e.to_string())?
+                .into_iter()
+                .find(|m| m.id().ok() == Some(id))
+                .ok_or("The selected display was disconnected.")?
+                .capture_image()
+                .map_err(|e| e.to_string())?,
+            #[cfg(target_os = "macos")]
+            Self::MacDisplay { id, width, height } => macos::capture(id, width, height)?,
             #[cfg(target_os = "linux")]
             Self::Portal => return crate::portals::capture(),
         };
-        let monitor = xcap::Monitor::all()
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .find(|m| m.id().ok() == Some(id))
-            .ok_or("The selected display was disconnected.")?;
-        let image = monitor.capture_image().map_err(|e| e.to_string())?;
         if let Some([x, y, w, h]) = region {
             if x >= image.width() || y >= image.height() {
                 return Err("Selected region is outside the display.".into());
@@ -384,6 +419,6 @@ impl Desktop {
         if self.uses_capture_portal() {
             return CaptureSource::Portal;
         }
-        CaptureSource::Monitor(display.id)
+        CaptureSource::monitor(display)
     }
 }

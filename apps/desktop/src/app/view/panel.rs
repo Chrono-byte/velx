@@ -1,5 +1,25 @@
 use super::*;
 impl View {
+    #[cfg(target_os = "macos")]
+    pub(super) fn panel_surface(
+        &mut self,
+        _: toolbar::Panel,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        // The native window is the input region on AppKit.
+        let bounds = Bounds::new(point(px(0.), px(0.)), window.viewport_size());
+        if self
+            .input_regions
+            .borrow_mut()
+            .update(&[bounds], window.scale_factor())
+        {
+            crate::platform::input_region(window, &[bounds]);
+        }
+        self.panel(window, cx).into_any_element()
+    }
+
+    #[cfg(not(target_os = "macos"))]
     pub(super) fn panel_surface(
         &mut self,
         panel: toolbar::Panel,

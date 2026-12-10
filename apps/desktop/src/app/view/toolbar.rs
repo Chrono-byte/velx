@@ -114,11 +114,14 @@ impl State {
         Bounds::new(origin, bar)
     }
 
-    /// Width of the transparent window frame hosting the bar. GPUI renders
-    /// tooltips inside the window surface, so give them room on the right; the
-    /// input region still follows `size()`, keeping the slack click-through.
+    /// Give in-window tooltips extra room where native input regions allow it.
     pub(in crate::app) fn frame_size(&self) -> gpui::Size<Pixels> {
-        size(self.size().width + px(240.), px(56.))
+        let extent = self.size();
+        if cfg!(target_os = "macos") {
+            extent
+        } else {
+            size(extent.width + px(240.), extent.height)
+        }
     }
     pub(in crate::app) fn collapse(&mut self) {
         self.collapsed = !self.collapsed;

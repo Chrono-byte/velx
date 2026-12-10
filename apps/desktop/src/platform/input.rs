@@ -1,3 +1,4 @@
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 /// GPUI's portable input region currently only changes the Wayland surface.
@@ -20,12 +21,20 @@ pub(crate) fn native_region_rect(
     ]
 }
 
+pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>]) {
+    #[cfg(target_os = "macos")]
+    super::macos::set_passthrough(window, regions.is_empty());
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    set_native_region(window, regions);
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "The output uses pixel precision; rounding or narrowing to the graphics API is intentional. Pixel extents are nonnegative; float-to-integer casts saturate at the native bounds."
 )]
-pub fn input_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>]) {
+fn set_native_region(window: &gpui::Window, regions: &[gpui::Bounds<gpui::Pixels>]) {
     window.set_input_region(Some(regions));
     let Ok(handle) = HasWindowHandle::window_handle(window) else {
         return;
@@ -163,6 +172,7 @@ pub fn move_panel(window: &gpui::Window, origin: gpui::Point<gpui::Pixels>) {
 
 /// Use managed X11 dock windows so the window manager keeps them above
 /// fullscreen clients and exposes them to monitor placement and recovery.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 pub fn prepare_window(window: &gpui::Window) {
     #[cfg(target_os = "windows")]
     if let Ok(handle) = HasWindowHandle::window_handle(window)

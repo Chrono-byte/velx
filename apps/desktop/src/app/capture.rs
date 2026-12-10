@@ -145,9 +145,10 @@ impl Capture {
             && now >= ready
         {
             let display = &displays[index];
-            let source = desktop.map_or(CaptureSource::Monitor(display.id), |desktop| {
-                desktop.capture_source(display)
-            });
+            let source = desktop.map_or_else(
+                || CaptureSource::monitor(display),
+                |desktop| desktop.capture_source(display),
+            );
             let folder = PathBuf::from(folder);
             let ctx = wake.clone();
             let (sender, receiver) = mpsc::channel();

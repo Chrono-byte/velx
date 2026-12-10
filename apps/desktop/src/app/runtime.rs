@@ -127,6 +127,8 @@ impl App {
 
 pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
     gpui_platform::application().run(move |cx| {
+        #[cfg(target_os = "macos")]
+        cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
         if desktop.is_layer_shell() {
             desktop.refresh_layer_displays(cx);
             displays = desktop.current_displays().unwrap_or_default();
@@ -144,6 +146,19 @@ pub(crate) fn run(mut desktop: Desktop, mut displays: Vec<Display>) {
         }
         let (wake, receiver) = super::Wake::channel();
         let app = cx.new(|_| App::new(wake, displays, desktop));
+        #[cfg(target_os = "macos")]
+        cx.observe_displays({
+            let app = app.clone();
+            move |_, cx| {
+                app.update(cx, |app, _| {
+                    if let Some(desktop) = &mut app.desktop {
+                        desktop.refresh_displays();
+                        app.ctx.request_repaint();
+                    }
+                });
+            }
+        })
+        .detach();
         let quit_app = app.clone();
         cx.on_app_quit(move |cx| {
             quit_app.update(cx, |app, _| {

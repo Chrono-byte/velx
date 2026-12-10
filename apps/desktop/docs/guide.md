@@ -1,6 +1,6 @@
 # Velx guide
 
-Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux and Windows.
+Draw on your screen with pens, shapes, text, and a highlighter. Velx is built in Rust for Linux, macOS, and Windows.
 
 Commands below run from the repository root.
 
@@ -113,7 +113,7 @@ To add text or a sticky note, click the canvas and type directly on it. Click el
 
 Live web embeds and AI wireframe-to-code are unsupported. See [Known limitations](#known-limitations) for current drawing-tool gaps.
 
-Screenshots use the desktop chooser on Wayland and drag selection on X11/Windows. Escape cancels. PNGs are named `velx-<timestamp>.png` and go to `screenshots/` under the working directory.
+Screenshots use the desktop chooser on Wayland and drag selection on macOS, X11, and Windows. On macOS, give Velx Screen Recording permission when prompted. Escape cancels. PNGs are named `velx-<timestamp>.png` and go to `screenshots/` under the working directory.
 
 Marks stay in memory by default. Preferences are stored in the platform's application-data directory.
 
@@ -122,7 +122,7 @@ Marks stay in memory by default. Preferences are stored in the platform's applic
 Default bindings:
 
 - Ctrl+Shift+1: show/hide ink; 2: cursor; 3: pen; 4: highlighter; 5: eraser.
-- Ctrl+Shift+6: undo; 7: clear; PrintScreen: region screenshot.
+- Ctrl+Shift+6: undo; 7: clear. Use Ctrl+Shift+S on macOS or PrintScreen on Linux and Windows for a region screenshot.
 - Ctrl+Shift+L/A/R/E/T: line, arrow, rectangle, ellipse, text.
 - Ctrl+Shift+V: select; D: diamond; H: hand; M: frame; K: laser; J: lasso; X: draw shape; N: sticky note; G: bucket fill.
 - With the ink overlay focused: V/1 selects, R/2 rectangle, D/3 diamond, O/4 ellipse, A/5 arrow, L/6 line, P/X/7 pen, T/8 text, 9 image, E/0 eraser, H hand, F frame, K laser, N sticky note, B bucket fill, Shift+X draw shape.

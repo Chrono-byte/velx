@@ -30,15 +30,21 @@ rough-rs = { version = "0.1", default-features = false, features = ["svg_path"] 
 tiny-skia-path = "0.12"
 resvg = { version = "0.48.1", default-features = false, features = ["text", "system-fonts"] }
 
-[target.'cfg(not(target_os = "windows"))'.dependencies]
-xcap = "=0.4.1"
-
 [target.'cfg(target_os = "linux")'.dependencies]
+xcap = "=0.4.1"
 x11rb = { version = "0.13", features = ["shape"] }
 zbus = "=5.19.0"
 ashpd = { version = "=0.13.13", default-features = false, features = ["async-io", "global_shortcuts", "screenshot"] }
 url = "2"
 wayland-client = "0.31"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSEvent", "NSImageRep", "NSScreen", "NSView", "NSWindow", "objc2-core-graphics"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["CGImage"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSString", "NSValue"] }
+objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = ["std", "SCScreenshotManager", "SCShareableContent", "SCStream", "block2", "objc2-core-graphics"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 x11rb = { version = "0.13", features = ["xtest"] }

@@ -1,10 +1,11 @@
 # Velx
 
-A screen drawing overlay for Linux and Windows, built in Rust with GPUI-CE.
+A screen drawing overlay for Linux, macOS, and Windows, built in Rust with GPUI.
 
 ## Requirements
 
 - Linux: a Wayland compositor with `zwlr_layer_shell_v1` (such as Sway, Hyprland, or KDE Plasma), GNOME 50 + the extension below, or X11/XWayland.
+- macOS: Xcode with the Metal Toolchain to build. Screenshots require macOS 14 or newer and Screen Recording permission.
 - Windows: Windows 10 or 11.
 - Vulkan graphics on Linux; Direct3D 11 on Windows. Rust 1.100+ to build.
 
@@ -35,6 +36,8 @@ Update the app and extension together.
 ```sh
 cargo run --locked
 ```
+
+On macOS, install the Metal Toolchain with `xcodebuild -downloadComponent MetalToolchain` if Xcode reports it missing.
 
 Wayland is selected automatically in a Wayland session. Use `--backend=x11` for X11/XWayland.
 Compatible Wayland compositors use GPUI's native layer shell support automatically;
